@@ -149,62 +149,69 @@ async function checkEmergencyStatus() {
   let isEmergency = false;
   let emergencyReason = '';
   let emergencyPostTime = null;
+  let yasnoAuthoritative = false;
 
-  // 1. Офіційні термінові повідомлення НЕК Укренерго та ДТЕК у Telegram
+  // 1. Офіційний API статус YASNO/ДТЕК (актуальний статус у реальному часі)
   try {
-    const urls = ['https://t.me/s/dtek_ua', 'https://t.me/s/Ukrenergo'];
-    for (const u of urls) {
-      const res = await fetch(u, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
-      });
-      if (res.ok) {
-        const html = await res.text();
-        const blocks = html.split('tgme_widget_message_wrap').slice(-6).reverse();
-        for (const block of blocks) {
-          const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
-          if (!textMatch) continue;
-          const post = textMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
-          const hasDnipro = post.includes('дніпро') || post.includes('днепр');
-          if (!hasDnipro) continue;
-          const isCancelled = post.includes('скасован') || post.includes('відмін') || post.includes('повернулися до графіків');
-          if (isCancelled) break;
+    const yasno = await fetchLiveYasno();
+    const sampleGroup = yasno
+      ? (yasno['1.1'] || yasno['5.1'] || yasno['17.1'] || Object.values(yasno).find(v => v && v.today))
+      : null;
+    if (sampleGroup && sampleGroup.today && sampleGroup.today.status) {
+      const s = sampleGroup.today.status;
+      yasnoAuthoritative = true;
+      if (s === 'Emergency' || s === 'EmergencyShutdowns' || s === 'EmergencyBlackout') {
+        isEmergency = true;
+        emergencyReason = 'YASNO/ДТЕК Live API: екстрені відключення';
+        emergencyPostTime = sampleGroup.updatedOn || null;
+      }
+    }
+  } catch (err) {}
 
-          // Check sentence-by-sentence so "аварійні відключення у Харківській/Сумській" in another sentence doesn't trigger for Dnipro
-          const sentences = post.split(/[.!?\n]+/);
-          const hasDniproEmergency = sentences.some((s) => {
-            if (!s.includes('дніпро') && !s.includes('днепр')) return false;
-            if (s.includes('уникнути екстрених')) return false;
-            return /екстрені\s+відключення|аварійні\s+відключення|графіки\s+не\s+діють|введено\s+гав/.test(s);
-          });
-          if (hasDniproEmergency) {
-            isEmergency = true;
-            emergencyReason = 'НЕК Укренерго / ДТЕК: екстрені (аварійні) відключення';
+  // 2. Резерв: Telegram (тільки якщо YASNO API не дав статусу, і пост не старіший за 12 годин)
+  if (!yasnoAuthoritative) {
+    try {
+      const urls = ['https://t.me/s/dtek_ua', 'https://t.me/s/Ukrenergo'];
+      const cutoffMs = Date.now() - 12 * 60 * 60 * 1000;
+      for (const u of urls) {
+        const res = await fetch(u, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+        });
+        if (res.ok) {
+          const html = await res.text();
+          const blocks = html.split('tgme_widget_message_wrap').slice(-6).reverse();
+          for (const block of blocks) {
             const dtMatch = block.match(/datetime="([^"]+)"/i);
-            emergencyPostTime = dtMatch ? dtMatch[1] : null;
-            break;
+            const postMs = dtMatch ? new Date(dtMatch[1]).getTime() : 0;
+            if (!postMs || postMs < cutoffMs) continue;
+
+            const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
+            if (!textMatch) continue;
+            const post = textMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+            const hasDnipro = post.includes('дніпро') || post.includes('днепр');
+            if (!hasDnipro) continue;
+            const isCancelled = post.includes('скасован') || post.includes('відмін') || post.includes('повернулися до графіків');
+            if (isCancelled) break;
+
+            const sentences = post.split(/[.!?\n]+/);
+            const hasDniproEmergency = sentences.some((s) => {
+              if (!s.includes('дніпро') && !s.includes('днепр')) return false;
+              if (s.includes('уникнути екстрених')) return false;
+              return /екстрені\s+відключення|аварійні\s+відключення|графіки\s+не\s+діють|введено\s+гав/.test(s);
+            });
+            if (hasDniproEmergency) {
+              isEmergency = true;
+              emergencyReason = 'НЕК Укренерго / ДТЕК: екстрені (аварійні) відключення';
+              emergencyPostTime = dtMatch ? dtMatch[1] : null;
+              break;
+            }
           }
         }
+        if (isEmergency) break;
       }
-      if (isEmergency) break;
+    } catch (err) {
+      console.warn('Emergency feed check error:', err);
     }
-  } catch (err) {
-    console.warn('Emergency feed check error:', err);
-  }
-
-  // 2. Офіційний API статус YASNO/ДТЕК
-  if (!isEmergency) {
-    try {
-      const yasno = await fetchLiveYasno();
-      const g51 = yasno ? yasno['5.1'] : null;
-      if (g51 && g51.today) {
-        const s = g51.today.status;
-        if (s === 'Emergency' || s === 'EmergencyShutdowns' || s === 'EmergencyBlackout') {
-          isEmergency = true;
-          emergencyReason = 'YASNO/ДТЕК Live API: екстрені відключення';
-          emergencyPostTime = g51.updatedOn || null;
-        }
-      }
-    } catch (err) {}
   }
 
   cachedEmergencyStatus = { isEmergency, reason: emergencyReason, startedAt: emergencyPostTime };
