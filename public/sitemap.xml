@@ -391,4 +391,34 @@
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+  <url>
+    <loc>https://kray-digital.pp.ua/text-cleaner/</loc>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://kray-digital.pp.ua/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://kray-digital.pp.ua/ru/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kray-digital.pp.ua/en/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kray-digital.pp.ua/text-cleaner/" />
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kray-digital.pp.ua/ru/text-cleaner/</loc>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://kray-digital.pp.ua/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://kray-digital.pp.ua/ru/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kray-digital.pp.ua/en/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kray-digital.pp.ua/text-cleaner/" />
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kray-digital.pp.ua/en/text-cleaner/</loc>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://kray-digital.pp.ua/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://kray-digital.pp.ua/ru/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kray-digital.pp.ua/en/text-cleaner/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kray-digital.pp.ua/text-cleaner/" />
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
 </urlset>

@@ -371,6 +371,23 @@ const TOOL_PAGES: ToolSeoEntry[] = [
       },
     },
   },
+  {
+    slug: 'text-cleaner',
+    meta: {
+      uk: {
+        title: 'Очищувач тексту від ШІ: видалення невидимих символів та зайвих пробілів онлайн | KRAY DIGITAL',
+        description: 'Безкоштовний онлайн інструмент для очищення тексту після ChatGPT, Claude та Gemini. Видаляє невидимі символи (ZWSP, NNBSP, NBSP, BOM, м’які переноси), зайві пробіли та переноси рядків.',
+      },
+      ru: {
+        title: 'Очиститель текста после ИИ: удаление невидимых символов и лишних пробелов онлайн | KRAY DIGITAL',
+        description: 'Бесплатный онлайн инструмент для очистки текста после ChatGPT, Claude и Gemini. Удаляет невидимые символы (ZWSP, NNBSP, NBSP, BOM, мягкие переносы), лишние пробелы и переносы строк.',
+      },
+      en: {
+        title: 'AI Text Cleaner: Remove Invisible Characters & Extra Spaces Online | KRAY DIGITAL',
+        description: 'Free online AI text cleaner for ChatGPT, Claude, and Gemini outputs. Strips invisible Unicode watermarks (ZWSP, NNBSP, NBSP, BOM), extra spaces, and blank lines locally in your browser.',
+      },
+    },
+  },
 ];
 
 for (const tool of TOOL_PAGES) {

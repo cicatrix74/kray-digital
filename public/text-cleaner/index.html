@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Очищувач тексту від ШІ: видалення невидимих символів та зайвих пробілів онлайн | KRAY DIGITAL</title>
+  <meta name="description" content="Безкоштовний онлайн інструмент для очищення тексту після ChatGPT, Claude та Gemini. Видаляє невидимі символи (ZWSP, NNBSP, NBSP, BOM, м'які переноси), зайві пробіли та переноси рядків локально у браузері.">
+  <meta name="keywords" content="очиститель текста от ИИ, удалить невидимые символы, убрать лишние пробелы, zero width space remover, text cleaner ai, очистить текст после chatgpt">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#0c111d">
+  <base href="/text-cleaner/">
+  <link rel="canonical" href="https://kray-digital.pp.ua/text-cleaner/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kray-digital.pp.ua/text-cleaner/">
+  <meta property="og:title" content="Очищувач тексту від ШІ та невидимих символів — KRAY DIGITAL">
+  <meta property="og:description" content="Миттєве видалення невидимих водяних знаків ШІ (U+200B, U+202F, U+00A0, U+FEFF), зайвих пробілів і порожніх рядків прямо у браузері.">
+
+  <!-- Schema.org WebApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "KRAY DIGITAL AI Text Cleaner",
+    "url": "https://kray-digital.pp.ua/text-cleaner/",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "All",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "UAH"
+    },
+    "inLanguage": ["uk", "ru", "en"]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"></noscript>
+  <link rel="stylesheet" href="./style.css?v=1.0">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge" id="i18nBadge">WEB TOOLS • AI TEXT CLEANER</span>
+          </div>
+        </a>
+      </div>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="headerNav">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+      <div class="header-right-area" id="headerNav">
+        <a href="/password-generator/" class="header-nav-link">🔐 Паролі</a>
+        <a href="/url-shortener/" class="header-nav-link">🔗 URL</a>
+        <a href="/code-online/" class="header-nav-link">💻 Код</a>
+        <a href="/" class="header-order-btn">
+          <span>✨</span>
+          <span>Замовити сайт</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <section class="cleaner-hero">
+        <div class="hero-header">
+          <div>
+            <h1 id="i18nTitle">Очищувач тексту після ШІ (невидимі символи та пробіли)</h1>
+            <p class="hero-subtitle" id="i18nSubtitle">Видаляє приховані Unicode-маркери, нерозривні та вузькі пробіли (U+200B, U+202F, U+00A0, U+FEFF), подвійні пробіли й зайві переноси після ChatGPT, Claude та Gemini — 100% локально у браузері.</p>
+          </div>
+          <div class="format-badges">
+            <span class="fmt-pill">Zero-Width &amp; BOM</span>
+            <span class="fmt-pill">100% Client-Side</span>
+            <span class="fmt-pill">X-Ray інспектор</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="cleaner-workspace">
+        <!-- Stats Bar -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label" id="i18nStatInvisible">Невидимих символів видалено</span>
+            <strong class="stat-value stat-accent" id="statInvisible">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" id="i18nStatUnicodeSpaces">Нестандартних пробілів замінено</span>
+            <strong class="stat-value" id="statUnicodeSpaces">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" id="i18nStatExtraSpaces">Зайвих пробілів і рядків</span>
+            <strong class="stat-value" id="statExtraSpaces">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" id="i18nStatChars">Символів (було → стало)</span>
+            <strong class="stat-value" id="statChars">0 → 0</strong>
+          </div>
+        </div>
+
+        <!-- Options Card -->
+        <div class="options-card">
+          <div class="options-head">
+            <span class="options-title" id="i18nOptionsTitle">⚙️ Параметри очищення</span>
+            <div class="quick-actions">
+              <button type="button" class="btn-ghost" id="btnSample">✨ Приклад тексту з ШІ</button>
+              <button type="button" class="btn-ghost" id="btnPaste">📋 Вставити</button>
+              <button type="button" class="btn-ghost btn-danger-ghost" id="btnClear">✕ Очистити</button>
+            </div>
+          </div>
+
+          <div class="options-grid">
+            <label class="chk-item">
+              <input type="checkbox" id="optInvisible" checked>
+              <span id="i18nOptInvisible">Видалити невидимі символи (ZWSP, ZWNJ, ZWJ, BOM, м’які переноси)</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optUnicodeSpaces" checked>
+              <span id="i18nOptUnicodeSpaces">Замінити вузькі/нерозривні пробіли (NBSP, NNBSP U+202F) на звичайні</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optCollapseSpaces" checked>
+              <span id="i18nOptCollapseSpaces">Прибрати подвійні та зайві пробіли</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optTrimLines" checked>
+              <span id="i18nOptTrimLines">Обрізати пробіли на початку та в кінці кожного рядка</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optCollapseLines" checked>
+              <span id="i18nOptCollapseLines">Стиснути зайві порожні рядки (максимум 1 порожній рядок)</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optPunctSpaces" checked>
+              <span id="i18nOptPunctSpaces">Прибрати пробіли перед розділовими знаками ( , . ! ? : ; )</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optNormalizeDashes" checked>
+              <span id="i18nOptNormalizeDashes">Замінити довгі тире (— / –) та «ялинки/лапки» на стандартні</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optStripMarkdown">
+              <span id="i18nOptStripMarkdown">Прибрати Markdown-розмітку (**, ##, `, >)</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optSingleLine">
+              <span id="i18nOptSingleLine">Прибрати переноси рядків (зробити в один рядок)</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optRemoveAllSpaces">
+              <span id="i18nOptRemoveAllSpaces">Видалити ВСІ пробіли з тексту</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="optRemoveEmojis">
+              <span id="i18nOptRemoveEmojis">Видалити емодзі (🤖, 🔥, ✨, 💎 тощо)</span>
+            </label>
+          </div>
+          <div id="cleanStatusBanner" class="clean-status-banner" style="display: none;"></div>
+        </div>
+
+        <!-- Dual Editor Panes -->
+        <div class="editor-grid">
+          <div class="pane-card">
+            <div class="pane-header">
+              <label for="inputText" class="pane-title" id="i18nInputLabel">📥 Вхідний текст (після ChatGPT / Claude / Gemini)</label>
+              <div class="pane-tabs">
+                <button type="button" class="tab-btn is-active" id="tabInputEdit">Редактор</button>
+                <button type="button" class="tab-btn" id="tabInputXray">🔍 X-Ray (показати приховані)</button>
+              </div>
+            </div>
+            <div class="input-overlay-wrap" id="inputOverlayWrap">
+              <div id="inputBackdrop" class="input-backdrop" aria-hidden="true"></div>
+              <textarea id="inputText" class="text-area text-area-overlay" spellcheck="false" placeholder="Вставте сюди текст, згенерований штучним інтелектом..."></textarea>
+            </div>
+            <div id="xrayPreview" class="xray-box" style="display: none;"></div>
+          </div>
+
+          <div class="pane-card">
+            <div class="pane-header">
+              <label for="outputText" class="pane-title" id="i18nOutputLabel">✨ Очищений текст</label>
+              <div class="pane-actions">
+                <button type="button" class="btn-primary-sm" id="btnCopy">📋 Копіювати</button>
+                <button type="button" class="btn-ghost-sm" id="btnDownload">⬇ .TXT</button>
+              </div>
+            </div>
+            <textarea id="outputText" class="text-area" readonly spellcheck="false" placeholder="Тут миттєво з’явиться чистий текст без невидимих символів і зайвих пробілів..."></textarea>
+            <div class="detected-tags" id="detectedTags"></div>
+          </div>
+        </div>
+
+        <!-- Human vs AI Writing Analyzer -->
+        <div class="humanity-card" id="humanityCard">
+          <div class="humanity-header">
+            <div>
+              <h2 class="humanity-title" id="i18nHumanityTitle">🧠 Перевірка тексту на людяність (Human vs AI)</h2>
+              <p class="humanity-sub" id="i18nHumanitySub">Оцінка за прихованими маркерами, типографікою ШІ, варіативністю речень (burstiness), лексичним різноманіттям та кліше ШІ</p>
+            </div>
+            <div class="humanity-score-wrap">
+              <span class="humanity-badge" id="humanityBadge">—</span>
+              <strong class="humanity-percent" id="humanityPercent">—%</strong>
+            </div>
+          </div>
+
+          <div class="humanity-bar-track">
+            <div class="humanity-bar-fill" id="humanityBarFill" style="width: 0%;"></div>
+          </div>
+
+          <div class="humanity-metrics">
+            <div class="hm-item">
+              <span class="hm-label" id="i18nHmBurst">Ритм речень (Burstiness)</span>
+              <strong class="hm-val" id="hmBurstVal">—</strong>
+            </div>
+            <div class="hm-item">
+              <span class="hm-label" id="i18nHmLex">Словникове різноманіття</span>
+              <strong class="hm-val" id="hmLexVal">—</strong>
+            </div>
+            <div class="hm-item">
+              <span class="hm-label" id="i18nHmCliche">ШІ-кліше та шаблони</span>
+              <strong class="hm-val" id="hmClicheVal">—</strong>
+            </div>
+            <div class="hm-item">
+              <span class="hm-label" id="i18nHmCompare">До → після очищення</span>
+              <strong class="hm-val" id="hmCompareVal">—</strong>
+            </div>
+          </div>
+
+          <div class="humanity-cliches" id="humanityCliches" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- SEO Info Section -->
+      <article class="seo-article-card">
+        <h2 id="i18nSeoH2">Навіщо очищати текст після ШІ від невидимих символів і пробілів?</h2>
+        <p id="i18nSeoP1">Мовні моделі на кшталт ChatGPT, Claude або Gemini нерідко залишають у тексті спеціальні Unicode-символи: <strong>вузькі нерозривні пробіли (U+202F)</strong>, <strong>нерозривні пробіли (U+00A0)</strong>, <strong>пробіли нульової ширини (U+200B)</strong>, маркери порядку байтів (<code>U+FEFF</code>) та м’які переноси (<code>U+00AD</code>). Візуально текст виглядає звичайним, але при вставці в CMS, код, верстку або поштові розсилки виникають збої форматування, дивні відступи та спрацьовування детекторів ШІ-маркерів.</p>
+
+        <div class="seo-columns">
+          <div class="seo-col">
+            <h3 id="i18nSeoC1Title">🔍 X-Ray підсвітка прихованих символів</h3>
+            <p id="i18nSeoC1Text">Перемкніться у вкладку X-Ray, щоб побачити точне розташування кожного прихованого символу у тексті з його Unicode-кодом (<code>[ZWSP]</code>, <code>[NNBSP]</code>, <code>[NBSP]</code>, <code>[BOM]</code>).</p>
+          </div>
+          <div class="seo-col">
+            <h3 id="i18nSeoC2Title">⚡ Миттєва нормалізація пробілів</h3>
+            <p id="i18nSeoC2Text">Інструмент автоматично прибирає подвійні пробіли, зайві порожні рядки, хвостові пробіли та переводить усі екзотичні пробільні символи у стандартний ASCII-пробіл.</p>
+          </div>
+          <div class="seo-col">
+            <h3 id="i18nSeoC3Title">🛡️ Повна приватність у браузері</h3>
+            <p id="i18nSeoC3Text">Весь текст обробляється виключно локально за допомогою JavaScript. Ваші документи, статті та код нікуди не передаються та не зберігаються на сервері.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2026 KRAY DIGITAL • <a href="/">kray-digital.pp.ua</a> • <a href="/password-generator/">Генератор паролів</a> • <a href="/url-shortener/">Скорочувач URL</a> • <a href="/code-online/">Редактор коду</a></p>
+    </div>
+  </footer>
+
+  <script defer src="/shared/tools-menu.js"></script>
+  <script defer src="/shared/site-footer.js"></script>
+  <script defer src="./app.js?v=1.0"></script>
+</body>
+</html>

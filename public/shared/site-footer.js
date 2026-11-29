@@ -183,8 +183,165 @@
           justify-content: flex-end;
         }
       }
+      .kray-breadcrumbs {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-size: 12.5px;
+        color: #94a3b8;
+        margin: 0 0 14px 0;
+        padding: 7px 12px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(59, 73, 75, 0.35);
+      }
+      .kray-breadcrumbs a,
+      .kray-bc-btn {
+        color: #cbd5e1;
+        text-decoration: none;
+        font-weight: 500;
+        font-family: inherit;
+        font-size: inherit;
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: color 0.15s ease;
+      }
+      .kray-breadcrumbs a:hover,
+      .kray-bc-btn:hover {
+        color: #22d3ee;
+      }
+      .kray-bc-sep {
+        color: #475569;
+        user-select: none;
+      }
+      .kray-bc-current {
+        color: #22d3ee;
+        font-weight: 600;
+      }
     `;
     document.head.appendChild(style);
+  }
+
+  const BREADCRUMB_LABELS = {
+    uk: { home: 'Головна', tools: 'Веб-інструменти' },
+    ru: { home: 'Главная', tools: 'Веб-инструменты' },
+    en: { home: 'Home', tools: 'Web Tools' }
+  };
+
+  const ROUTE_TITLES = {
+    'grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti': {
+      uk: 'Графіки відключень світла',
+      ru: 'Графики отключений света',
+      en: 'Power Outage Schedule',
+      isTool: false
+    },
+    'karta-trevog': {
+      uk: 'Карта повітряних тривог',
+      ru: 'Карта воздушных тревог',
+      en: 'Air Raid Alerts Map',
+      isTool: false
+    },
+    'konvertor-webp': { uk: 'Конвертер WebP та AVIF', ru: 'Конвертер WebP и AVIF', en: 'WebP & AVIF Converter', isTool: true },
+    'pdf-to-jpg': { uk: 'Конвертер PDF у JPG', ru: 'Конвертер PDF в JPG', en: 'PDF to JPG Converter', isTool: true },
+    'qr-generator': { uk: 'Генератор QR-кодів', ru: 'Генератор QR-кодов', en: 'QR Code Generator', isTool: true },
+    'favicon-generator': { uk: 'Генератор Favicon', ru: 'Генератор Favicon', en: 'Favicon Generator', isTool: true },
+    'password-generator': { uk: 'Генератор паролів', ru: 'Генератор паролей', en: 'Password Generator', isTool: true },
+    'generator-gif': { uk: 'Відео в GIF', ru: 'Видео в GIF', en: 'Video to GIF', isTool: true },
+    'code-online': { uk: 'Онлайн редактор коду', ru: 'Онлайн редактор кода', en: 'Online Code Editor', isTool: true },
+    'photoeditor': { uk: 'Онлайн фоторедактор', ru: 'Онлайн фоторедактор', en: 'Online Photo Editor', isTool: true },
+    'timer-generator': { uk: 'Генератор таймерів', ru: 'Генератор таймеров', en: 'Countdown Timer Generator', isTool: true },
+    'url-shortener': { uk: 'Скорочувач посилань', ru: 'Сокращатель ссылок', en: 'URL Shortener', isTool: true },
+    'text-cleaner': { uk: 'Очищувач тексту після ШІ', ru: 'Очиститель текста после ИИ', en: 'AI Text Cleaner', isTool: true }
+  };
+
+  function mountBreadcrumbs(lang) {
+    if (document.getElementById('krayBreadcrumbs')) return;
+    const rawPath = (window.location.pathname || '/').replace(/index\.html$/, '').replace(/\/+$/, '') || '/';
+    if (rawPath === '/' || rawPath === '/ru' || rawPath === '/en') return;
+
+    const cleanSlug = rawPath.replace(/^\/(ru|en)\//, '').replace(/^\//, '').split('/')[0];
+    if (!cleanSlug) return;
+
+    const labels = BREADCRUMB_LABELS[lang] || BREADCRUMB_LABELS.uk;
+    const homeHref = lang === 'uk' ? '/' : `/${lang}/`;
+    const meta = ROUTE_TITLES[cleanSlug];
+    const h1 = document.querySelector('h1');
+    const pageTitle = (meta && meta[lang]) || (h1 && h1.textContent.trim()) || document.title.split('|')[0].trim();
+
+    const nav = document.createElement('nav');
+    nav.id = 'krayBreadcrumbs';
+    nav.className = 'kray-breadcrumbs';
+    nav.setAttribute('aria-label', 'Breadcrumb');
+
+    const homeLink = document.createElement('a');
+    homeLink.href = homeHref;
+    homeLink.textContent = `🏠 ${labels.home}`;
+    nav.appendChild(homeLink);
+
+    if (meta && meta.isTool) {
+      const sep1 = document.createElement('span');
+      sep1.className = 'kray-bc-sep';
+      sep1.textContent = '/';
+      nav.appendChild(sep1);
+
+      const toolsBtn = document.createElement('button');
+      toolsBtn.type = 'button';
+      toolsBtn.className = 'kray-bc-btn';
+      toolsBtn.textContent = labels.tools;
+      toolsBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const menuBtn = document.getElementById('krayMenuBtn');
+        if (menuBtn) {
+          menuBtn.click();
+        }
+      });
+      nav.appendChild(toolsBtn);
+    }
+
+    const sep2 = document.createElement('span');
+    sep2.className = 'kray-bc-sep';
+    sep2.textContent = '/';
+    nav.appendChild(sep2);
+
+    const currentSpan = document.createElement('span');
+    currentSpan.className = 'kray-bc-current';
+    currentSpan.setAttribute('aria-current', 'page');
+    currentSpan.textContent = pageTitle;
+    nav.appendChild(currentSpan);
+
+    const targetContainer = document.querySelector('main .container') || document.querySelector('.main-content .container') || document.querySelector('main');
+    if (targetContainer) {
+      targetContainer.insertBefore(nav, targetContainer.firstChild);
+    } else {
+      const header = document.querySelector('header.site-header');
+      if (header && header.parentNode) {
+        nav.style.maxWidth = '1180px';
+        nav.style.margin = '12px auto 0';
+        header.parentNode.insertBefore(nav, header.nextSibling);
+      }
+    }
+
+    // Schema.org BreadcrumbList JSON-LD (unique URLs only)
+    if (!document.getElementById('kray-breadcrumb-ld')) {
+      const items = [
+        { '@type': 'ListItem', position: 1, name: labels.home, item: `https://kray-digital.pp.ua${homeHref}` },
+        { '@type': 'ListItem', position: 2, name: pageTitle, item: window.location.href }
+      ];
+      const ld = document.createElement('script');
+      ld.id = 'kray-breadcrumb-ld';
+      ld.type = 'application/ld+json';
+      ld.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: items
+      });
+      document.head.appendChild(ld);
+    }
   }
 
   function mount() {
@@ -197,6 +354,7 @@
     injectStyles();
 
     const lang = detectLang();
+    mountBreadcrumbs(lang);
     const T = I18N[lang] || I18N.uk;
 
     footer.className = 'site-footer kray-unified-footer';

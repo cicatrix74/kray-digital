@@ -100,6 +100,14 @@ export default function Footer(_props: FooterProps) {
         : language === 'en'
           ? '🔗 URL Shortener & Encoder'
           : '🔗 Скорочувач і кодувальник посилань'
+    },
+    {
+      href: '/text-cleaner/',
+      label: language === 'ru'
+        ? '🧹 Очиститель текста после ИИ'
+        : language === 'en'
+          ? '🧹 AI Text Cleaner'
+          : '🧹 Очищувач тексту після ШІ'
     }
   ];
 
