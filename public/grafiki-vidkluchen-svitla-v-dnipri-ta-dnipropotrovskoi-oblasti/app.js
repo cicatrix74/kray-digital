@@ -166,6 +166,7 @@ const statusIcon = document.getElementById('statusIcon');
 const statusTitle = document.getElementById('statusTitle');
 const activeProviderLabel = document.getElementById('activeProviderLabel');
 const activeGroupLabel = document.getElementById('activeGroupLabel');
+const countdownBlock = document.getElementById('countdownBlock');
 const countdownLabel = document.getElementById('countdownLabel');
 const countdownTimer = document.getElementById('countdownTimer');
 const countdownSub = document.getElementById('countdownSub');
@@ -327,6 +328,100 @@ function renderSystemStatus() {
   }
 }
 
+let lastScheduleWatchKey = '';
+let lastTodaySig = '';
+let lastTomorrowSig = '';
+let lastTomorrowStatus = '';
+
+function showScheduleUpdateToast(message, targetDay) {
+  let container = document.getElementById('scheduleToastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'scheduleToastContainer';
+    container.className = 'schedule-toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = 'schedule-toast';
+  toast.setAttribute('role', 'status');
+  toast.innerHTML = `
+    <div class="schedule-toast-body">${message}</div>
+    <button type="button" class="schedule-toast-close" aria-label="Close">✕</button>
+  `;
+
+  if (targetDay === 'tomorrow' || targetDay === 'today') {
+    toast.querySelector('.schedule-toast-body').addEventListener('click', () => {
+      const tabBtn = document.querySelector(`.day-tab[data-day="${targetDay}"]`);
+      if (tabBtn) tabBtn.click();
+      toast.remove();
+    });
+  }
+
+  toast.querySelector('.schedule-toast-close').addEventListener('click', () => {
+    toast.remove();
+  });
+
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('is-visible'));
+
+  setTimeout(() => {
+    toast.classList.remove('is-visible');
+    setTimeout(() => toast.remove(), 300);
+  }, 8000);
+}
+
+function checkScheduleChangeAndNotify(data) {
+  const effectiveGroup = currentGroup || (data && data.group) || '5.1';
+  const watchKey = `${currentProvider}_${effectiveGroup}`;
+  const todayHours = data && data.today && Array.isArray(data.today.hours) ? data.today.hours : [];
+  const tomorrowHours = data && data.tomorrow && Array.isArray(data.tomorrow.hours) ? data.tomorrow.hours : [];
+  const todayStatus = (data && data.today && data.today.status) || '';
+  const tomorrowStatus = (data && data.tomorrow && data.tomorrow.status) || '';
+
+  const todaySig = `${todayStatus}|${todayHours.map(h => h.status).join(',')}`;
+  const tomorrowSig = `${tomorrowStatus}|${tomorrowHours.map(h => h.status).join(',')}`;
+
+  if (lastScheduleWatchKey !== watchKey) {
+    lastScheduleWatchKey = watchKey;
+    lastTodaySig = todaySig;
+    lastTomorrowSig = tomorrowSig;
+    lastTomorrowStatus = tomorrowStatus;
+    return;
+  }
+
+  const lang = (window.i18n && window.i18n.current) || 'uk';
+
+  if (lastTomorrowStatus === 'WaitingForSchedule' && tomorrowStatus && tomorrowStatus !== 'WaitingForSchedule') {
+    const msg = lang === 'en'
+      ? `📅 Tomorrow's schedule is now available for queue ${effectiveGroup}!`
+      : (lang === 'ru'
+        ? `📅 Появился график на завтра для очереди ${effectiveGroup}!`
+        : `📅 З’явився графік на завтра для черги ${effectiveGroup}!`);
+    showScheduleUpdateToast(msg, 'tomorrow');
+  } else if (lastTomorrowSig && tomorrowSig !== lastTomorrowSig && tomorrowStatus !== 'WaitingForSchedule') {
+    const msg = lang === 'en'
+      ? `🔄 Tomorrow's schedule for queue ${effectiveGroup} has been updated!`
+      : (lang === 'ru'
+        ? `🔄 График на завтра для очереди ${effectiveGroup} обновился!`
+        : `🔄 Графік на завтра для черги ${effectiveGroup} оновився!`);
+    showScheduleUpdateToast(msg, 'tomorrow');
+  }
+
+  if (lastTodaySig && todaySig !== lastTodaySig) {
+    const msg = lang === 'en'
+      ? `⚡ Today's schedule for queue ${effectiveGroup} has been updated!`
+      : (lang === 'ru'
+        ? `⚡ График на сегодня для очереди ${effectiveGroup} обновился!`
+        : `⚡ Графік на сьогодні для черги ${effectiveGroup} оновився!`);
+    showScheduleUpdateToast(msg, 'today');
+  }
+
+  lastTodaySig = todaySig;
+  lastTomorrowSig = tomorrowSig;
+  lastTomorrowStatus = tomorrowStatus;
+}
+
 // Fetch Schedule Data for Dnipropetrovsk Oblast
 async function fetchSchedule() {
   try {
@@ -346,6 +441,7 @@ async function fetchSchedule() {
       renderSubgroupButtons();
     }
     window.currentGroup = currentGroup;
+    checkScheduleChangeAndNotify(data);
     updateGroupSelectionVisibility();
     renderDates();
     renderActiveSchedule();
@@ -1143,16 +1239,20 @@ function updateLiveStatusCard() {
   }
 
   statusCard.className = 'current-status-card';
+  if (countdownBlock) countdownBlock.className = 'countdown-block';
   if (effectiveStatus === 'on') {
     statusCard.classList.add('status-on');
+    if (countdownBlock) countdownBlock.classList.add('zone-on');
     statusIcon.textContent = '💡';
     statusTitle.textContent = window.i18n ? window.i18n.t('statusPowerOn') : 'Світло зараз Є';
   } else if (effectiveStatus === 'maybe') {
     statusCard.classList.add('status-maybe');
+    if (countdownBlock) countdownBlock.classList.add('zone-maybe');
     statusIcon.textContent = '⚡';
     statusTitle.textContent = window.i18n ? window.i18n.t('statusPowerMaybe') : 'Можливе відключення';
   } else {
     statusCard.classList.add('status-off');
+    if (countdownBlock) countdownBlock.classList.add('zone-off');
     statusIcon.textContent = '🔌';
     statusTitle.textContent = window.i18n ? window.i18n.t('statusPowerOff') : 'Світло ВІДСУТНЄ';
   }
@@ -1185,6 +1285,7 @@ function updateLiveStatusCard() {
   }
 
   if (nextTransitionSlot !== null) {
+    countdownSub.classList.remove('is-blinking');
     const targetTotalHour = Math.floor(nextTransitionSlot / 2);
     const targetMin = (nextTransitionSlot % 2) * 30;
     const actionKey = nextStatus === 'off' ? 'countdownLabelToOff' : (nextStatus === 'maybe' ? 'countdownLabelToMaybe' : 'countdownLabelToOn');
@@ -1207,7 +1308,7 @@ function updateLiveStatusCard() {
       renderFlipCountdown(hoursLeft, minsLeft, secsLeft);
       const timeFmt = `${String(targetTotalHour % 24).padStart(2, '0')}:${String(targetMin).padStart(2, '0')}`;
       const nextStatusKey = nextStatus === 'off' ? 'countdownNextOff' : (nextStatus === 'maybe' ? 'countdownNextMaybe' : 'countdownNextOn');
-      const fallbackNextName = nextStatus === 'off' ? 'відключення світла (червона зона)' : (nextStatus === 'maybe' ? 'можливе відключення (жовта зона)' : 'увімкнення світла (біла зона)');
+      const fallbackNextName = nextStatus === 'off' ? 'відключення світла (червона зона)' : (nextStatus === 'maybe' ? 'можливе відключення (жовта зона)' : 'увімкнення світла (зелена зона)');
       const stName = window.i18n ? (window.i18n.t(nextStatusKey) || getStatusName(nextStatus).toLowerCase()) : fallbackNextName;
       if (window.i18n) {
         const tpl = window.i18n.t('countdownExpectedAt') || 'О {time}:00 очікується {status}';
@@ -1217,7 +1318,17 @@ function updateLiveStatusCard() {
       }
     }
   } else {
-    if (effectiveStatus === 'on') {
+    const hasOutagesToday = hours.some(h => h && h.status !== 'on' && h.status !== 'neutral');
+    const isTomorrowWaiting = !scheduleData.tomorrow || scheduleData.tomorrow.status === 'WaitingForSchedule';
+    if (effectiveStatus === 'on' && !hasOutagesToday && !isTomorrowWaiting) {
+      countdownSub.classList.remove('is-blinking');
+      countdownLabel.textContent = window.i18n ? window.i18n.t('countdownPowerStatus') : 'Статус електропостачання:';
+      countdownTimer.textContent = window.i18n ? window.i18n.t('countdown247') : '24/7 БЕЗ ВІДКЛЮЧЕНЬ';
+      countdownTimer.style.fontSize = '24px';
+      countdownTimer.style.color = '#34d399';
+      countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoOutagesSub') : 'Укренерго та ДТЕК не застосовують графіків на сьогодні';
+    } else if (effectiveStatus === 'on' && !hasOutagesToday && scheduleData.today && scheduleData.today.status === 'NoOutages') {
+      countdownSub.classList.remove('is-blinking');
       countdownLabel.textContent = window.i18n ? window.i18n.t('countdownPowerStatus') : 'Статус електропостачання:';
       countdownTimer.textContent = window.i18n ? window.i18n.t('countdown247') : '24/7 БЕЗ ВІДКЛЮЧЕНЬ';
       countdownTimer.style.fontSize = '24px';
@@ -1233,16 +1344,24 @@ function updateLiveStatusCard() {
         const mLeft = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
         const sLeft = String(diffSec % 60).padStart(2, '0');
         const lang = (window.i18n && window.i18n.current) || 'uk';
-        countdownLabel.textContent = window.i18n ? window.i18n.t('countdownLabelToOn') : 'До увімкнення світла:';
+        if (effectiveStatus === 'on') {
+          countdownLabel.textContent = lang === 'en'
+            ? 'Until end of day (00:00):'
+            : (lang === 'ru' ? 'До конца текущих суток (00:00):' : 'До кінця поточної доби (00:00):');
+        } else {
+          countdownLabel.textContent = window.i18n ? window.i18n.t('countdownLabelToOn') : 'До увімкнення світла:';
+        }
         countdownTimer.style.fontSize = '';
         countdownTimer.style.color = '';
         renderFlipCountdown(hLeft, mLeft, sLeft);
         countdownSub.textContent = lang === 'en'
-          ? "Current day ends at 00:00 (tomorrow's schedule pending)"
+          ? "Until midnight (00:00) — tomorrow's schedule pending"
           : (lang === 'ru'
-            ? 'До 00:00 по текущему графику (график на завтра ещё ожидается)'
-            : 'До 00:00 за поточним графіком (графік на завтра ще очікується)');
+            ? 'До обновления суток (00:00) — график на завтра ещё ожидается'
+            : 'До оновлення доби (00:00) — графік на завтра ще очікується');
+        countdownSub.classList.add('is-blinking');
       } else {
+        countdownSub.classList.remove('is-blinking');
         countdownLabel.textContent = window.i18n ? window.i18n.t('countdownUntilChange') : 'До зміни стану:';
         countdownTimer.textContent = '--:--:--';
         countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoChanges') : 'Змін у найближчі години не очікується';

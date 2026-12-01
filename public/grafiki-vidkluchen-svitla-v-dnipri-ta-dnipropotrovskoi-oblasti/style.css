@@ -1182,6 +1182,111 @@ body {
   margin-top: 6px;
 }
 
+@keyframes kraySubBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.countdown-sub.is-blinking {
+  color: #fbbf24;
+  font-weight: 600;
+  animation: kraySubBlink 1.5s ease-in-out infinite;
+}
+
+/* Zone-based countdown theming */
+.countdown-block.zone-on {
+  border-color: rgba(16, 185, 129, 0.38);
+}
+.countdown-block.zone-on .countdown-label,
+.countdown-block.zone-on .countdown-sub:not(.is-blinking) {
+  color: #6ee7b7;
+}
+.countdown-block.zone-on .kt-flip > div {
+  color: #34d399;
+}
+
+.countdown-block.zone-maybe {
+  border-color: rgba(245, 158, 11, 0.42);
+}
+.countdown-block.zone-maybe .countdown-label,
+.countdown-block.zone-maybe .countdown-sub:not(.is-blinking) {
+  color: #fde68a;
+}
+.countdown-block.zone-maybe .kt-flip > div {
+  color: #fbbf24;
+}
+
+.countdown-block.zone-off {
+  border-color: rgba(239, 68, 68, 0.38);
+}
+.countdown-block.zone-off .countdown-label,
+.countdown-block.zone-off .countdown-sub:not(.is-blinking) {
+  color: #fca5a5;
+}
+.countdown-block.zone-off .kt-flip > div {
+  color: #f87171;
+}
+
+.schedule-toast-container {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.schedule-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(6, 182, 212, 0.55);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 18px rgba(6, 182, 212, 0.22);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  transform: translateY(16px);
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.schedule-toast.is-visible {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.schedule-toast-body {
+  cursor: pointer;
+}
+
+.schedule-toast-close {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: #94a3b8;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.schedule-toast-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
 /* Schedule Section */
 .schedule-section {
   background: var(--bg-card);
