@@ -948,6 +948,72 @@ function updateTimelineNeedle() {
 
 window.addEventListener('resize', updateTimelineNeedle);
 
+function renderFlipCountdown(hStr, mStr, sStr) {
+  if (!countdownTimer) return;
+  const lang = (window.i18n && window.i18n.current) || 'uk';
+  const labels = lang === 'en'
+    ? ['hours', 'minutes', 'seconds']
+    : (lang === 'ru' ? ['часов', 'минут', 'секунд'] : ['годин', 'хвилин', 'секунд']);
+  const digits = [hStr[0] || '0', hStr[1] || '0', mStr[0] || '0', mStr[1] || '0', sStr[0] || '0', sStr[1] || '0'];
+
+  const existingCards = countdownTimer.querySelectorAll('.kt-flip');
+  const existingLabels = countdownTimer.querySelectorAll('.flip-unit-label');
+  if (existingCards.length === 6 && existingLabels.length === 3) {
+    digits.forEach((d, idx) => {
+      const card = existingCards[idx];
+      const oldVal = card.dataset.val;
+      if (oldVal === d) return;
+      card.dataset.val = d;
+      const topSpan = card.querySelector('.kt-top > span');
+      const botSpan = card.querySelector('.kt-bot > span');
+      card.querySelectorAll('.kt-flap-t, .kt-flap-b').forEach((n) => n.remove());
+      if (topSpan) topSpan.textContent = d;
+      if (botSpan) botSpan.textContent = oldVal;
+      const flapT = document.createElement('div');
+      flapT.className = 'kt-flap-t';
+      flapT.innerHTML = `<span>${oldVal}</span>`;
+      const flapB = document.createElement('div');
+      flapB.className = 'kt-flap-b';
+      flapB.innerHTML = `<span>${d}</span>`;
+      card.appendChild(flapT);
+      card.appendChild(flapB);
+      setTimeout(() => {
+        if (botSpan) botSpan.textContent = d;
+        flapT.remove();
+        flapB.remove();
+      }, 480);
+    });
+    labels.forEach((lbl, idx) => {
+      if (existingLabels[idx].textContent !== lbl) existingLabels[idx].textContent = lbl;
+    });
+    return;
+  }
+
+  const makeCard = (val) => `
+    <div class="kt-flip" data-val="${val}">
+      <div class="kt-top"><span>${val}</span></div>
+      <div class="kt-bot"><span>${val}</span></div>
+    </div>
+  `;
+
+  countdownTimer.innerHTML = `
+    <div class="flip-timer" aria-label="${hStr}:${mStr}:${sStr}">
+      <div class="flip-unit">
+        <div class="flip-pair">${makeCard(digits[0])}${makeCard(digits[1])}</div>
+        <span class="flip-unit-label">${labels[0]}</span>
+      </div>
+      <div class="flip-unit">
+        <div class="flip-pair">${makeCard(digits[2])}${makeCard(digits[3])}</div>
+        <span class="flip-unit-label">${labels[1]}</span>
+      </div>
+      <div class="flip-unit">
+        <div class="flip-pair">${makeCard(digits[4])}${makeCard(digits[5])}</div>
+        <span class="flip-unit-label">${labels[2]}</span>
+      </div>
+    </div>
+  `;
+}
+
 function updateLiveStatusCard() {
   updateGroupSelectionVisibility();
   if (!currentGroup && !savedStreet) {
@@ -1138,7 +1204,7 @@ function updateLiveStatusCard() {
       const hoursLeft = String(Math.floor(diffSec / 3600)).padStart(2, '0');
       const minsLeft = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
       const secsLeft = String(diffSec % 60).padStart(2, '0');
-      countdownTimer.textContent = `${hoursLeft}:${minsLeft}:${secsLeft}`;
+      renderFlipCountdown(hoursLeft, minsLeft, secsLeft);
       const timeFmt = `${String(targetTotalHour % 24).padStart(2, '0')}:${String(targetMin).padStart(2, '0')}`;
       const nextStatusKey = nextStatus === 'off' ? 'countdownNextOff' : (nextStatus === 'maybe' ? 'countdownNextMaybe' : 'countdownNextOn');
       const fallbackNextName = nextStatus === 'off' ? 'відключення світла (червона зона)' : (nextStatus === 'maybe' ? 'можливе відключення (жовта зона)' : 'увімкнення світла (біла зона)');
@@ -1158,9 +1224,29 @@ function updateLiveStatusCard() {
       countdownTimer.style.color = '#34d399';
       countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoOutagesSub') : 'Укренерго та ДТЕК не застосовують графіків на сьогодні';
     } else {
-      countdownLabel.textContent = window.i18n ? window.i18n.t('countdownUntilChange') : 'До зміни стану:';
-      countdownTimer.textContent = '--:--:--';
-      countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoChanges') : 'Змін у найближчі години не очікується';
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      const diffMs = midnight - now;
+      if (diffMs > 0) {
+        const diffSec = Math.floor(diffMs / 1000);
+        const hLeft = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+        const mLeft = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+        const sLeft = String(diffSec % 60).padStart(2, '0');
+        const lang = (window.i18n && window.i18n.current) || 'uk';
+        countdownLabel.textContent = window.i18n ? window.i18n.t('countdownUntilChange') : 'До зміни стану:';
+        countdownTimer.style.fontSize = '';
+        countdownTimer.style.color = '';
+        renderFlipCountdown(hLeft, mLeft, sLeft);
+        countdownSub.textContent = lang === 'en'
+          ? "Current day ends at 00:00 (tomorrow's schedule pending)"
+          : (lang === 'ru'
+            ? 'До 00:00 по текущему графику (график на завтра ещё ожидается)'
+            : 'До 00:00 за поточним графіком (графік на завтра ще очікується)');
+      } else {
+        countdownLabel.textContent = window.i18n ? window.i18n.t('countdownUntilChange') : 'До зміни стану:';
+        countdownTimer.textContent = '--:--:--';
+        countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoChanges') : 'Змін у найближчі години не очікується';
+      }
     }
   }
 }
