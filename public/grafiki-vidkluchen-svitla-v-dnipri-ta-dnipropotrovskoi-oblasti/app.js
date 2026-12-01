@@ -1233,7 +1233,7 @@ function updateLiveStatusCard() {
         const mLeft = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
         const sLeft = String(diffSec % 60).padStart(2, '0');
         const lang = (window.i18n && window.i18n.current) || 'uk';
-        countdownLabel.textContent = window.i18n ? window.i18n.t('countdownUntilChange') : 'До зміни стану:';
+        countdownLabel.textContent = window.i18n ? window.i18n.t('countdownLabelToOn') : 'До увімкнення світла:';
         countdownTimer.style.fontSize = '';
         countdownTimer.style.color = '';
         renderFlipCountdown(hLeft, mLeft, sLeft);
