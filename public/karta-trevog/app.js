@@ -986,11 +986,6 @@
 
   const toggleCombatEl = document.getElementById('toggleCombatSim');
   if (toggleCombatEl) {
-    const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    if (!isLocalHost) {
-      toggleCombatEl.checked = false;
-      showCombatSim = false;
-    }
     toggleCombatEl.addEventListener('change', () => {
       showCombatSim = toggleCombatEl.checked;
       renderCombatSimulation();
