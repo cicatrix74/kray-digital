@@ -153,9 +153,9 @@
   applyI18n();
 
   const COLORS = {
-    red: { fill: '#ef4444', stroke: '#ff5252', fillOpacity: 0.62 },
-    yellow: { fill: '#facc15', stroke: '#fde047', fillOpacity: 0.54 },
-    green: { fill: '#22c55e', stroke: '#4ade80', fillOpacity: 0.44 }
+    red: { fill: '#ff001e', stroke: '#ff3b4e', fillOpacity: 0.68 },
+    yellow: { fill: '#ffe600', stroke: '#fff04d', fillOpacity: 0.66 },
+    green: { fill: '#16a34a', stroke: '#4ade80', fillOpacity: 0.42 }
   };
 
   const OBLAST_CENTERS = [
@@ -285,9 +285,9 @@
     for (const info of Object.values(regionsMap)) {
       if (!info || !Array.isArray(info.activeDistricts)) continue;
       for (const dn of info.activeDistricts) {
-        activeRaionTooltip[dn] = 'red';
+        activeRaionTooltip[dn] = info.status === 'yellow' ? 'yellow' : 'red';
         if (info.status === 'yellow') {
-          activeRaionFill[dn] = 'red';
+          activeRaionFill[dn] = 'yellow';
         }
       }
     }
@@ -328,12 +328,13 @@
         style: (feature) => {
           const rName = feature.properties && feature.properties.rayon;
           const fillSt = rName ? activeRaionFill[rName] : null;
-          if (fillSt === 'red') {
+          if (fillSt === 'red' || fillSt === 'yellow') {
+            const rc = COLORS[fillSt];
             return {
-              color: COLORS.red.stroke,
-              weight: 1.4,
-              fillColor: COLORS.red.fill,
-              fillOpacity: COLORS.red.fillOpacity
+              color: rc.stroke,
+              weight: 1.6,
+              fillColor: rc.fill,
+              fillOpacity: rc.fillOpacity
             };
           }
           return {
