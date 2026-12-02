@@ -65,6 +65,13 @@
       en: 'Website Countdown Timer Generator'
     },
     {
+      href: '/turkey-hotels/',
+      icon: '🏨',
+      uk: 'Карта готелів Туреччини (ціни)',
+      ru: 'Карта отелей Турции (цены)',
+      en: 'Turkey Hotels Map (Prices)'
+    },
+    {
       href: '/logo-generator/',
       icon: '🎨',
       uk: 'Генератор логотипів (SVG & PNG)',

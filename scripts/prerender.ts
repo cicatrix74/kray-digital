@@ -202,6 +202,23 @@ const TOOL_PAGES: ToolSeoEntry[] = [
     },
   },
   {
+    slug: 'turkey-hotels',
+    meta: {
+      uk: {
+        title: 'Карта готелів Туреччини — ціни та заповненість | KRAY DIGITAL',
+        description: 'Інтерактивна карта популярних готелів Туреччини з орієнтовними цінами та заповненістю по курортах (Анталія, Белек, Кемер, Сіде, Аланія, Бодрум, Мармарис, Стамбул).',
+      },
+      ru: {
+        title: 'Карта отелей Турции — цены и заполненность | KRAY DIGITAL',
+        description: 'Интерактивная карта популярных отелей Турции с ориентировочными ценами и заполненностью по курортам (Анталья, Белек, Кемер, Сиде, Аланья, Бодрум, Мармарис, Стамбул).',
+      },
+      en: {
+        title: 'Turkey Hotels Map — Prices & Occupancy | KRAY DIGITAL',
+        description: 'Interactive map of popular Turkey resort hotels with seasonal prices and occupancy estimates.',
+      },
+    },
+  },
+  {
     slug: 'konvertor-webp',
     meta: {
       uk: {

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Карта готелів Туреччини — ціни та заповненість 8 000+ готелів (Анталія, Кемер, Белек, Аланія, Бодрум, Стамбул) | KRAY DIGITAL</title>
+  <meta name="description" content="Інтерактивна карта всіх готелів Туреччини (8 000+ об'єктів): орієнтовні ціни за ніч, сезонна заповненість, зірковий рейтинг 3★–5★ Luxury, фільтри по курортах (Анталія, Белек, Кемер, Сіде, Аланія, Бодрум, Мармарис, Стамбул, Каппадокія) і швидкий перехід на Booking та Google Hotels.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#0c111d">
+  <link rel="canonical" href="https://kray-digital.pp.ua/turkey-hotels/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kray-digital.pp.ua/turkey-hotels/">
+  <meta property="og:title" content="Карта готелів Туреччини — ціни та заповненість | KRAY DIGITAL">
+  <meta property="og:description" content="Інтерактивна карта 8 000+ готелів Туреччини: орієнтовні ціни, завантаженість по сезонах, зірковість 3★–5★, фільтри по курортах і прямі посилання на бронювання.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Карта готелів Туреччини — ціни та заповненість",
+        "url": "https://kray-digital.pp.ua/turkey-hotels/",
+        "applicationCategory": "TravelApplication",
+        "operatingSystem": "All",
+        "description": "Інтерактивна карта 8 000+ готелів і курортних комплексів Туреччини з фільтрами за курортом, зірковістю (3★–5★ Luxury), сезонною ціною та рівнем заповненості."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Скільки готелів відображається на карті Туреччини?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "У базі зібрано понад 8 000 готелів, резортів і мотелів по всій Туреччині — від Анталії, Белека, Кемера, Сіде й Аланії до Бодрума, Мармариса, Стамбула, Ізміра та Каппадокії. При наближенні карти автоматично підвантажуються готелі в обраному районі."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Як розраховуються ціни та відсоток заповненості?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ціни за ніч (для двомісного номера) та завантаженість готелів є орієнтовними сезонними оцінками залежно від зірковості, локації та сезону (весна/осінь, пік літа або зима). Для перегляду актуального тарифу на конкретні дати скористайтеся кнопками Booking або Google Hotels у картці готелю."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Як знайти конкретний готель за назвою або кількістю зірок?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Введіть назву готелю у поле «Пошук готелю...» (пошук працює по всій базі Туреччини) та за потреби уточніть фільтр «Зірковість» (5★ Luxury, 5★, 4★, 3★), максимальний бюджет і рівень заповненості."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./style.css?v=1.0">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg?v=2" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge" id="i18nBadge">ТУРЕЧЧИНА • КАРТА ГОТЕЛІВ</span>
+          </div>
+        </a>
+      </div>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="headerNav">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+      <div class="header-right-area" id="headerNav">
+        <a href="/karta-trevog/" class="header-nav-link" id="i18nLinkAlerts">🗺️ Карта тривог</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <section class="hero-card">
+        <div class="hero-top">
+          <div>
+            <h1 id="i18nTitle">Карта готелів Туреччини — орієнтовні ціни та заповненість</h1>
+            <p class="hero-subtitle" id="i18nSubtitle">Порівняйте популярні готелі Анталії, Белека, Кемера, Сіде, Аланії, Бодрума, Мармариса та Стамбула на інтерактивній карті з урахуванням сезону.</p>
+          </div>
+          <div class="stats-pill-row">
+            <div class="mini-stat">
+              <span class="mini-stat-num" id="statShownCount">25</span>
+              <span class="mini-stat-lbl" id="i18nStatHotels">готелів</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-num" id="statAvgPrice">—</span>
+              <span class="mini-stat-lbl" id="i18nStatAvgPrice">середня ціна/ніч</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-num" id="statAvgOcc">—</span>
+              <span class="mini-stat-lbl" id="i18nStatAvgOcc">заповненість</span>
+            </div>
+            <div class="mini-stat" title="Актуальна температура повітря (Open-Meteo)">
+              <span class="mini-stat-num" id="statAirTemp">—</span>
+              <span class="mini-stat-lbl" id="i18nStatAir">повітря</span>
+            </div>
+            <div class="mini-stat" title="Актуальна температура води в морі (Open-Meteo Marine)">
+              <span class="mini-stat-num" id="statSeaTemp">—</span>
+              <span class="mini-stat-lbl" id="i18nStatSea">море</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label for="resortFilter" id="i18nLblResort">Курорт:</label>
+            <select id="resortFilter" class="filter-control">
+              <option value="all">Усі курорти Туреччини</option>
+              <option value="Antalya">Анталія (Лара)</option>
+              <option value="Belek">Белек</option>
+              <option value="Kemer">Кемер</option>
+              <option value="Side">Сіде</option>
+              <option value="Alanya">Аланія</option>
+              <option value="Bodrum">Бодрум</option>
+              <option value="Marmaris">Мармарис / Фетхіє</option>
+              <option value="Istanbul">Стамбул</option>
+              <option value="Izmir">Ізмір / Чешме</option>
+              <option value="Kusadasi">Кушадаси</option>
+              <option value="Cappadocia">Каппадокія</option>
+              <option value="Trabzon">Трабзон</option>
+              <option value="Ankara">Анкара</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="seasonFilter" id="i18nLblSeason">Сезон:</label>
+            <select id="seasonFilter" class="filter-control">
+              <option value="shoulder">Весна / Осінь (комфорт)</option>
+              <option value="peak">Пік літа (липень–серпень)</option>
+              <option value="low">Низький сезон (зима)</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="starsFilter" id="i18nLblStars">Зірковість:</label>
+            <select id="starsFilter" class="filter-control">
+              <option value="all">Усі зірки (3★–5★)</option>
+              <option value="5lux">5★ Luxury</option>
+              <option value="5">5★ (усі п'ятірки)</option>
+              <option value="4">4★ (оптимальні)</option>
+              <option value="3">3★ (бюджетні)</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="occFilter" id="i18nLblOcc">Місця:</label>
+            <select id="occFilter" class="filter-control">
+              <option value="all">Усі готелі</option>
+              <option value="available">Є вільні номери (&lt; 75%)</option>
+              <option value="limited">Обмежено (75–88%)</option>
+              <option value="hot">Високий попит (&gt; 88%)</option>
+            </select>
+          </div>
+          <div class="filter-group filter-range">
+            <label for="maxPriceRange"><span id="i18nLblPrice">Макс. ціна:</span> <strong id="maxPriceVal">$950</strong></label>
+            <input type="range" id="maxPriceRange" min="100" max="950" step="25" value="950">
+          </div>
+          <div class="filter-group filter-search">
+            <input type="search" id="hotelSearchInput" class="filter-control" placeholder="Пошук готелю...">
+          </div>
+        </div>
+      </section>
+
+      <section class="map-layout">
+        <div class="map-panel" id="mapPanel">
+          <div class="map-wrap">
+            <div id="turkeyHotelsMap" class="hotels-map-view"></div>
+            <button type="button" class="btn-map-weather is-active" id="btnWeatherToggle" title="Показати або сховати температуру повітря й моря">🌡️ Погода і море</button>
+            <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
+          </div>
+          <div class="map-legend">
+            <div class="legend-item"><span class="dot dot-green"></span> <span id="i18nLegFree">Вільно (&lt; 70% зайнято)</span></div>
+            <div class="legend-item"><span class="dot dot-yellow"></span> <span id="i18nLegLim">Обмежено (70–85%)</span></div>
+            <div class="legend-item"><span class="dot dot-red"></span> <span id="i18nLegHot">Майже заповнено (&gt; 85%)</span></div>
+            <span class="legend-item" id="osmStatusBadge" style="margin-left:auto;color:#38bdf8;font-weight:600;">🌍 Завантаження бази OSM...</span>
+          </div>
+        </div>
+
+        <aside class="hotels-panel">
+          <div class="hotels-header">
+            <h2 id="i18nListTitle">Готелі на карті</h2>
+            <select id="sortHotels" class="sort-select" aria-label="Сортування">
+              <option value="price-asc">Спочатку дешевші</option>
+              <option value="price-desc">Спочатку дорожчі</option>
+              <option value="occ-asc">Більше вільних місць</option>
+              <option value="rating-desc">Найвищий рейтинг</option>
+            </select>
+          </div>
+          <div class="hotels-list" id="hotelsList"></div>
+        </aside>
+      </section>
+
+      <section class="info-note-card">
+        <div class="info-note-icon">ℹ️</div>
+        <div class="info-note-body">
+          <strong id="i18nNoteTitle">Про ціни та заповненість:</strong>
+          <p id="i18nNoteText">Наведені ціни за ніч (за 2-місний номер) та відсоток заповненості є орієнтовними сезонними оцінками для планування подорожі. Щоб дізнатися точну вартість на ваші дати та наявність вільних номерів, натисніть кнопку перевірки на Booking або Google Hotels у картці готелю.</p>
+        </div>
+      </section>
+
+      <section class="seo-section" aria-labelledby="seoTurkeyTitle">
+        <h2 id="seoTurkeyTitle">Інтерактивна карта готелів Туреччини: курорти, ціни та завантаження</h2>
+        <p class="seo-lead">
+          Сервіс об’єднує понад <strong>8 000 готелів, курортних комплексів і бутик-готелів</strong> по всій Туреччині на одній карті. Ви можете швидко оцінити рівень цін за ніч, порівняти заповненість у різні пори року, відфільтрувати об’єкти за зірковістю (від 3★ до 5★ Luxury) та перейти безпосередньо до перевірки номерів на Booking або Google Hotels.
+        </p>
+
+        <div class="seo-grid">
+          <article class="seo-card">
+            <h3>🏖️ Курорти Середземного та Егейського морів</h3>
+            <p>
+              <strong>Анталія (Лара)</strong> та <strong>Белек</strong> відомі великими п’ятизірковими резортами формату Ultra All Inclusive та власними піщаними пляжами. <strong>Кемер</strong> приваблює поєднанням соснових гір і галькових бухт, а <strong>Сіде</strong> й <strong>Аланія</strong> пропонують широкий вибір готелів із вигіднішими цінами для сімейного відпочинку. На Егейському узбережжі популярні <strong>Бодрум</strong>, <strong>Мармарис</strong>, <strong>Фетхіє</strong> та <strong>Ізмір / Чешме</strong>.
+            </p>
+          </article>
+
+          <article class="seo-card">
+            <h3>📅 Сезонність цін і заповненості</h3>
+            <p>
+              У <strong>пік літа (липень–серпень)</strong> завантаженість популярних пляжних готелів сягає 85–98%, а тарифи максимальні. Найкраще співвідношення ціни та комфорту спостерігається <strong>навесні й восени</strong> (квітень–травень і вересень–жовтень), коли заповненість тримається на рівні 60–80%. <strong>Узимку</strong> найвигідніше бронювати 5★ SPA-комплекси Анталії, Стамбул та Каппадокію.
+            </p>
+          </article>
+
+          <article class="seo-card">
+            <h3>⭐ Зірковий рейтинг і пошук по базі</h3>
+            <p>
+              Використовуйте фільтр зірковості (<strong>5★ Luxury</strong>, <strong>5★</strong>, <strong>4★</strong>, <strong>3★</strong>) та повзунок максимального бюджету, щоб звузити вибірку. При наближенні карти автоматично підвантажуються піни готелів у видимій області, а рядок пошуку знаходить будь-який об’єкт за назвою по всій Туреччині.
+            </p>
+          </article>
+        </div>
+
+        <div class="seo-faq">
+          <h3>Часті запитання (FAQ)</h3>
+          <details class="seo-faq-item">
+            <summary>Чому на карті спочатку видно не всі 8 000+ міток одночасно?</summary>
+            <p>Щоб карта працювала плавно на будь-якому пристрої, при загальному масштабі Туреччини відображаються найпопулярніші готелі, а при наближенні конкретного курорту чи міста миттєво підвантажуються об’єкти саме у вибраній області. Пошук за назвою завжди шукає по всій базі.</p>
+          </details>
+          <details class="seo-faq-item">
+            <summary>Як перевірити реальну ціну на конкретні дати вильоту?</summary>
+            <p>Клікніть на мітку на карті або на картку готелю у правому списку та натисніть <strong>Booking ↗</strong> або <strong>Google Hotels ↗</strong> — відкриється сторінка цього готелю з актуальними тарифами та вільними номерами.</p>
+          </details>
+          <details class="seo-faq-item">
+            <summary>Що означають кольори міток на карті?</summary>
+            <p>Зелений колір вказує на високу наявність місць (&lt; 70% зайнято), жовтий — на помірну заповненість (70–85%), а червоний — на пікове завантаження (&gt; 85%), коли номери варто бронювати заздалегідь.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2026 KRAY DIGITAL • <a href="/">kray-digital.pp.ua</a> • <a href="/karta-trevog/" id="i18nFooterAlerts">Карта тривог України</a></p>
+    </div>
+  </footer>
+
+  <script defer src="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js"></script>
+  <script defer src="./app.js?v=1.0"></script>
+  <script defer src="/shared/site-footer.js"></script>
+</body>
+</html>

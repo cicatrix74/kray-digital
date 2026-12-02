@@ -1,0 +1,699 @@
+:root {
+  --bg-page: #0c111d;
+  --bg-card: rgba(19, 27, 46, 0.85);
+  --border-color: rgba(59, 73, 75, 0.45);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 20% 0%, #162447 0%, #0c111d 55%);
+  color: var(--text-main);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(12, 17, 29, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 0;
+}
+
+.header-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.logo-favicon-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.brand-highlight {
+  color: #38bdf8;
+}
+
+.page-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.7px;
+}
+
+.header-right-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid var(--border-color);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.18s ease;
+}
+
+.header-nav-link:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.mobile-menu-btn {
+  display: none;
+}
+
+/* Main */
+.main-content {
+  padding: 24px 0 42px;
+}
+
+.hero-card,
+.map-panel,
+.hotels-panel,
+.info-note-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.hero-card {
+  margin-bottom: 18px;
+}
+
+.hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.hero-top h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hero-subtitle {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  max-width: 720px;
+}
+
+.stats-pill-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mini-stat {
+  background: rgba(12, 17, 29, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 12px;
+  padding: 8px 14px;
+  text-align: center;
+  min-width: 96px;
+}
+
+.mini-stat-num {
+  display: block;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.mini-stat-lbl {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.filters-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+  align-items: end;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.filter-group label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.filter-control,
+.sort-select {
+  background: rgba(12, 17, 29, 0.92);
+  color: #e2e8f0;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+}
+
+.filter-control:focus,
+.sort-select:focus {
+  border-color: #38bdf8;
+}
+
+.filter-range input[type="range"] {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+/* Map + List */
+.map-layout {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.map-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+
+.map-wrap {
+  position: relative;
+  flex: 1;
+}
+
+.hotels-map-view {
+  width: 100%;
+  height: 550px;
+  border-radius: 12px;
+  background: #090e17;
+  overflow: hidden;
+}
+
+.hotels-map-view .leaflet-tile-pane {
+  filter: invert(92%) hue-rotate(180deg) brightness(95%) contrast(92%);
+}
+
+.btn-map-fullscreen {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 650;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.btn-map-fullscreen:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.btn-map-weather {
+  position: absolute;
+  top: 12px;
+  right: 56px;
+  z-index: 650;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.9);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-map-weather.is-active {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.85);
+  color: #ffffff;
+}
+
+.weather-pin-wrap {
+  background: transparent;
+  border: none;
+}
+
+.weather-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(12, 18, 34, 0.92);
+  border: 1.5px solid #38bdf8;
+  color: #f8fafc;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -115%);
+}
+
+.weather-pin .w-air {
+  color: #fde047;
+}
+
+.weather-pin .w-sea {
+  color: #38bdf8;
+}
+
+.map-panel.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  border-radius: 0;
+  padding: 12px;
+  background: #0c111d;
+}
+
+.map-panel.is-fullscreen .map-wrap {
+  display: flex;
+}
+
+.map-panel.is-fullscreen .hotels-map-view {
+  height: 100% !important;
+  flex: 1;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-green { background: #22c55e; }
+.dot-yellow { background: #facc15; }
+.dot-red { background: #ef4444; }
+
+/* Custom Leaflet Price Markers */
+.hotel-price-pin-wrap {
+  background: transparent !important;
+  border: none !important;
+}
+
+.hotel-price-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.hotel-price-pin:hover {
+  transform: translate(-50%, -56%) scale(1.08);
+}
+
+.hotel-price-pin.pin-green { background: #15803d; }
+.hotel-price-pin.pin-yellow { background: #b45309; }
+.hotel-price-pin.pin-red { background: #b91c1c; }
+
+/* Sidebar List */
+.hotels-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 615px;
+}
+
+.hotels-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.hotels-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hotels-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.hotel-card {
+  background: rgba(12, 17, 29, 0.78);
+  border: 1px solid rgba(59, 73, 75, 0.42);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.15s ease;
+}
+
+.hotel-card:hover {
+  border-color: #38bdf8;
+  transform: translateY(-1px);
+}
+
+.hotel-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hotel-card-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.hotel-card-price {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+.hotel-card-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #94a3b8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hotel-occ-bar-wrap {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hotel-occ-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  overflow: hidden;
+}
+
+.hotel-occ-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.fill-green { background: #22c55e; }
+.fill-yellow { background: #facc15; }
+.fill-red { background: #ef4444; }
+
+.hotel-occ-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hotel-card-actions {
+  margin-top: 9px;
+  display: flex;
+  gap: 8px;
+}
+
+.btn-check-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-check-price:hover {
+  background: rgba(56, 189, 248, 0.25);
+  color: #ffffff;
+}
+
+.info-note-card {
+  margin-top: 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  color: #cbd5e1;
+}
+
+.info-note-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border-color);
+  padding: 18px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.site-footer a {
+  color: #38bdf8;
+  text-decoration: none;
+}
+
+@media (max-width: 960px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+  }
+  .hotels-map-view {
+    height: 400px;
+  }
+  .hotels-panel {
+    max-height: 460px;
+  }
+}
+
+@media (max-width: 768px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(25, 35, 59, 0.75);
+    cursor: pointer;
+  }
+  .hamburger-line {
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: #e2e8f0;
+  }
+  .header-right-area {
+    display: none;
+    width: 100%;
+    padding-top: 10px;
+  }
+  .header-right-area.is-open {
+    display: flex;
+  }
+}
+
+/* SEO Section */
+.seo-section {
+  margin-top: 22px;
+  padding: 24px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.seo-section h2 {
+  margin: 0 0 10px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.35rem;
+  color: #f8fafc;
+}
+
+.seo-lead {
+  margin: 0 0 18px;
+  color: #cbd5e1;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.seo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.seo-card {
+  background: rgba(12, 17, 29, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.seo-card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #38bdf8;
+}
+
+.seo-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.seo-faq {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+.seo-faq h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #f1f5f9;
+}
+
+.seo-faq-item {
+  background: rgba(12, 17, 29, 0.65);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-bottom: 8px;
+}
+
+.seo-faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
+.seo-faq-item p {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #94a3b8;
+}
+
+@media (max-width: 960px) {
+  .seo-grid {
+    grid-template-columns: 1fr;
+  }
+}

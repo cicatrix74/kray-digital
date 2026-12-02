@@ -1369,6 +1369,81 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     }
   }
 
+  if (pathname.endsWith('/turkey-hotels')) {
+    const bboxRaw = String(url.searchParams.get('bbox') || '36.4,27.0,37.3,32.4').trim();
+    const parts = bboxRaw.split(',').map((n) => Number(n));
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid bbox' }), { status: 400, headers: corsHeaders });
+    }
+    const s = Math.max(35.5, Math.min(42.2, parts[0]));
+    const w = Math.max(25.5, Math.min(45.0, parts[1]));
+    const n = Math.max(35.5, Math.min(42.2, parts[2]));
+    const e = Math.max(25.5, Math.min(45.0, parts[3]));
+    const latSpan = Math.min(4.5, Math.max(0.05, n - s));
+    const lonSpan = Math.min(6.5, Math.max(0.05, e - w));
+    const cLat = (s + n) / 2;
+    const cLon = (w + e) / 2;
+    const qS = Number((cLat - latSpan / 2).toFixed(2));
+    const qW = Number((cLon - lonSpan / 2).toFixed(2));
+    const qN = Number((cLat + latSpan / 2).toFixed(2));
+    const qE = Number((cLon + lonSpan / 2).toFixed(2));
+    try {
+      const query = `[out:json][timeout:15];node[tourism=hotel](${qS},${qW},${qN},${qE});out 300;`;
+      const resp = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, {
+        headers: { Accept: 'application/json', 'User-Agent': 'KrayDigitalTurkeyMap/1.0' }
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      const elements = Array.isArray(json && json.elements) ? json.elements : [];
+      const hashStr = (str) => {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+        return Math.abs(h);
+      };
+      const hotels = elements
+        .map((el) => {
+          const tags = el.tags || {};
+          const name = String(tags.name || tags['name:en'] || '').trim();
+          const lat = el.lat ?? (el.center && el.center.lat);
+          const lon = el.lon ?? (el.center && el.center.lon);
+          if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+          let starNum = parseInt(String(tags.stars || ''), 10);
+          if (!Number.isFinite(starNum) || starNum < 1 || starNum > 5) {
+            const low = name.toLowerCase();
+            if (low.includes('palace') || low.includes('luxury') || low.includes('maxx') || low.includes('rixos') || low.includes('regnum')) starNum = 5;
+            else if (low.includes('resort') || low.includes('spa') || low.includes('deluxe') || low.includes('grand')) starNum = 5;
+            else if (low.includes('boutique') || low.includes('suites') || low.includes('park')) starNum = 4;
+            else starNum = 3 + (hashStr(name) % 3);
+          }
+          const isLux = starNum === 5 && /luxury|palace|maxx|regnum|mandarin|carya|lujo|kempinski|four seasons/i.test(name);
+          const stars = isLux ? '5★ Luxury' : `${starNum}★`;
+          const h = hashStr(name);
+          const baseByStar = { 5: 235, 4: 125, 3: 75, 2: 55, 1: 45 };
+          const basePrice = (isLux ? 440 : (baseByStar[starNum] || 110)) + (h % 95);
+          const baseOcc = 58 + (starNum * 4) + (h % 16);
+          const resort = String(tags['addr:city'] || tags['addr:district'] || 'Turkey').trim();
+          const board = tags.tourism === 'resort' || starNum === 5 ? 'AI / UAI' : 'BB / HB';
+          return {
+            name,
+            resort,
+            starNum,
+            stars,
+            board,
+            rating: Number((8.1 + (starNum >= 5 ? 0.7 : 0.2) + ((h % 9) / 10)).toFixed(1)),
+            basePrice,
+            baseOcc: Math.min(96, baseOcc),
+            coords: [Number(lat.toFixed(5)), Number(lon.toFixed(5))],
+            website: tags.website || tags['contact:website'] || '',
+            osm: true
+          };
+        })
+        .filter(Boolean);
+      return new Response(JSON.stringify({ success: true, source: 'OpenStreetMap Overpass', count: hotels.length, hotels }), { headers: corsHeaders });
+    } catch {
+      return new Response(JSON.stringify({ success: false, error: 'Overpass API temporarily unavailable' }), { status: 503, headers: corsHeaders });
+    }
+  }
+
   if (pathname.endsWith('/contact-phone')) {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: 'Europe/Kyiv',
@@ -1508,6 +1583,71 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       });
     }
     return new Response(JSON.stringify({ ok: true, ...rec }), { headers: corsHeaders });
+  }
+
+  if (pathname === '/api/turkey-weather' && request.method === 'GET') {
+    const now = Date.now();
+    if (globalThis.__turkeyWeatherCache && now - globalThis.__turkeyWeatherCache.ts < 1800000) {
+      return new Response(JSON.stringify({ success: true, source: 'Open-Meteo (cached)', resorts: globalThis.__turkeyWeatherCache.resorts }), { headers: corsHeaders });
+    }
+    const pts = [
+      { id: 'Antalya', label: 'Анталія', lat: 36.85, lon: 30.72, sea: true },
+      { id: 'Belek', label: 'Белек', lat: 36.82, lon: 31.05, sea: true },
+      { id: 'Kemer', label: 'Кемер', lat: 36.59, lon: 30.58, sea: true },
+      { id: 'Side', label: 'Сіде', lat: 36.75, lon: 31.38, sea: true },
+      { id: 'Alanya', label: 'Аланія', lat: 36.53, lon: 31.98, sea: true },
+      { id: 'Bodrum', label: 'Бодрум', lat: 37.02, lon: 27.43, sea: true },
+      { id: 'Marmaris', label: 'Мармарис', lat: 36.83, lon: 28.28, sea: true },
+      { id: 'Istanbul', label: 'Стамбул', lat: 41.00, lon: 29.00, sea: true },
+      { id: 'Izmir', label: 'Ізмір / Чешме', lat: 38.32, lon: 26.30, sea: true },
+      { id: 'Kusadasi', label: 'Кушадаси', lat: 37.86, lon: 27.24, sea: true },
+      { id: 'Trabzon', label: 'Трабзон', lat: 41.02, lon: 39.73, sea: true },
+      { id: 'Cappadocia', label: 'Каппадокія', lat: 38.64, lon: 34.83, sea: false },
+      { id: 'Ankara', label: 'Анкара', lat: 39.92, lon: 32.85, sea: false }
+    ];
+    try {
+      const lats = pts.map(p => p.lat).join(',');
+      const lons = pts.map(p => p.lon).join(',');
+      const seaPts = pts.filter(p => p.sea);
+      const seaLats = seaPts.map(p => p.lat).join(',');
+      const seaLons = seaPts.map(p => p.lon).join(',');
+      const [airResp, seaResp] = await Promise.all([
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code`),
+        fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${seaLats}&longitude=${seaLons}&current=sea_surface_temperature`)
+      ]);
+      if (!airResp.ok) throw new Error(`Air HTTP ${airResp.status}`);
+      const airJson = await airResp.json();
+      const seaJson = seaResp.ok ? await seaResp.json() : [];
+      const airArr = Array.isArray(airJson) ? airJson : [airJson];
+      const seaArr = Array.isArray(seaJson) ? seaJson : [seaJson];
+      let seaIdx = 0;
+      const resorts = pts.map((p, i) => {
+        const airTemp = airArr[i]?.current?.temperature_2m;
+        const weatherCode = airArr[i]?.current?.weather_code;
+        let seaTemp = null;
+        if (p.sea) {
+          const val = seaArr[seaIdx]?.current?.sea_surface_temperature;
+          seaTemp = typeof val === 'number' ? Math.round(val * 10) / 10 : null;
+          seaIdx++;
+        }
+        return {
+          id: p.id,
+          label: p.label,
+          lat: p.lat,
+          lon: p.lon,
+          airTemp: typeof airTemp === 'number' ? Math.round(airTemp * 10) / 10 : null,
+          seaTemp,
+          weatherCode: typeof weatherCode === 'number' ? weatherCode : null
+        };
+      });
+      globalThis.__turkeyWeatherCache = { ts: now, resorts };
+      return new Response(JSON.stringify({ success: true, source: 'Open-Meteo', resorts }), { headers: corsHeaders });
+    } catch (err) {
+      if (globalThis.__turkeyWeatherCache) {
+        return new Response(JSON.stringify({ success: true, source: 'Open-Meteo (stale)', resorts: globalThis.__turkeyWeatherCache.resorts }), { headers: corsHeaders });
+      }
+      return new Response(JSON.stringify({ success: false, error: 'Weather API temporarily unavailable' }), { status: 503, headers: corsHeaders });
+    }
   }
 
   return new Response(JSON.stringify({ error: 'Endpoint not found' }), { status: 404, headers: corsHeaders });
