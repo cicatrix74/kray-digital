@@ -1369,6 +1369,8 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     const isTgEnv = Boolean(
       (tg && (tg.initData || (tg.platform && tg.platform !== 'unknown'))) ||
+      typeof window.TelegramWebviewProxy !== 'undefined' ||
+      /Telegram/i.test(navigator.userAgent) ||
       location.search.includes('tg=1')
     );
     if (!isTgEnv) return;
