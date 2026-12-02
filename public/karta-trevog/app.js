@@ -496,27 +496,38 @@
       const to = thr.to;
       const isMissile = thr.kind === 'missile';
       const isKab = thr.kind === 'kab';
-      const color = isMissile ? '#ef4444' : (isKab ? '#eab308' : '#fb923c');
+      const isRecon = thr.kind === 'recon';
+      const isExplosion = thr.kind === 'explosion';
+      const isPpo = thr.kind === 'ppo';
+      const isStaticEvent = isExplosion || isPpo;
 
-      L.polyline([from, to], {
-        color,
-        weight: 2,
-        opacity: 0.75,
-        dashArray: '6 8',
-      }).addTo(threatsLayer);
+      const color = isMissile ? '#ef4444' : (isKab ? '#eab308' : (isRecon ? '#a855f7' : '#fb923c'));
+
+      if (!isStaticEvent) {
+        L.polyline([from, to], {
+          color,
+          weight: 2,
+          opacity: 0.75,
+          dashArray: '6 8',
+        }).addTo(threatsLayer);
+      }
 
       const dLat = to[0] - from[0];
       const dLng = (to[1] - from[1]) * Math.cos(((from[0] + to[0]) / 2) * Math.PI / 180);
       const deg = (Math.atan2(dLng, dLat) * 180) / Math.PI;
 
-      const svgHtml = isMissile
-        ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#ef4444" stroke="#ffffff" stroke-width="1.1"/></svg>`
-        : isKab
-          ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#eab308" stroke="#ffffff" stroke-width="1.2"/></svg>`
-          : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#fb923c" stroke="#ffffff" stroke-width="1.1"/></svg>`;
+      const svgHtml = isExplosion
+        ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(239,68,68,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #ef4444;">💥</div>`
+        : isPpo
+          ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(14,165,233,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #38bdf8;">🛡️</div>`
+          : isMissile
+            ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#ef4444" stroke="#ffffff" stroke-width="1.1"/></svg>`
+            : isKab
+              ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#eab308" stroke="#ffffff" stroke-width="1.2"/></svg>`
+              : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="${isRecon ? '#a855f7' : '#fb923c'}" stroke="#ffffff" stroke-width="1.1"/></svg>`;
 
       const marker = L.marker(from, {
-        zIndexOffset: 900,
+        zIndexOffset: isStaticEvent ? 950 : 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
           html: `<div class="threat-marker-wrap ${isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : 'threat-drone')}"><span class="threat-pulse"></span>${svgHtml}</div>`,
@@ -526,16 +537,18 @@
       }).addTo(threatsLayer);
 
       const timeStr = thr.publishedAt ? new Date(thr.publishedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-      const kindTitle = isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : '🛸 БПЛА');
+      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ Працює ППО' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : '🛸 БПЛА'))));
       marker.bindPopup(`<strong>${kindTitle}: ${thr.label}</strong><br><small>${timeStr} • @kpszsu / Дніпро моніторинг</small><br><span style="font-size:12px;">${thr.text}</span>`);
 
-      activeThreatAnimations.push({
-        marker,
-        from,
-        to,
-        phase: (idx * 0.27) % 1,
-        speed: isMissile ? 0.018 : (isKab ? 0.013 : 0.008),
-      });
+      if (!isStaticEvent) {
+        activeThreatAnimations.push({
+          marker,
+          from,
+          to,
+          phase: (idx * 0.27) % 1,
+          speed: isMissile ? 0.018 : (isKab ? 0.013 : (isRecon ? 0.005 : 0.008)),
+        });
+      }
     });
 
     if (activeThreatAnimations.length) {
