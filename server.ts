@@ -1436,7 +1436,7 @@ const DEFAULT_CHAT_FEEDS = [
   { handle: 'tlknewsua', label: '@tlknewsua' },
 ];
 
-const regionFeedCache: Record<string, { ts: number; posts: any[] }> = {};
+const regionFeedCache: Record<string, { ts: number; channels: any[]; posts: any[] }> = {};
 
 app.get('/api/geo-region', async (req, res) => {
   const cfRegion = String(req.headers['cf-region'] || req.headers['cf-ipcity'] || '').toLowerCase();
@@ -1485,18 +1485,32 @@ app.get('/api/region-threats', async (req, res) => {
   const now = Date.now();
   const cached = regionFeedCache[region];
   if (cached && now - cached.ts < 60000) {
-    return res.json({ success: true, region, channels, posts: cached.posts });
+    return res.json({ success: true, region, channels: cached.channels, posts: cached.posts });
   }
 
+  const enrichedChannels: { handle: string; label: string; title: string; avatar: string }[] = channels.map((ch) => ({
+    handle: ch.handle,
+    label: ch.label,
+    title: ch.label,
+    avatar: '',
+  }));
   const collected: any[] = [];
   await Promise.all(
-    channels.map(async (ch) => {
+    channels.map(async (ch, idx) => {
       try {
         const resp = await fetch(`https://t.me/s/${ch.handle}`, {
           headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
         });
         if (!resp.ok) return;
         const html = await resp.text();
+        const ogImg =
+          html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]+)"/i) ||
+          html.match(/tgme_page_photo_image[^>]*>\s*<img[^>]*src="([^"]+)"/i);
+        const ogTitle = html.match(/<meta[^>]*property="og:title"[^>]*content="([^"]+)"/i);
+        const avatar = ogImg ? decodeHtmlEntities(ogImg[1]) : '';
+        const title = ogTitle ? decodeHtmlEntities(ogTitle[1]) : ch.label;
+        enrichedChannels[idx] = { handle: ch.handle, label: ch.label, title, avatar };
+
         const blocks = html.split('tgme_widget_message_wrap').slice(-6).reverse();
         for (const block of blocks) {
           const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
@@ -1509,6 +1523,8 @@ app.get('/api/region-threats', async (req, res) => {
           const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
           collected.push({
             handle: ch.label,
+            title,
+            avatar,
             text: cleanText.slice(0, 340),
             publishedAt: timeMatch ? timeMatch[1] : new Date().toISOString(),
             url: linkMatch ? linkMatch[1] : `https://t.me/${ch.handle}`,
@@ -1520,8 +1536,91 @@ app.get('/api/region-threats', async (req, res) => {
 
   collected.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const posts = collected.slice(0, 12);
-  regionFeedCache[region] = { ts: now, posts };
-  res.json({ success: true, region, channels, posts });
+  regionFeedCache[region] = { ts: now, channels: enrichedChannels, posts };
+  res.json({ success: true, region, channels: enrichedChannels, posts });
+});
+
+let cachedFrontline: { ts: number; datetime: string; features: any[] } | null = null;
+
+app.get('/api/frontline', async (_req, res) => {
+  const now = Date.now();
+  if (cachedFrontline && now - cachedFrontline.ts < 600000) {
+    return res.json({
+      success: true,
+      source: 'DeepStateMap Live',
+      datetime: cachedFrontline.datetime,
+      features: cachedFrontline.features,
+    });
+  }
+
+  try {
+    const resp = await fetch('https://deepstatemap.live/api/history/last', {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const json: any = await resp.json();
+    const rawFeatures = Array.isArray(json?.map?.features) ? json.map.features : [];
+    const targetFills = new Set(['#a52714', '#880e4f', '#ff5252', '#bcaaa4']);
+
+    const simplifyRing = (ring: number[][]): number[][] => {
+      if (!Array.isArray(ring) || ring.length <= 80) {
+        return ring.map((pt) => [Number(pt[0].toFixed(4)), Number(pt[1].toFixed(4))]);
+      }
+      const step = Math.ceil(ring.length / 80);
+      const out: number[][] = [];
+      for (let i = 0; i < ring.length; i += step) {
+        out.push([Number(ring[i][0].toFixed(4)), Number(ring[i][1].toFixed(4))]);
+      }
+      const last = ring[ring.length - 1];
+      out.push([Number(last[0].toFixed(4)), Number(last[1].toFixed(4))]);
+      return out;
+    };
+
+    const features = rawFeatures
+      .filter((f: any) => f?.geometry?.type === 'Polygon' && targetFills.has(f?.properties?.fill))
+      .map((f: any) => {
+        const rings = Array.isArray(f.geometry.coordinates)
+          ? f.geometry.coordinates.map((ring: any) => simplifyRing(ring))
+          : [];
+        const firstPt = rings[0]?.[0];
+        if (!firstPt || firstPt[0] < 31.0 || firstPt[1] < 44.0) return null;
+        return {
+          type: 'Feature',
+          properties: {
+            fill: f.properties.fill,
+            zone: f.properties.fill === '#bcaaa4' ? 'gray' : 'occupied',
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: rings,
+          },
+        };
+      })
+      .filter(Boolean);
+
+    cachedFrontline = {
+      ts: now,
+      datetime: json?.datetime || new Date().toISOString(),
+      features,
+    };
+
+    res.json({
+      success: true,
+      source: 'DeepStateMap Live',
+      datetime: cachedFrontline.datetime,
+      features,
+    });
+  } catch (err) {
+    if (cachedFrontline) {
+      return res.json({
+        success: true,
+        source: 'DeepStateMap Live (cached)',
+        datetime: cachedFrontline.datetime,
+        features: cachedFrontline.features,
+      });
+    }
+    res.status(503).json({ success: false, error: 'Frontline feed temporarily unavailable' });
+  }
 });
 
 const KARTA_TREVOG_DIR = path.resolve(process.cwd(), 'public/karta-trevog');

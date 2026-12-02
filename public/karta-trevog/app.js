@@ -6,7 +6,7 @@
       linkOutages: '⚡ Графік світла (Дніпро)',
       orderText: 'Замовити сайт',
       title: 'Карта повітряних тривог України онлайн — моніторинг у реальному часі',
-      subtitle: 'Актуальний статус повітряної небезпеки по областях та районах України зараз: червона, жовта та зелена зони з автооновленням кожні 20 секунд.',
+      subtitle: 'Порайонні статуси тривог, орієнтовні напрямки ракет і БПЛА, жива лінія фронту DeepStateMap та регіональний Telegram-чат за геолокацією.',
       statRed: 'Червона зона (Вся область)',
       statYellow: 'Жовта зона (Окремі райони)',
       statGreen: 'Зелена зона (Спокійно)',
@@ -15,8 +15,8 @@
       legGreen: 'Зелена — тривоги немає',
       listTitle: 'Регіони зараз',
       listHint: 'Натисніть на область',
-      noteTitle: 'Офіційні джерела та безпека:',
-      noteText: 'Карта відображає реальний статус повітряних тривог по областях та районах України з відкритого API моніторигу. Координати цілей ППО не публікуються у відкритому доступі з міркувань безпеки — актуальні повідомлення про загрози читайте в офіційному каналі Повітряних Сил ЗСУ (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>).',
+      noteTitle: 'Офіційні джерела та можливості карти:',
+      noteText: 'Карта відображає порайонні статуси тривог у реальному часі, орієнтовні напрямки ракет і БПЛА за зведеннями Повітряних Сил ЗСУ (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>), актуальну лінію фронту DeepStateMap та живий регіональний чат тривог за вашою геолокацією (кнопка-радар праворуч унизу).',
       footerOutages: 'Графіки відключень світла',
       statusRed: 'Тривога',
       statusYellow: 'Часткова',
@@ -24,14 +24,14 @@
       updated: 'Оновлено:',
       raionsLabel: 'р-нів',
       kyivName: 'м. Київ',
-      seoH2: 'Онлайн карта повітряних тривог України зараз: як читати зони та отримувати точні дані',
-      seoP1: 'Оперативна <strong>карта повітряних тривог України онлайн</strong> дозволяє в один клік перевірити поточну ситуацію у всіх 24 областях України, м. Києві та АР Крим. Сервіс працює в режимі реального часу та синхронізується з порайонними даними оповіщення.',
-      seoC1Title: '🔴 Червона зона — повна тривога',
-      seoC1Text: 'Позначає області, де сигнал повітряної тривоги активований на всій території регіону (усі райони області). За такого статусу необхідно негайно пройти до найближчого укриття.',
-      seoC2Title: '🟡 Жовта зона — часткова тривога по районах',
-      seoC2Text: 'Відображає області, де небезпека оголошена точково — лише в окремих районах. Наведіть курсор на область або перегляньте список праворуч, щоб дізнатися активні райони.',
-      seoC3Title: '🟢 Зелена зона — відбій тривоги',
-      seoC3Text: 'Означає відсутність активного сигналу повітряної тривоги в усіх районах області. Система автоматично оновлює статуси кожні 20 секунд.',
+      seoH2: 'Онлайн карта повітряних тривог України зараз: зони, загрози та регіональний чат',
+      seoP1: 'Оперативна <strong>карта повітряних тривог України онлайн</strong> показує актуальну обстановку у всіх 24 областях, м. Києві та АР Крим із порайонною деталізацією, повноекранним режимом, лінією фронту DeepStateMap та автоматичним підключенням Telegram-чатів тривог вашого регіону зі звуковими сповіщеннями.',
+      seoC1Title: '🔴 Червона зона — тривога в області або районі',
+      seoC1Text: 'Позначає області та окремі райони, де зараз активовано сигнал повітряної тривоги. За такого статусу необхідно негайно пройти до найближчого укриття.',
+      seoC2Title: '🟡 Жовта межа — часткова тривога в області',
+      seoC2Text: 'Відображає області, де небезпека оголошена не по всій території, а точково — активні райони підсвічуються червоним, а решта районів залишаються зеленими.',
+      seoC3Title: '💬 Радар-чат та повітряні цілі',
+      seoC3Text: 'Стрілки ракет і БПЛА оновлюються на основі відкритих попереджень @kpszsu, а круглий радар-віджет праворуч визначає ваш регіон за геолокацією та транслює свіжі повідомлення місцевих каналів.',
       seoLinksLabel: 'Корисні сервіси:',
       seoLinkOutages: 'Графік відключень світла Дніпро та область (ДТЕК / ЦЕК / YASNO)'
     },
@@ -41,7 +41,7 @@
       linkOutages: '⚡ График света (Днепр)',
       orderText: 'Заказать сайт',
       title: 'Карта воздушных тревог Украины онлайн — мониторинг в реальном времени',
-      subtitle: 'Актуальный статус воздушной опасности по областям и районам Украины сейчас: красная, жёлтая и зелёная зоны с автообновлением каждые 20 секунд.',
+      subtitle: 'Порайонные статусы тревог, ориентировочные направления ракет и БПЛА, живая линия фронта DeepStateMap и региональный Telegram-чат по геолокации.',
       statRed: 'Красная зона (Вся область)',
       statYellow: 'Жёлтая зона (Отдельные районы)',
       statGreen: 'Зелёная зона (Спокойно)',
@@ -50,8 +50,8 @@
       legGreen: 'Зелёная — тревоги нет',
       listTitle: 'Регионы сейчас',
       listHint: 'Нажмите на область',
-      noteTitle: 'Официальные источники и безопасность:',
-      noteText: 'Карта отображает реальный статус воздушных тревог по областям и районам Украины из открытого API мониторинга. Координаты целей ПВО не публикуются в открытом доступе из соображений безопасности — актуальные сводки об угрозах читайте в официальном канале Воздушных Сил ВСУ (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>).',
+      noteTitle: 'Официальные источники и возможности карты:',
+      noteText: 'Карта отображает порайонные статусы тревог в реальном времени, ориентировочные направления ракет и БПЛА по сводкам Воздушных Сил ВСУ (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>), актуальную линию фронта DeepStateMap и живой региональный чат тревог по вашей геолокации (кнопка-радар справа внизу).',
       footerOutages: 'Графики отключений света',
       statusRed: 'Тревога',
       statusYellow: 'Частичная',
@@ -59,14 +59,14 @@
       updated: 'Обновлено:',
       raionsLabel: 'р-нов',
       kyivName: 'г. Киев',
-      seoH2: 'Онлайн карта воздушных тревог Украины сейчас: как читать зоны и получать точные данные',
-      seoP1: 'Оперативная <strong>карта воздушных тревог Украины онлайн</strong> позволяет в один клик проверить текущую обстановку во всех областях Украины, г. Киеве и АР Крым. Сервис работает в реальном времени и синхронизируется с порайонными данными оповещения.',
-      seoC1Title: '🔴 Красная зона — полная тревога',
-      seoC1Text: 'Обозначает области, где сигнал воздушной тревоги активирован на всей территории региона (все районы области). При таком статусе необходимо немедленно пройти в ближайшее укрытие.',
-      seoC2Title: '🟡 Жёлтая зона — частичная тревога по районам',
-      seoC2Text: 'Отображает области, где опасность объявлена точечно — только в отдельных районах (например, при угрозе БПЛА или обстрелов). Наведите курсор на область или посмотрите список справа, чтобы увидеть активные районы.',
-      seoC3Title: '🟢 Зелёная зона — отбой тревоги',
-      seoC3Text: 'Означает отсутствие активного сигнала воздушной тревоги во всех районах области. Система автоматически обновляет статусы каждые 20 секунд без перезагрузки страницы.',
+      seoH2: 'Онлайн карта воздушных тревог Украины сейчас: зоны, угрозы и региональный чат',
+      seoP1: 'Оперативная <strong>карта воздушных тревог Украины онлайн</strong> показывает текущую обстановку во всех 24 областях, г. Киеве и АР Крым с порайонной детализацией, полноэкранным режимом, линией фронта DeepStateMap и автоматическим подключением Telegram-чатов тревог вашего региона со звуковыми уведомлениями.',
+      seoC1Title: '🔴 Красная зона — тревога в области или районе',
+      seoC1Text: 'Обозначает области и отдельные районы, где сейчас активирован сигнал воздушной тревоги. При таком статусе необходимо немедленно пройти в ближайшее укрытие.',
+      seoC2Title: '🟡 Жёлтая граница — частичная тревога в области',
+      seoC2Text: 'Отображает области, где опасность объявлена точечно — активные районы подсвечиваются красным, а остальные районы остаются зелёными.',
+      seoC3Title: '💬 Радар-чат и воздушные цели',
+      seoC3Text: 'Стрелки ракет и БПЛА обновляются на основе открытых предупреждений @kpszsu, а круглый радар-виджет справа определяет ваш регион по геолокации и транслирует свежие сообщения местных каналов.',
       seoLinksLabel: 'Полезные сервисы:',
       seoLinkOutages: 'График отключений света Днепр и область (ДТЭК / ЦЭК / YASNO)'
     },
@@ -76,7 +76,7 @@
       linkOutages: '⚡ Power Outages (Dnipro)',
       orderText: 'Order Website',
       title: 'Ukraine Air Raid Alerts Map (Live)',
-      subtitle: 'Real-time air raid alert status across all regions of Ukraine. Auto-updates every 20 seconds.',
+      subtitle: 'District-level air raid alerts, approximate missile & drone vectors (@kpszsu), live DeepStateMap frontline, and geolocation-based regional Telegram alert chat.',
       statRed: 'Red Zone (Full Region)',
       statYellow: 'Yellow Zone (Partial Districts)',
       statGreen: 'Green Zone (Clear)',
@@ -85,8 +85,8 @@
       legGreen: 'Green — no active alert',
       listTitle: 'Regions Status',
       listHint: 'Click any region',
-      noteTitle: 'Official Sources & Safety:',
-      noteText: 'This map shows real-time air raid alert status by region and district from open monitoring APIs. Live air defense target coordinates are not publicly exposed for security reasons — follow official Ukrainian Air Force updates at (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>).',
+      noteTitle: 'Official Sources & Map Features:',
+      noteText: 'Shows real-time district-level air raid alerts, approximate missile & drone directions from the Ukrainian Air Force (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>), the live DeepStateMap frontline, and a geolocation-based regional alert chat (bottom-right radar widget).',
       footerOutages: 'Power Outage Schedules',
       statusRed: 'Alert',
       statusYellow: 'Partial',
@@ -94,14 +94,14 @@
       updated: 'Updated:',
       raionsLabel: 'districts',
       kyivName: 'Kyiv City',
-      seoH2: 'Ukraine Air Raid Alerts Map Live: Understanding Alert Zones',
-      seoP1: 'Our real-time <strong>Ukraine air raid alerts map</strong> lets you instantly check the current safety status across all regions of Ukraine, Kyiv City, and Crimea with district-level precision.',
-      seoC1Title: '🔴 Red Zone — Full Region Alert',
-      seoC1Text: 'Indicates regions where air raid sirens are active across the entire oblast (all districts). Proceed immediately to the nearest shelter.',
-      seoC2Title: '🟡 Yellow Zone — Partial District Alert',
-      seoC2Text: 'Indicates regions where alerts are active in specific districts only. Hover over a region or check the sidebar to see the exact active districts.',
-      seoC3Title: '🟢 Green Zone — All Clear',
-      seoC3Text: 'Indicates no active air raid alerts in any district of the region. Statuses refresh automatically every 20 seconds.',
+      seoH2: 'Ukraine Air Raid Alerts Map Live: Zones, Threats & Regional Chat',
+      seoP1: 'Our real-time <strong>Ukraine air raid alerts map</strong> shows district-level alert status across all regions of Ukraine, Kyiv City, and Crimea, featuring fullscreen mode, live DeepStateMap frontline, and automatic regional Telegram alert chat with sound notifications.',
+      seoC1Title: '🔴 Red Zone — Active Region or District Alert',
+      seoC1Text: 'Indicates regions and individual districts with an active air raid siren. Proceed immediately to the nearest shelter.',
+      seoC2Title: '🟡 Yellow Border — Partial Region Alert',
+      seoC2Text: 'Indicates regions with localized alerts: active districts are highlighted in red while safe districts remain green.',
+      seoC3Title: '💬 Radar Chat & Air Threats',
+      seoC3Text: 'Missile and drone vectors update from public @kpszsu alerts, while the bottom-right radar widget detects your region by geolocation and streams local alert channels.',
       seoLinksLabel: 'Useful Services:',
       seoLinkOutages: 'Dnipro & Region Power Outage Schedules (DTEK / CEK / YASNO)'
     }
@@ -198,6 +198,11 @@
   let threatAnimTimer = null;
   let activeThreatAnimations = [];
   let showThreats = true;
+  let combatSimLayer = null;
+  let combatAnimTimer = null;
+  let activeCombatAnimations = [];
+  let showCombatSim = true;
+  let liveFrontlineData = null;
   const featureLayersByUkName = {};
 
   function renderCenterLabels() {
@@ -460,6 +465,7 @@
       if (data && data.success) {
         latestAlerts = data;
         renderMapAndList();
+        renderCombatSimulation();
       }
       if (threatsRes.ok) {
         const tData = await threatsRes.json();
@@ -542,11 +548,12 @@
   async function bootstrap() {
     initMap();
     try {
-      const [geoRes, raionsRes, alertsRes, threatsRes] = await Promise.all([
+      const [geoRes, raionsRes, alertsRes, threatsRes, frontlineRes] = await Promise.all([
         fetch('/karta-trevog/ukraine-regions.json'),
         fetch('/karta-trevog/ukraine-raions.json'),
         fetch('/api/air-alerts'),
-        fetch('/api/air-threats')
+        fetch('/api/air-threats'),
+        fetch('/api/frontline')
       ]);
       if (geoRes.ok) geoData = await geoRes.json();
       if (raionsRes.ok) raionsData = await raionsRes.json();
@@ -558,12 +565,415 @@
         const tData = await threatsRes.json();
         if (tData && tData.success) latestThreats = tData.threats || [];
       }
+      if (frontlineRes.ok) {
+        const fData = await frontlineRes.json();
+        if (fData && fData.success && Array.isArray(fData.features)) {
+          liveFrontlineData = { type: 'FeatureCollection', datetime: fData.datetime, features: fData.features };
+        }
+      }
       renderMapAndList();
       renderThreats();
+      renderCombatSimulation();
     } catch (e) {
       console.error('Failed to bootstrap alerts map:', e);
     }
     setInterval(refreshAlerts, 20000);
+    setInterval(async () => {
+      try {
+        const fRes = await fetch('/api/frontline');
+        if (fRes.ok) {
+          const fData = await fRes.json();
+          if (fData && fData.success && Array.isArray(fData.features)) {
+            liveFrontlineData = { type: 'FeatureCollection', datetime: fData.datetime, features: fData.features };
+            renderCombatSimulation();
+          }
+        }
+      } catch {}
+    }, 300000);
+  }
+
+  function renderCombatSimulation() {
+    if (!map || typeof L === 'undefined') return;
+    if (!combatSimLayer) combatSimLayer = L.layerGroup().addTo(map);
+    combatSimLayer.clearLayers();
+    activeCombatAnimations = [];
+    if (combatAnimTimer) {
+      clearInterval(combatAnimTimer);
+      combatAnimTimer = null;
+    }
+    if (!showCombatSim) return;
+
+    if (liveFrontlineData && liveFrontlineData.features && liveFrontlineData.features.length) {
+      const updatedLabel = liveFrontlineData.datetime
+        ? new Date(liveFrontlineData.datetime).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : '';
+
+      // Extract ONLY the frontline dividing edge (between occupied and free Ukrainian territory)
+      const ptInRing = (lng, lat, ring) => {
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const xi = ring[i][0], yi = ring[i][1];
+          const xj = ring[j][0], yj = ring[j][1];
+          const intersect = ((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      };
+
+      const occupiedRings = [];
+      liveFrontlineData.features.forEach((f) => {
+        if (f?.properties?.zone === 'occupied' && f.geometry?.coordinates?.[0]) {
+          occupiedRings.push(f.geometry.coordinates[0]);
+        }
+      });
+
+      const ukraineRings = [];
+      if (geoData && Array.isArray(geoData.features)) {
+        geoData.features.forEach((f) => {
+          const g = f.geometry;
+          if (!g) return;
+          if (g.type === 'Polygon' && Array.isArray(g.coordinates)) {
+            g.coordinates.forEach((ring) => {
+              if (ring && ring.length > 3) ukraineRings.push(ring);
+            });
+          } else if (g.type === 'MultiPolygon' && Array.isArray(g.coordinates)) {
+            g.coordinates.forEach((poly) => {
+              if (poly?.[0]) ukraineRings.push(poly[0]);
+            });
+          }
+        });
+      }
+
+      const isOccupiedPt = (lng, lat) => occupiedRings.some((r) => ptInRing(lng, lat, r));
+      const isUkrainePt = (lng, lat) => !ukraineRings.length || ukraineRings.some((r) => ptInRing(lng, lat, r));
+
+      const frontlineSegments = [];
+      occupiedRings.forEach((ring) => {
+        let curRun = [];
+        for (let i = 0; i < ring.length - 1; i++) {
+          const p1 = ring[i];
+          const p2 = ring[i + 1];
+          const dx = p2[0] - p1[0];
+          const dy = p2[1] - p1[1];
+          const len = Math.hypot(dx, dy);
+          if (len < 1e-6) continue;
+          const mx = (p1[0] + p2[0]) * 0.5;
+          const my = (p1[1] + p2[1]) * 0.5;
+          // Skip Crimea / Sivash / Azov coast (Mariupol-Berdiansk)
+          if (my < 46.3 || (mx > 34.85 && my < 47.32)) {
+            if (curRun.length > 1) frontlineSegments.push(curRun);
+            curRun = [];
+            continue;
+          }
+          const nx = -dy / len;
+          const ny = dx / len;
+          const occA = isOccupiedPt(mx + nx * 0.02, my + ny * 0.02);
+          const occB = isOccupiedPt(mx - nx * 0.02, my - ny * 0.02);
+          let isFront = false;
+          if (occA !== occB) {
+            const sign = occA ? -1 : 1;
+            // Exclude internal seams and Russian border stubs (check 0.08° and 0.12° into free territory)
+            const deepCheckOcc = isOccupiedPt(mx + nx * sign * 0.08, my + ny * sign * 0.08);
+            const deepCheckUkr = mx < 34.9 || isUkrainePt(mx + nx * sign * 0.12, my + ny * sign * 0.12);
+            if (!deepCheckOcc && deepCheckUkr) {
+              const probeSteps = mx < 34.9 ? [0.02, 0.08, 0.16, 0.25] : [0.02];
+              for (const step of probeSteps) {
+                const px = mx + nx * sign * step;
+                const py = my + ny * sign * step;
+                if (py >= 46.35 && !isOccupiedPt(px, py) && isUkrainePt(px, py)) {
+                  isFront = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (isFront) {
+            if (!curRun.length) curRun.push([p1[1], p1[0]]);
+            curRun.push([p2[1], p2[0]]);
+          } else {
+            if (curRun.length > 1) frontlineSegments.push(curRun);
+            curRun = [];
+          }
+        }
+        if (curRun.length > 1) frontlineSegments.push(curRun);
+      });
+
+      if (frontlineSegments.length) {
+        const dividerLine = L.polyline(frontlineSegments, {
+          color: '#000000',
+          weight: 5,
+          opacity: 0.95,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(combatSimLayer);
+        dividerLine.bindTooltip(
+          `<strong>⚔️ Лінія фронту (DeepStateMap Live)</strong>${updatedLabel ? `<br><small>${updatedLabel}</small>` : ''}`,
+          { sticky: true, className: 'alert-tooltip' }
+        );
+      }
+    } else {
+      // Fallback approximate frontline & occupied territories boundary
+      const frontlineCoords = [
+        [47.43, 35.28],
+        [47.46, 35.62],
+        [47.46, 35.85],
+        [47.62, 36.28],
+        [47.82, 36.84],
+        [47.98, 37.24],
+        [48.20, 37.38],
+        [48.39, 37.82],
+        [48.59, 37.88],
+        [48.87, 38.08],
+        [49.01, 38.18],
+        [49.38, 38.12],
+        [49.84, 37.98]
+      ];
+
+      const occupiedPolygonCoords = [
+        ...frontlineCoords,
+        [49.90, 38.95],
+        [49.60, 39.85],
+        [48.65, 40.05],
+        [47.85, 39.20],
+        [47.10, 38.22],
+        [47.06, 37.55],
+        [46.75, 36.78],
+        [46.50, 35.38],
+        [47.02, 34.90],
+        [47.43, 35.28]
+      ];
+
+      const frontlineLine = L.polyline(frontlineCoords, {
+        color: '#000000',
+        weight: 5,
+        opacity: 0.95,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(combatSimLayer);
+      frontlineLine.bindTooltip(
+        '<strong>⚔️ Межа тимчасово окупованих територій</strong><br><span style="color:#fda4af;">Запорізька, Донецька та Луганська області</span>',
+        { sticky: true, className: 'alert-tooltip' }
+      );
+    }
+
+    const calcDeg = (from, to) => {
+      const dLat = to[0] - from[0];
+      const dLng = (to[1] - from[1]) * Math.cos(((from[0] + to[0]) / 2) * Math.PI / 180);
+      return (Math.atan2(dLng, dLat) * 180) / Math.PI;
+    };
+
+    const isRegionRed = (regionName) => {
+      if (!latestAlerts || !latestAlerts.regions) return true;
+      const info = latestAlerts.regions[regionName];
+      return Boolean(info && info.status === 'red');
+    };
+
+    // 1. Artillery batteries firing shells across the frontline (active only while region is RED)
+    const artilleryOps = [
+      { region: 'Херсонська область', name: 'Артилерія (Херсонський напрямок)', gun: [46.66, 32.72], target: [46.58, 32.92] },
+      { region: 'Херсонська область', name: 'Артилерія (Бериславський напрямок)', gun: [46.84, 33.42], target: [46.76, 33.62] },
+      { region: 'Запорізька область', name: 'Артилерія (Оріхівський напрямок)', gun: [47.56, 35.80], target: [47.34, 35.92] },
+      { region: 'Донецька область', name: 'Артилерія (Покровський напрямок)', gun: [48.24, 37.24], target: [48.14, 37.56] },
+      { region: 'Луганська область', name: 'Артилерія (Кремінський напрямок)', gun: [49.04, 38.04], target: [49.06, 38.34] }
+    ].filter((op) => isRegionRed(op.region));
+
+    artilleryOps.forEach((op, idx) => {
+      const deg = calcDeg(op.gun, op.target);
+      const gunIcon = L.divIcon({
+        className: 'combat-icon-box',
+        html: `<div class="combat-marker-wrap"><span class="combat-muzzle-flash" style="animation-delay:${idx * 0.45}s"></span><svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M11 3H13V12H11V3Z" fill="#fde047" stroke="#0f172a" stroke-width="0.9"/><circle cx="12" cy="15" r="4.2" fill="#f97316" stroke="#ffffff" stroke-width="1"/><path d="M6 19L10 16M18 19L14 16" stroke="#fed7aa" stroke-width="2" stroke-linecap="round"/></svg></div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
+      });
+      L.marker(op.gun, { zIndexOffset: 920, icon: gunIcon })
+        .bindPopup(`<strong>💥 ${op.name}</strong><br><small>${op.region} • Симуляція</small>`)
+        .addTo(combatSimLayer);
+
+      L.polyline([op.gun, op.target], {
+        color: '#fde047',
+        weight: 1.5,
+        opacity: 0.5,
+        dashArray: '3 6',
+        interactive: false
+      }).addTo(combatSimLayer);
+
+      const shellMarker = L.marker(op.gun, {
+        interactive: false,
+        zIndexOffset: 925,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div style="width:7px;height:7px;border-radius:50%;background:#fef08a;box-shadow:0 0 10px #f97316,0 0 16px #ef4444;"></div>`,
+          iconSize: [8, 8],
+          iconAnchor: [4, 4]
+        })
+      }).addTo(combatSimLayer);
+
+      activeCombatAnimations.push({
+        marker: shellMarker,
+        from: op.gun,
+        to: op.target,
+        phase: (idx * 0.33) % 1,
+        speed: 0.032
+      });
+    });
+
+    // 2. Lancet loitering munitions (active only while region is RED)
+    const lancetOps = [
+      { region: 'Херсонська область', name: 'БПЛА «Ланцет»', from: [46.56, 32.95], to: [46.67, 32.64] },
+      { region: 'Запорізька область', name: 'БПЛА «Ланцет»', from: [47.24, 35.98], to: [47.62, 35.72] },
+      { region: 'Донецька область', name: 'БПЛА «Ланцет»', from: [48.02, 37.76], to: [48.36, 37.18] },
+      { region: 'Луганська область', name: 'БПЛА «Ланцет»', from: [49.18, 38.48], to: [49.04, 37.96] }
+    ].filter((op) => isRegionRed(op.region));
+
+    lancetOps.forEach((op, idx) => {
+      const deg = calcDeg(op.from, op.to);
+      L.polyline([op.from, op.to], {
+        color: '#fb923c',
+        weight: 1.8,
+        opacity: 0.65,
+        dashArray: '5 6',
+        interactive: false
+      }).addTo(combatSimLayer);
+
+      const lancetMarker = L.marker(op.from, {
+        zIndexOffset: 940,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div class="combat-marker-wrap"><svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L14 9L21 12L14 14L12 22L10 14L3 12L10 9L12 2Z" fill="#fb923c" stroke="#ffffff" stroke-width="1"/></svg></div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        })
+      })
+        .bindPopup(`<strong>🎯 ${op.name}</strong><br><small>${op.region} • Симуляція</small>`)
+        .addTo(combatSimLayer);
+
+      activeCombatAnimations.push({
+        marker: lancetMarker,
+        from: op.from,
+        to: op.to,
+        phase: (idx * 0.4) % 1,
+        speed: 0.015
+      });
+    });
+
+    // 3. Armored tanks maneuvering along frontline sectors (active only while region is RED)
+    const tankOps = [
+      { region: 'Херсонська область', name: 'Бронегрупа (Херсонський напрямок)', from: [46.74, 33.15], to: [46.68, 32.85] },
+      { region: 'Запорізька область', name: 'Танкова група (Оріхівський напрямок)', from: [47.52, 35.68], to: [47.46, 35.88] },
+      { region: 'Донецька область', name: 'Танкова група (Покровський напрямок)', from: [48.26, 37.26], to: [48.18, 37.44] },
+      { region: 'Донецька область', name: 'Танкова група (Часів Яр)', from: [48.62, 37.76], to: [48.58, 37.92] },
+      { region: 'Луганська область', name: 'Танкова група (Кремінна / Сватове)', from: [49.12, 38.02], to: [49.04, 38.22] }
+    ].filter((op) => isRegionRed(op.region));
+
+    tankOps.forEach((op, idx) => {
+      const deg = calcDeg(op.from, op.to);
+      L.polyline([op.from, op.to], {
+        color: '#22c55e',
+        weight: 1.8,
+        opacity: 0.55,
+        dashArray: '4 4',
+        interactive: false
+      }).addTo(combatSimLayer);
+
+      const tankMarker = L.marker(op.from, {
+        zIndexOffset: 945,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div class="combat-marker-wrap"><span class="combat-muzzle-flash" style="animation-delay:${idx * 0.55}s"></span><svg width="26" height="26" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><rect x="6" y="7" width="3" height="12" rx="1" fill="#16a34a" stroke="#ffffff" stroke-width="0.7"/><rect x="15" y="7" width="3" height="12" rx="1" fill="#16a34a" stroke="#ffffff" stroke-width="0.7"/><rect x="8.5" y="8" width="7" height="10" rx="1.5" fill="#22c55e" stroke="#ffffff" stroke-width="0.8"/><circle cx="12" cy="13" r="2.8" fill="#4ade80" stroke="#0f172a" stroke-width="0.7"/><rect x="11.2" y="2" width="1.6" height="9" rx="0.6" fill="#fde047"/></svg></div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        })
+      })
+        .bindPopup(`<strong>🛡️ ${op.name}</strong><br><small>${op.region} • Симуляція</small>`)
+        .addTo(combatSimLayer);
+
+      activeCombatAnimations.push({
+        marker: tankMarker,
+        from: op.from,
+        to: op.to,
+        phase: (idx * 0.25) % 1,
+        speed: 0.006
+      });
+    });
+
+    // 4. Tactical aircraft deep inside occupied rear flying parallel to the frontline
+    const rearJetOps = [
+      { region: 'Автономна Республіка Крим', name: 'Тактична авіація над Кримом (Бельбек — Джанкой)', from: [44.68, 33.55], to: [45.70, 34.40] },
+      { region: 'Автономна Республіка Крим', name: 'Тактична авіація над Кримом (Керч — Саки)', from: [45.35, 36.42], to: [45.16, 33.58] },
+      { region: 'Херсонська область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [46.18, 32.95], to: [46.52, 34.45] },
+      { region: 'Запорізька область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [46.68, 35.38], to: [46.96, 36.88] },
+      { region: 'Донецька область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [47.24, 37.88], to: [48.10, 38.68] },
+      { region: 'Луганська область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [48.46, 39.42], to: [49.46, 39.12] }
+    ].filter((op) => isRegionRed(op.region));
+
+    rearJetOps.forEach((op, idx) => {
+      const deg = calcDeg(op.from, op.to);
+      L.polyline([op.from, op.to], {
+        color: '#38bdf8',
+        weight: 1.5,
+        opacity: 0.45,
+        dashArray: '8 8',
+        interactive: false
+      }).addTo(combatSimLayer);
+
+      const jetMarker = L.marker(op.from, {
+        zIndexOffset: 948,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div class="combat-marker-wrap"><svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L14 8.5L21 13V15L14 13L13.5 18.5L16.5 20.5V22L12 20.8L7.5 22V20.5L10.5 18.5L10 13L3 15V13L10 8.5L12 2Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/></svg></div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        })
+      })
+        .bindPopup(`<strong>✈️ ${op.name}</strong><br><small>${op.region} • Симуляція</small>`)
+        .addTo(combatSimLayer);
+
+      activeCombatAnimations.push({
+        marker: jetMarker,
+        from: op.from,
+        to: op.to,
+        phase: (idx * 0.31) % 1,
+        speed: 0.014
+      });
+    });
+
+    // 5. Organic fireball + smoke explosions along frontline hotspots (active only while region is RED)
+    const explosions = [
+      { region: 'Херсонська область', coords: [46.62, 32.82], delay: '0.5s' },
+      { region: 'Херсонська область', coords: [46.79, 33.48], delay: '1.8s' },
+      { region: 'Запорізька область', coords: [47.45, 35.84], delay: '0s' },
+      { region: 'Запорізька область', coords: [47.62, 36.26], delay: '1.4s' },
+      { region: 'Донецька область', coords: [48.18, 37.42], delay: '0.6s' },
+      { region: 'Донецька область', coords: [48.39, 37.82], delay: '2.1s' },
+      { region: 'Донецька область', coords: [48.57, 37.86], delay: '3.0s' },
+      { region: 'Луганська область', coords: [49.02, 38.18], delay: '1.1s' },
+      { region: 'Луганська область', coords: [49.36, 38.14], delay: '2.6s' }
+    ].filter((exp) => isRegionRed(exp.region));
+
+    explosions.forEach((exp) => {
+      L.marker(exp.coords, {
+        zIndexOffset: 935,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div class="combat-explosion-wrap"><span class="combat-explosion-smoke" style="animation-delay:${exp.delay}"></span><span class="combat-explosion-wave" style="animation-delay:${exp.delay}"></span><span class="combat-explosion-fireball" style="animation-delay:${exp.delay}"></span></div>`,
+          iconSize: [48, 48],
+          iconAnchor: [24, 24]
+        })
+      })
+        .bindPopup(`<strong>💥 Вибух / бойове зіткнення</strong><br><small>${exp.region} • Симуляція</small>`)
+        .addTo(combatSimLayer);
+    });
+
+    if (activeCombatAnimations.length) {
+      combatAnimTimer = setInterval(() => {
+        activeCombatAnimations.forEach((item) => {
+          item.phase = (item.phase + item.speed) % 1;
+          const lat = item.from[0] + (item.to[0] - item.from[0]) * item.phase;
+          const lng = item.from[1] + (item.to[1] - item.from[1]) * item.phase;
+          item.marker.setLatLng([lat, lng]);
+        });
+      }, 60);
+    }
   }
 
   const toggleThreatsEl = document.getElementById('toggleThreats');
@@ -571,6 +981,19 @@
     toggleThreatsEl.addEventListener('change', () => {
       showThreats = toggleThreatsEl.checked;
       renderThreats();
+    });
+  }
+
+  const toggleCombatEl = document.getElementById('toggleCombatSim');
+  if (toggleCombatEl) {
+    const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isLocalHost) {
+      toggleCombatEl.checked = false;
+      showCombatSim = false;
+    }
+    toggleCombatEl.addEventListener('change', () => {
+      showCombatSim = toggleCombatEl.checked;
+      renderCombatSimulation();
     });
   }
 
@@ -642,6 +1065,71 @@
       .replace(/'/g, '&#39;');
   }
 
+  let chatSoundEnabled = true;
+  let sharedAudioCtx = null;
+  const lastKnownPostKeyByRegion = {};
+
+  function unlockChatAudio() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    } catch {}
+  }
+
+  function playChatNotifySound() {
+    if (!chatSoundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+      const now = sharedAudioCtx.currentTime;
+
+      // Classic QIP / ICQ incoming message ("Uh-oh!" / crisp double bubble pop)
+      const tones = [
+        { start: 0.0, dur: 0.09, fStart: 370, fPeak: 540, fEnd: 510, vol: 0.12 },
+        { start: 0.115, dur: 0.145, fStart: 480, fPeak: 780, fEnd: 690, vol: 0.14 }
+      ];
+
+      tones.forEach((t) => {
+        const osc = sharedAudioCtx.createOscillator();
+        const subOsc = sharedAudioCtx.createOscillator();
+        const filter = sharedAudioCtx.createBiquadFilter();
+        const gain = sharedAudioCtx.createGain();
+
+        osc.type = 'triangle';
+        subOsc.type = 'sine';
+        osc.frequency.setValueAtTime(t.fStart, now + t.start);
+        osc.frequency.exponentialRampToValueAtTime(t.fPeak, now + t.start + t.dur * 0.45);
+        osc.frequency.exponentialRampToValueAtTime(t.fEnd, now + t.start + t.dur);
+
+        subOsc.frequency.setValueAtTime(t.fStart * 0.5, now + t.start);
+        subOsc.frequency.exponentialRampToValueAtTime(t.fPeak * 0.5, now + t.start + t.dur * 0.45);
+        subOsc.frequency.exponentialRampToValueAtTime(t.fEnd * 0.5, now + t.start + t.dur);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1900, now + t.start);
+        filter.Q.setValueAtTime(2.5, now + t.start);
+
+        gain.gain.setValueAtTime(0.001, now + t.start);
+        gain.gain.linearRampToValueAtTime(t.vol, now + t.start + 0.014);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + t.start + t.dur);
+
+        osc.connect(filter);
+        subOsc.connect(filter);
+        filter.connect(gain);
+        gain.connect(sharedAudioCtx.destination);
+
+        osc.start(now + t.start);
+        subOsc.start(now + t.start);
+        osc.stop(now + t.start + t.dur + 0.015);
+        subOsc.stop(now + t.start + t.dur + 0.015);
+      });
+    } catch {}
+  }
+
   function formatChatTime(isoStr) {
     try {
       const d = new Date(isoStr);
@@ -677,10 +1165,20 @@
       const channels = Array.isArray(data.channels) ? data.channels : [];
       const posts = Array.isArray(data.posts) ? data.posts : [];
 
+      const renderChannelIcon = (avatar, label, title, cls) => {
+        const cleanLabel = String(label || '').replace(/^@/, '');
+        const initials = (cleanLabel.slice(0, 2) || 'TG').toUpperCase();
+        const tip = escapeHtml(title && title !== label ? `${title} (${label})` : label);
+        if (avatar) {
+          return `<span class="region-ch-avatar-wrap ${cls}" title="${tip}"><img class="region-ch-avatar-img" src="${escapeHtml(avatar)}" alt="${escapeHtml(label)}" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><span class="region-ch-avatar-fallback" style="display:none;">${escapeHtml(initials)}</span></span>`;
+        }
+        return `<span class="region-ch-avatar-wrap ${cls}" title="${tip}"><span class="region-ch-avatar-fallback">${escapeHtml(initials)}</span></span>`;
+      };
+
       channelsEl.innerHTML = channels
         .map(
           (ch) =>
-            `<a class="region-channel-pill" href="https://t.me/${encodeURIComponent(ch.handle)}" target="_blank" rel="noopener noreferrer">✈️ ${escapeHtml(ch.label || '@' + ch.handle)}</a>`
+            `<a class="region-channel-icon-link" href="https://t.me/${encodeURIComponent(ch.handle)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml((ch.title || ch.label) + ' (' + ch.label + ')')}" aria-label="${escapeHtml(ch.label)}">${renderChannelIcon(ch.avatar, ch.label || '@' + ch.handle, ch.title, 'is-header-icon')}</a>`
         )
         .join('');
 
@@ -689,12 +1187,21 @@
         return;
       }
 
+      const newestKey = `${posts[0].publishedAt || ''}|${posts[0].url || ''}|${(posts[0].text || '').slice(0, 40)}`;
+      const prevKey = lastKnownPostKeyByRegion[region];
+      if (prevKey && prevKey !== newestKey) {
+        playChatNotifySound();
+      }
+      lastKnownPostKeyByRegion[region] = newestKey;
+
       feedEl.innerHTML = posts
         .map(
           (p) => `
           <article class="region-chat-post">
             <div class="region-chat-post-meta">
-              <a class="region-chat-post-channel" href="${escapeHtml(p.url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.handle || '')}</a>
+              <a class="region-chat-post-channel" href="${escapeHtml(p.url || '#')}" target="_blank" rel="noopener noreferrer" title="${escapeHtml((p.title || p.handle || '') + ' (' + (p.handle || '') + ')')}" aria-label="${escapeHtml(p.handle || '')}">
+                ${renderChannelIcon(p.avatar, p.handle, p.title, 'is-post-icon')}
+              </a>
               <span class="region-chat-post-time">${escapeHtml(formatChatTime(p.publishedAt))}</span>
             </div>
             <div class="region-chat-post-text">${escapeHtml(p.text || '')}</div>
@@ -714,7 +1221,20 @@
     const chatCardEl = document.getElementById('regionChatCard');
     const btnToggle = document.getElementById('btnRegionChatToggle');
     const btnClose = document.getElementById('btnCloseRegionChat');
+    const btnSound = document.getElementById('btnChatSound');
     if (!selectEl) return;
+
+    document.addEventListener('pointerdown', unlockChatAudio, { once: true });
+
+    if (btnSound) {
+      btnSound.addEventListener('click', () => {
+        unlockChatAudio();
+        chatSoundEnabled = !chatSoundEnabled;
+        btnSound.textContent = chatSoundEnabled ? '🔊' : '🔇';
+        btnSound.title = chatSoundEnabled ? 'Звук нових повідомлень увімкнено' : 'Звук нових повідомлень вимкнено';
+        if (chatSoundEnabled) playChatNotifySound();
+      });
+    }
 
     const setChatOpen = (open) => {
       if (!chatCardEl || !btnToggle) return;
