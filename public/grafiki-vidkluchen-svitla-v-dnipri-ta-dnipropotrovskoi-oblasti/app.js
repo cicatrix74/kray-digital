@@ -596,6 +596,8 @@ function renderActiveSchedule() {
 }
 
 // Render dynamic Matrix Table (All 12 Subgroups in Dnipro Region)
+let hasAutoScrolledMatrix = false;
+
 function renderFullMatrixTable() {
   if (!matrixTableBody || !scheduleData) return;
   matrixTableBody.innerHTML = '';
@@ -603,6 +605,7 @@ function renderFullMatrixTable() {
   const isEmergency = isEmergencyModeActive();
   const activeMatrix = currentDayView === 'today' ? scheduleData.todayMatrix : scheduleData.tomorrowMatrix;
   if (!activeMatrix) return;
+  const nowHour = new Date().getHours();
 
   const matrixStatusBadge = document.getElementById('matrixStatusBadge');
   if (matrixStatusBadge) {
@@ -628,34 +631,35 @@ function renderFullMatrixTable() {
     const pattern = activeMatrix[g] || [];
 
     pattern.forEach((st, h) => {
+      const nowCls = (currentDayView === 'today' && h === nowHour) ? ' matrix-cell-now' : '';
       if (isHourEmergencyForView(h, currentDayView)) {
         if (st === 'off') {
           hasAnyOff = true;
-          cellsHtml += `<td class="matrix-cell-off" title="${h}:00 - ${window.i18n ? window.i18n.t('mapTooltipOff') : 'Відключено за графіком'} (аварійний режим)"><span class="cell-icon-off">⚡</span></td>`;
+          cellsHtml += `<td class="matrix-cell-off${nowCls}" title="${h}:00 - ${window.i18n ? window.i18n.t('mapTooltipOff') : 'Відключено за графіком'} (аварійний режим)"><span class="cell-icon-off">⚡</span></td>`;
         } else if (st === 'off-first' || st === 'off-second') {
           hasAnyOff = true;
-          cellsHtml += `<td class="matrix-cell-${st}-neutral" title="${h}:00 - ${getStatusName(st)} (аварійний режим)"><span class="cell-icon-off">⚡</span></td>`;
+          cellsHtml += `<td class="matrix-cell-${st}-neutral${nowCls}" title="${h}:00 - ${getStatusName(st)} (аварійний режим)"><span class="cell-icon-off">⚡</span></td>`;
         } else if (st === 'maybe') {
-          cellsHtml += `<td class="matrix-cell-maybe" title="${h}:00 - ${window.i18n ? window.i18n.t('mapTooltipMaybe') : 'Можливе відключення'}"><span class="cell-icon-maybe">⚡</span></td>`;
+          cellsHtml += `<td class="matrix-cell-maybe${nowCls}" title="${h}:00 - ${window.i18n ? window.i18n.t('mapTooltipMaybe') : 'Можливе відключення'}"><span class="cell-icon-maybe">⚡</span></td>`;
         } else {
           // Пусті поля при аварійних відключеннях: галочки НЕ ставимо і зеленим НЕ підкрашуємо
           const noScheduleText = (window.i18n && window.i18n.current === 'en') ? 'Schedule suspended' : ((window.i18n && window.i18n.current === 'ru') ? 'График не действует' : 'Графік не діє');
-          cellsHtml += `<td class="matrix-cell-neutral" title="${h}:00 - ${noScheduleText}"><span class="cell-icon-neutral">—</span></td>`;
+          cellsHtml += `<td class="matrix-cell-neutral${nowCls}" title="${h}:00 - ${noScheduleText}"><span class="cell-icon-neutral">—</span></td>`;
         }
       } else {
         if (st === 'off') {
           hasAnyOff = true;
-          cellsHtml += `<td class="matrix-cell-off" title="${h}:00 - Відключення"><span class="cell-icon-off">⚡</span></td>`;
+          cellsHtml += `<td class="matrix-cell-off${nowCls}" title="${h}:00 - Відключення"><span class="cell-icon-off">⚡</span></td>`;
         } else if (st === 'off-first' || st === 'off-second') {
           hasAnyOff = true;
-          cellsHtml += `<td class="matrix-cell-${st}" title="${h}:00 - ${getStatusName(st)}"><span class="cell-icon-off">⚡</span></td>`;
+          cellsHtml += `<td class="matrix-cell-${st}${nowCls}" title="${h}:00 - ${getStatusName(st)}"><span class="cell-icon-off">⚡</span></td>`;
         } else if (st === 'maybe') {
-          cellsHtml += `<td class="matrix-cell-maybe" title="${h}:00 - Можливе відключення"><span class="cell-icon-maybe">⚡</span></td>`;
+          cellsHtml += `<td class="matrix-cell-maybe${nowCls}" title="${h}:00 - Можливе відключення"><span class="cell-icon-maybe">⚡</span></td>`;
         } else if (st === 'neutral') {
           const noScheduleText = (window.i18n && window.i18n.current === 'en') ? 'Schedule not published yet' : ((window.i18n && window.i18n.current === 'ru') ? 'График ещё не опубликован' : 'Графік ще не опубліковано');
-          cellsHtml += `<td class="matrix-cell-neutral" title="${h}:00 - ${noScheduleText}"><span class="cell-icon-neutral">—</span></td>`;
+          cellsHtml += `<td class="matrix-cell-neutral${nowCls}" title="${h}:00 - ${noScheduleText}"><span class="cell-icon-neutral">—</span></td>`;
         } else {
-          cellsHtml += `<td class="matrix-cell-on" title="${h}:00 - Світло є"><span class="cell-icon-on">✓</span></td>`;
+          cellsHtml += `<td class="matrix-cell-on${nowCls}" title="${h}:00 - Світло є"><span class="cell-icon-on">✓</span></td>`;
         }
       }
     });
@@ -691,6 +695,21 @@ function renderFullMatrixTable() {
       matrixStatusBadge.style.background = 'rgba(16, 185, 129, 0.2)';
       matrixStatusBadge.style.color = '#34d399';
     }
+  }
+
+  const matrixTable = matrixTableBody.closest('table');
+  const ths = matrixTable ? matrixTable.querySelectorAll('thead th') : [];
+  ths.forEach((th, idx) => th.classList.toggle('matrix-col-now', currentDayView === 'today' && idx === nowHour + 1));
+
+  const matrixScroll = matrixTableBody.closest('.matrix-scroll-wrapper');
+  if (currentDayView === 'today' && !hasAutoScrolledMatrix && matrixScroll && matrixScroll.scrollWidth > matrixScroll.clientWidth && ths[nowHour + 1]) {
+    const stickyW = ths[0] ? ths[0].offsetWidth : 54;
+    const targetTh = ths[nowHour + 1];
+    const availW = matrixScroll.clientWidth - stickyW;
+    matrixScroll.scrollLeft = Math.max(0, targetTh.offsetLeft - stickyW - availW / 2 + targetTh.offsetWidth / 2);
+    hasAutoScrolledMatrix = true;
+  } else if (currentDayView !== 'today') {
+    hasAutoScrolledMatrix = false;
   }
 }
 
@@ -1017,9 +1036,12 @@ function getStatusName(status) {
   return window.i18n ? window.i18n.t('legendOff') : 'Відключено за графіком';
 }
 
+let hasAutoScrolledTimeline = false;
+
 function updateTimelineNeedle() {
   if (currentDayView !== 'today') {
     timeMarker.style.display = 'none';
+    hasAutoScrolledTimeline = false;
     return;
   }
   timeMarker.style.display = 'block';
@@ -1031,14 +1053,23 @@ function updateTimelineNeedle() {
   const hour = now.getHours();
   const minute = now.getMinutes();
   const blocks = timelineGrid ? timelineGrid.children : null;
+  let exactLeft = null;
   if (blocks && blocks[hour] && blocks[hour].offsetWidth > 0) {
     const block = blocks[hour];
-    const exactLeft = timelineGrid.offsetLeft + block.offsetLeft + (minute / 60) * block.offsetWidth;
+    exactLeft = timelineGrid.offsetLeft + block.offsetLeft + (minute / 60) * block.offsetWidth;
     timeMarker.style.left = `${exactLeft}px`;
   } else {
     const totalMinutes = hour * 60 + minute;
     const percent = (totalMinutes / 1440) * 100;
     timeMarker.style.left = `${percent}%`;
+  }
+  const scrollWrap = timelineGrid ? timelineGrid.closest('.timeline-container') : null;
+  if (!hasAutoScrolledTimeline && scrollWrap && scrollWrap.scrollWidth > scrollWrap.clientWidth) {
+    const targetLeft = exactLeft !== null
+      ? exactLeft - scrollWrap.clientWidth / 2
+      : ((hour * 60 + minute) / 1440) * scrollWrap.scrollWidth - scrollWrap.clientWidth / 2;
+    scrollWrap.scrollLeft = Math.max(0, targetLeft);
+    hasAutoScrolledTimeline = true;
   }
 }
 
@@ -1231,6 +1262,11 @@ function updateLiveStatusCard() {
   const currentMin = now.getMinutes();
   const currentSlot = scheduleData.today.hours[currentHour];
 
+  const hours = scheduleData.today.hours;
+  const isTodayMissing = !scheduleData.today
+    || scheduleData.today.status === 'WaitingForSchedule'
+    || hours.every(h => !h || h.status === 'neutral');
+
   let effectiveStatus = currentSlot.status;
   if (effectiveStatus === 'off-first') {
     effectiveStatus = currentMin < 30 ? 'off' : 'on';
@@ -1244,7 +1280,12 @@ function updateLiveStatusCard() {
 
   statusCard.className = 'current-status-card';
   if (countdownBlock) countdownBlock.className = 'countdown-block';
-  if (effectiveStatus === 'on') {
+  if ((isTodayMissing || effectiveStatus === 'neutral') && !testStatus) {
+    statusCard.classList.add('status-maybe');
+    if (countdownBlock) countdownBlock.classList.add('zone-maybe');
+    statusIcon.textContent = '❓';
+    statusTitle.textContent = lang === 'en' ? 'Schedule pending' : (lang === 'ru' ? 'График ожидается' : 'Графік очікується');
+  } else if (effectiveStatus === 'on') {
     statusCard.classList.add('status-on');
     if (countdownBlock) countdownBlock.classList.add('zone-on');
     statusIcon.textContent = '💡';
@@ -1268,7 +1309,6 @@ function updateLiveStatusCard() {
     return slotObj.status;
   };
 
-  const hours = scheduleData.today.hours;
   const tomorrowHours = (scheduleData.tomorrow && scheduleData.tomorrow.status !== 'WaitingForSchedule') ? scheduleData.tomorrow.hours : null;
   const maxSlotIdx = tomorrowHours ? 95 : 47;
   const curSlotIdx = currentHour * 2 + (currentMin < 30 ? 0 : 1);
@@ -1276,15 +1316,17 @@ function updateLiveStatusCard() {
   let nextTransitionSlot = null;
   let nextStatus = null;
 
-  for (let sIdx = curSlotIdx + 1; sIdx <= maxSlotIdx; sIdx++) {
-    const h = Math.floor(sIdx / 2);
-    const isSecondHalf = (sIdx % 2) === 1;
-    const slotObj = h < 24 ? hours[h] : tomorrowHours[h - 24];
-    const halfStatus = getHalfSlotStatus(slotObj, isSecondHalf);
-    if (halfStatus !== 'neutral' && halfStatus !== effectiveStatus) {
-      nextTransitionSlot = sIdx;
-      nextStatus = halfStatus;
-      break;
+  if (!isTodayMissing) {
+    for (let sIdx = curSlotIdx + 1; sIdx <= maxSlotIdx; sIdx++) {
+      const h = Math.floor(sIdx / 2);
+      const isSecondHalf = (sIdx % 2) === 1;
+      const slotObj = h < 24 ? hours[h] : tomorrowHours[h - 24];
+      const halfStatus = getHalfSlotStatus(slotObj, isSecondHalf);
+      if (halfStatus !== 'neutral' && halfStatus !== effectiveStatus) {
+        nextTransitionSlot = sIdx;
+        nextStatus = halfStatus;
+        break;
+      }
     }
   }
 
@@ -1321,6 +1363,18 @@ function updateLiveStatusCard() {
         countdownSub.textContent = `О ${timeFmt} очікується ${stName}`;
       }
     }
+  } else if (isTodayMissing) {
+    const lang = (window.i18n && window.i18n.current) || 'uk';
+    countdownLabel.textContent = lang === 'en'
+      ? 'Waiting for new schedule:'
+      : (lang === 'ru' ? 'Ожидаем новый график:' : 'Очікуємо новий графік:');
+    countdownTimer.style.fontSize = '';
+    countdownTimer.style.color = '';
+    renderFlipCountdown('00', '00', '00');
+    countdownSub.textContent = lang === 'en'
+      ? 'Schedule for the new day is not published yet'
+      : (lang === 'ru' ? 'График на новые сутки ещё не опубликован' : 'Графік на нову добу ще не опубліковано');
+    countdownSub.classList.add('is-blinking');
   } else {
     const hasOutagesToday = hours.some(h => h && h.status !== 'on' && h.status !== 'neutral');
     const isTomorrowWaiting = !scheduleData.tomorrow || scheduleData.tomorrow.status === 'WaitingForSchedule';
@@ -1365,18 +1419,42 @@ function updateLiveStatusCard() {
             : 'До оновлення доби (00:00) — графік на завтра ще очікується');
         countdownSub.classList.add('is-blinking');
       } else {
-        countdownSub.classList.remove('is-blinking');
-        countdownLabel.textContent = window.i18n ? window.i18n.t('countdownUntilChange') : 'До зміни стану:';
-        countdownTimer.textContent = '--:--:--';
-        countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoChanges') : 'Змін у найближчі години не очікується';
+        const lang = (window.i18n && window.i18n.current) || 'uk';
+        countdownLabel.textContent = lang === 'en'
+          ? 'Waiting for new schedule:'
+          : (lang === 'ru' ? 'Ожидаем новый график:' : 'Очікуємо новий графік:');
+        countdownTimer.style.fontSize = '';
+        countdownTimer.style.color = '';
+        renderFlipCountdown('00', '00', '00');
+        countdownSub.textContent = lang === 'en'
+          ? 'Schedule for the new day is not published yet'
+          : (lang === 'ru' ? 'График на новые сутки ещё не опубликован' : 'Графік на нову добу ще не опубліковано');
+        countdownSub.classList.add('is-blinking');
       }
     }
   }
 }
 
+let lastCountdownDay = new Date().getDate();
+let midnightPollCounter = 0;
+
 function startCountdownLoop() {
   if (countdownInterval) clearInterval(countdownInterval);
+  lastCountdownDay = new Date().getDate();
   countdownInterval = setInterval(() => {
+    const nowDay = new Date().getDate();
+    if (nowDay !== lastCountdownDay) {
+      lastCountdownDay = nowDay;
+      hasAutoScrolledTimeline = false;
+      hasAutoScrolledMatrix = false;
+      if (typeof fetchSchedule === 'function') fetchSchedule();
+    } else if (scheduleData && scheduleData.today && (scheduleData.today.status === 'WaitingForSchedule' || (scheduleData.today.hours && scheduleData.today.hours.every(h => !h || h.status === 'neutral')))) {
+      midnightPollCounter++;
+      if (midnightPollCounter >= 60) {
+        midnightPollCounter = 0;
+        if (typeof fetchSchedule === 'function') fetchSchedule();
+      }
+    }
     updateLiveStatusCard();
     updateTimelineNeedle();
   }, 1000);

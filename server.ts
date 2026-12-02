@@ -255,13 +255,14 @@ function fetchLiveYasno(): Promise<any> {
   });
 }
 
+const toKyivDateStr = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
+
 function parseDaySchedule(group: string, isTomorrow: boolean, yasnoData: any, dtekMirror?: any) {
   const activeGroups = getActiveSubgroups(yasnoData, dtekMirror);
   const normSubgroup = activeGroups.includes(group) ? group : activeGroups[0] || '1.1';
   const gpvKey = `GPV${normSubgroup}`;
-  const todayStr = new Date().toISOString().split('T')[0];
-  const tomDate = new Date(Date.now() + 86400000);
-  const tomorrowStr = tomDate.toISOString().split('T')[0];
+  const todayStr = toKyivDateStr(new Date());
+  const tomorrowStr = toKyivDateStr(new Date(Date.now() + 86400000));
   const dateStr = isTomorrow ? tomorrowStr : todayStr;
 
   const hours = [];
@@ -270,8 +271,8 @@ function parseDaySchedule(group: string, isTomorrow: boolean, yasnoData: any, dt
   if (!isTomorrow && dtekMirror && dtekMirror.fact && dtekMirror.fact.data) {
     let matchedFactSlots: any = null;
     for (const [timestampStr, gpvObj] of Object.entries(dtekMirror.fact.data) as any) {
-      const factDate = new Date((parseInt(timestampStr, 10) + 7200) * 1000);
-      if (factDate.toISOString().split('T')[0] === dateStr && gpvObj[gpvKey]) {
+      const factDateStr = toKyivDateStr(new Date(parseInt(timestampStr, 10) * 1000));
+      if (factDateStr === dateStr && gpvObj[gpvKey]) {
         matchedFactSlots = gpvObj[gpvKey];
         break;
       }
