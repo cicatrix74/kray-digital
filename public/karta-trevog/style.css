@@ -1419,7 +1419,12 @@ body.is-tg-webapp {
   background: #0c111d;
 }
 body.is-tg-webapp .site-header,
+body.is-tg-webapp .hero-card,
 body.is-tg-webapp .hero-top,
+body.is-tg-webapp .breadcrumbs,
+body.is-tg-webapp .kray-breadcrumbs,
+body.is-tg-webapp .breadcrumb,
+body.is-tg-webapp nav[aria-label*="breadcrumb" i],
 body.is-tg-webapp .regions-panel,
 body.is-tg-webapp .info-note-card,
 body.is-tg-webapp .seo-article-card,
