@@ -697,3 +697,40 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Telegram Mini App compact mode */
+html.is-telegram-webapp .site-header,
+html.is-telegram-webapp .site-breadcrumbs,
+html.is-telegram-webapp .kray-breadcrumbs,
+html.is-telegram-webapp .hero-top,
+html.is-telegram-webapp .info-note-card,
+html.is-telegram-webapp .seo-section,
+html.is-telegram-webapp .site-footer,
+html.is-telegram-webapp #kray-site-footer {
+  display: none !important;
+}
+
+html.is-telegram-webapp .main-content {
+  padding: 8px 0 12px;
+}
+
+html.is-telegram-webapp .container {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+html.is-telegram-webapp .hero-card {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+html.is-telegram-webapp .filters-bar {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  gap: 8px;
+}
+
+html.is-telegram-webapp .hotels-map-view {
+  height: 360px;
+}

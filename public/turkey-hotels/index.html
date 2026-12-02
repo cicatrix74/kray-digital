@@ -64,7 +64,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="./style.css?v=1.0">
+  <link rel="stylesheet" href="./style.css?v=1.1">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    (function () {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      var isTg = Boolean(tg && (tg.initData || (tg.platform && tg.platform !== 'unknown'))) || /[?&#](tg=1|tgWebAppPlatform=)/i.test(location.href) || /Telegram/i.test(navigator.userAgent);
+      if (isTg) {
+        document.documentElement.classList.add('is-telegram-webapp');
+        try { tg.ready(); tg.expand(); } catch (e) {}
+      }
+    })();
+  </script>
 </head>
 <body>
   <header class="site-header">
