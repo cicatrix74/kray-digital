@@ -1363,3 +1363,26 @@
     bind();
   }
 })();
+
+(function initTelegramMiniApp() {
+  const init = () => {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg || !tg.initData) return;
+    try {
+      tg.ready();
+      tg.expand();
+      if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#0c111d');
+      if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#0c111d');
+      document.body.classList.add('is-tg-webapp');
+      document.addEventListener('click', (e) => {
+        const link = e.target && e.target.closest ? e.target.closest('a[href^="https://t.me/"]') : null;
+        if (link && typeof tg.openTelegramLink === 'function') {
+          e.preventDefault();
+          tg.openTelegramLink(link.href);
+        }
+      });
+    } catch {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

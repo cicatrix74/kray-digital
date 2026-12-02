@@ -1413,3 +1413,10 @@ body.kray-map-fullscreen .main-content {
     width: 100%;
   }
 }
+
+body.is-tg-webapp .site-header {
+  padding: 10px 0;
+}
+body.is-tg-webapp .hero-top {
+  padding-top: 12px;
+}
