@@ -495,7 +495,8 @@
       const from = thr.from;
       const to = thr.to;
       const isMissile = thr.kind === 'missile';
-      const color = isMissile ? '#ef4444' : '#fb923c';
+      const isKab = thr.kind === 'kab';
+      const color = isMissile ? '#ef4444' : (isKab ? '#eab308' : '#fb923c');
 
       L.polyline([from, to], {
         color,
@@ -510,27 +511,30 @@
 
       const svgHtml = isMissile
         ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#ef4444" stroke="#ffffff" stroke-width="1.1"/></svg>`
-        : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#fb923c" stroke="#ffffff" stroke-width="1.1"/></svg>`;
+        : isKab
+          ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#eab308" stroke="#ffffff" stroke-width="1.2"/></svg>`
+          : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#fb923c" stroke="#ffffff" stroke-width="1.1"/></svg>`;
 
       const marker = L.marker(from, {
         zIndexOffset: 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
-          html: `<div class="threat-marker-wrap ${isMissile ? 'threat-missile' : 'threat-drone'}"><span class="threat-pulse"></span>${svgHtml}</div>`,
+          html: `<div class="threat-marker-wrap ${isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : 'threat-drone')}"><span class="threat-pulse"></span>${svgHtml}</div>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
         }),
       }).addTo(threatsLayer);
 
       const timeStr = thr.publishedAt ? new Date(thr.publishedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-      marker.bindPopup(`<strong>${isMissile ? '🚀 Ракета' : '🛸 БПЛА'}: ${thr.label}</strong><br><small>${timeStr} • @kpszsu (орієнтовно)</small><br><span style="font-size:12px;">${thr.text}</span>`);
+      const kindTitle = isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : '🛸 БПЛА');
+      marker.bindPopup(`<strong>${kindTitle}: ${thr.label}</strong><br><small>${timeStr} • @kpszsu / Дніпро моніторинг</small><br><span style="font-size:12px;">${thr.text}</span>`);
 
       activeThreatAnimations.push({
         marker,
         from,
         to,
         phase: (idx * 0.27) % 1,
-        speed: isMissile ? 0.018 : 0.008,
+        speed: isMissile ? 0.018 : (isKab ? 0.013 : 0.008),
       });
     });
 

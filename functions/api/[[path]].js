@@ -99,11 +99,51 @@ function decodeHtmlEntitiesCF(str) {
 }
 
 const THREAT_LOCATIONS_CF = [
+  // Точні локації м. Дніпро та передмість
+  { patterns: ['підгородн', 'слобожанськ'], label: 'Підгородне', oblast: 'Дніпропетровська область', coords: [48.55, 35.10] },
+  { patterns: ['ігрень', 'придніпровськ'], label: 'Ігрень / Придніпровськ', oblast: 'Дніпропетровська область', coords: [48.43, 35.15] },
+  { patterns: ['таромськ', 'діївк'], label: 'Таромське', oblast: 'Дніпропетровська область', coords: [48.46, 34.81] },
+  { patterns: ['новоолександрів', 'аеропорт'], label: 'Новоолександрівка', oblast: 'Дніпропетровська область', coords: [48.36, 35.07] },
+  { patterns: ['м. дніпр', 'на дніпро', 'до дніпра', 'дніпра', 'дніпру', 'дніпрі', 'дніпро'], label: 'Дніпро', oblast: 'Дніпропетровська область', coords: [48.4647, 35.0462] },
+  // Точні міста та громади Дніпропетровської області
+  { patterns: ['павлоград'], label: 'Павлоград', oblast: 'Дніпропетровська область', coords: [48.534, 35.871] },
+  { patterns: ['кривий ріг', 'кривого рогу', 'кривому розі', 'крив'], label: 'Кривий Ріг', oblast: 'Дніпропетровська область', coords: [47.910, 33.392] },
+  { patterns: ['кам\'янськ', 'каменск'], label: 'Кам\'янське', oblast: 'Дніпропетровська область', coords: [48.516, 34.613] },
+  { patterns: ['самар', 'новомоск'], label: 'Самар (Новомосковськ)', oblast: 'Дніпропетровська область', coords: [48.638, 35.258] },
+  { patterns: ['синельник'], label: 'Синельникове', oblast: 'Дніпропетровська область', coords: [48.318, 35.512] },
+  { patterns: ['нікопол'], label: 'Нікополь', oblast: 'Дніпропетровська область', coords: [47.577, 34.396] },
+  { patterns: ['марган'], label: 'Марганець', oblast: 'Дніпропетровська область', coords: [47.646, 34.627] },
+  { patterns: ['покровськ'], label: 'Покровське', oblast: 'Дніпропетровська область', coords: [47.983, 36.235] },
+  { patterns: ['покров'], label: 'Покров', oblast: 'Дніпропетровська область', coords: [47.654, 34.084] },
+  { patterns: ['жовті вод', 'жовтих вод'], label: 'Жовті Води', oblast: 'Дніпропетровська область', coords: [48.347, 33.503] },
+  { patterns: ['п\'ятихат', 'пятихат'], label: 'П\'ятихатки', oblast: 'Дніпропетровська область', coords: [48.414, 33.704] },
+  { patterns: ['вільногір'], label: 'Вільногірськ', oblast: 'Дніпропетровська область', coords: [48.478, 34.027] },
+  { patterns: ['верхньодніпр'], label: 'Верхньодніпровськ', oblast: 'Дніпропетровська область', coords: [48.645, 34.337] },
+  { patterns: ['апостолов'], label: 'Апостолове', oblast: 'Дніпропетровська область', coords: [47.661, 33.714] },
+  { patterns: ['зеленодоль'], label: 'Зеленодольськ', oblast: 'Дніпропетровська область', coords: [47.564, 33.646] },
+  { patterns: ['васильків'], label: 'Васильківка', oblast: 'Дніпропетровська область', coords: [48.203, 36.028] },
+  { patterns: ['межов', 'межів'], label: 'Межова', oblast: 'Дніпропетровська область', coords: [48.254, 36.733] },
+  { patterns: ['петропавлів'], label: 'Петропавлівка', oblast: 'Дніпропетровська область', coords: [48.455, 36.438] },
+  { patterns: ['чаплин'], label: 'Чаплине', oblast: 'Дніпропетровська область', coords: [48.128, 36.236] },
+  { patterns: ['магдалинів'], label: 'Магдалинівка', oblast: 'Дніпропетровська область', coords: [48.920, 34.916] },
+  { patterns: ['царичан'], label: 'Царичанка', oblast: 'Дніпропетровська область', coords: [48.940, 34.480] },
+  { patterns: ['перещепин'], label: 'Перещепине', oblast: 'Дніпропетровська область', coords: [49.018, 35.367] },
+  { patterns: ['солон'], label: 'Солоне', oblast: 'Дніпропетровська область', coords: [48.206, 34.872] },
+  { patterns: ['софіїв'], label: 'Софіївка', oblast: 'Дніпропетровська область', coords: [48.055, 33.873] },
+  { patterns: ['томаків'], label: 'Томаківка', oblast: 'Дніпропетровська область', coords: [47.813, 34.745] },
+  { patterns: ['шахтарськ', 'першотравен'], label: 'Шахтарське', oblast: 'Дніпропетровська область', coords: [48.348, 36.404] },
+  { patterns: ['тернів'], label: 'Тернівка', oblast: 'Дніпропетровська область', coords: [48.523, 36.082] },
+  { patterns: ['просян'], label: 'Просяна', oblast: 'Дніпропетровська область', coords: [48.131, 36.531] },
+  { patterns: ['широк'], label: 'Широке', oblast: 'Дніпропетровська область', coords: [47.690, 33.260] },
+  { patterns: ['кринич'], label: 'Кринички', oblast: 'Дніпропетровська область', coords: [48.374, 34.467] },
+  { patterns: ['дніпропетровщ'], label: 'Дніпропетровщина', oblast: 'Дніпропетровська область', coords: [48.46, 35.05] },
+  // Інші регіони
   { patterns: ['київ', 'київщ', 'вишгород', 'бровар', 'бориспіль', 'васильк', 'білої церк', 'біла церк', 'ірпін', 'обух'], label: 'Київщина', oblast: 'Київська область', coords: [50.45, 30.52] },
-  { patterns: ['дніпр', 'павлоград', 'крив', 'кам\'янськ', 'нікопол', 'синельник', 'самар', 'новомоск'], label: 'Дніпропетровщина', oblast: 'Дніпропетровська область', coords: [48.46, 35.05] },
   { patterns: ['харків', 'чугуїв', 'ізюм', 'лозов', 'куп\'ян', 'балакл', 'зміїв'], label: 'Харківщина', oblast: 'Харківська область', coords: [49.99, 36.23] },
-  { patterns: ['одес', 'чорноморськ', 'ізмаїл', 'білгород-дніст', 'південне', 'заток'], label: 'Одещина', oblast: 'Одеська область', coords: [46.48, 30.72] },
+  { patterns: ['татарбунар', 'ізмаїл', 'білгород-дніст', 'заток', 'кілі', 'вилкове'], label: 'Південь Одещини', oblast: 'Одеська область', coords: [45.84, 29.61] },
+  { patterns: ['одес', 'чорноморськ', 'південне'], label: 'Одещина', oblast: 'Одеська область', coords: [46.48, 30.72] },
   { patterns: ['запоріж', 'мелітопол', 'бердян', 'орех', 'гуляйп'], label: 'Запоріжжя', oblast: 'Запорізька область', coords: [47.84, 35.14] },
+  { patterns: ['кобеляк', 'кобеляц'], label: 'Кобеляки', oblast: 'Полтавська область', coords: [49.146, 34.200] },
   { patterns: ['полтав', 'кременч', 'миргород', 'лубн', 'гадяч'], label: 'Полтавщина', oblast: 'Полтавська область', coords: [49.59, 34.55] },
   { patterns: ['сум', 'конотоп', 'шостк', 'охтир', 'ромен', 'глухів'], label: 'Сумщина', oblast: 'Сумська область', coords: [50.91, 34.80] },
   { patterns: ['черніг', 'ніжин', 'прилук', 'бахмач', 'новгород-сівер'], label: 'Чернігівщина', oblast: 'Чернігівська область', coords: [51.50, 31.29] },
@@ -1123,17 +1163,22 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats }), { headers: corsHeaders });
     }
     try {
-      const [resp, alertsData] = await Promise.all([
-        fetch('https://t.me/s/kpszsu', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } }),
-        fetchLiveAirAlerts()
+      const threatSources = [
+        { handle: 'kpszsu', dniproOnly: false },
+        { handle: 'timofii_kucher', dniproOnly: true },
+        { handle: 'dnipro_alerts', dniproOnly: true },
+      ];
+      const [alertsData, ...htmlResponses] = await Promise.all([
+        fetchLiveAirAlerts(),
+        ...threatSources.map((src) =>
+          fetch(`https://t.me/s/${src.handle}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } })
+            .then((r) => (r.ok ? r.text() : ''))
+            .catch(() => '')
+        )
       ]);
-      if (!resp.ok) {
-        return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats }), { headers: corsHeaders });
-      }
-      const html = await resp.text();
-      const blocks = html.split('tgme_widget_message_wrap').slice(-15).reverse();
       const cutoffMs = now - 25 * 60 * 1000;
       const parsed = [];
+      const seenKeys = new Set();
       const isOblastAlertActive = (oblast) => {
         if (!alertsData || !alertsData.states) return true;
         const info = alertsData.states[oblast];
@@ -1142,65 +1187,84 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         return Object.values(info.districts || {}).some((dv) => dv && dv.enabled);
       };
 
-      for (let i = 0; i < blocks.length; i++) {
-        const block = blocks[i];
-        const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
-        if (!textMatch) continue;
-        const cleanText = decodeHtmlEntitiesCF(
-          textMatch[1].replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' ')
-        ).replace(/[ \t]+/g, ' ').trim();
+      threatSources.forEach((src, srcIdx) => {
+        const html = htmlResponses[srcIdx];
+        if (!html) return;
+        const blocks = html.split('tgme_widget_message_wrap').slice(-12).reverse();
+        for (let i = 0; i < blocks.length; i++) {
+          const block = blocks[i];
+          const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
+          if (!textMatch) continue;
+          const cleanText = decodeHtmlEntitiesCF(
+            textMatch[1].replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' ')
+          ).replace(/[ \t]+/g, ' ').trim();
 
-        const timeMatch = block.match(/<time[^>]*datetime="([^"]+)"/i);
-        const publishedAt = timeMatch ? timeMatch[1] : new Date().toISOString();
-        const pubMs = Date.parse(publishedAt);
-        if (Number.isFinite(pubMs) && pubMs < cutoffMs) continue;
+          const timeMatch = block.match(/<time[^>]*datetime="([^"]+)"/i);
+          const publishedAt = timeMatch ? timeMatch[1] : new Date().toISOString();
+          const pubMs = Date.parse(publishedAt);
+          if (Number.isFinite(pubMs) && pubMs < cutoffMs) continue;
 
-        const lower = cleanText.toLowerCase();
-        if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет')) continue;
+          const lower = cleanText.toLowerCase();
+          if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб')) continue;
 
-        const isMissile = /ракет|баліст|калібр|кинджал|іскандер|х-101|х-59|х-22|х-55|керован.*авіац/i.test(lower);
-        const isDrone = /бпла|шахед|shahed|безпілот|дрон/i.test(lower);
-        if (!isMissile && !isDrone) continue;
+          const isKab = /\bкаб|\bуаб|авіабомб|керован.*бомб/i.test(lower);
+          const isMissile = /ракет|баліст|калібр|кинджал|іскандер|х-101|х-59|х-22|х-55/i.test(lower);
+          const isDrone = /бпла|шахед|shahed|безпілот|дрон/i.test(lower);
+          if (!isKab && !isMissile && !isDrone) continue;
 
-        const matched = [];
-        for (const loc of THREAT_LOCATIONS_CF) {
-          let bestIdx = -1;
-          for (const pat of loc.patterns) {
-            const idx = lower.indexOf(pat);
-            if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
+          const matched = [];
+          for (const loc of THREAT_LOCATIONS_CF) {
+            let bestIdx = -1;
+            for (const pat of loc.patterns) {
+              const idx = lower.indexOf(pat);
+              if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
+            }
+            if (bestIdx !== -1 && !matched.some((m) => m.label === loc.label)) {
+              matched.push({ label: loc.label, oblast: loc.oblast, coords: loc.coords, idx: bestIdx });
+            }
           }
-          if (bestIdx !== -1) matched.push({ label: loc.label, oblast: loc.oblast, coords: loc.coords, idx: bestIdx });
-        }
-        if (matched.length === 0) continue;
-        matched.sort((a, b) => a.idx - b.idx);
+          if (matched.length === 0) continue;
+          matched.sort((a, b) => a.idx - b.idx);
 
-        const targetLoc = matched[matched.length - 1];
-        if (!isOblastAlertActive(targetLoc.oblast)) continue;
+          const hasSpecificDniproCity = matched.some((m) => m.oblast === 'Дніпропетровська область' && m.label !== 'Дніпропетровщина');
+          const filteredMatched = hasSpecificDniproCity
+            ? matched.filter((m) => m.label !== 'Дніпропетровщина')
+            : matched;
 
-        let from, to;
-        if (matched.length >= 2) {
-          from = matched[0].coords;
-          to = matched[matched.length - 1].coords;
-        } else {
-          to = matched[0].coords;
-          let dLat = 0.65, dLng = 1.15;
-          if (lower.includes('півд') || lower.includes('моря')) { dLat = -0.95; dLng = 0.3; }
-          else if (lower.includes('півн')) { dLat = 0.95; dLng = 0.25; }
-          else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -1.1; }
-          from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
+          const targetLoc = filteredMatched[filteredMatched.length - 1];
+          if (src.dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') continue;
+          if (!isOblastAlertActive(targetLoc.oblast)) continue;
+
+          let from, to;
+          if (filteredMatched.length >= 2) {
+            from = filteredMatched[0].coords;
+            to = filteredMatched[filteredMatched.length - 1].coords;
+          } else {
+            to = filteredMatched[0].coords;
+            let dLat = 0.55, dLng = 0.95;
+            if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
+            else if (lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
+            else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -0.95; }
+            from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
+          }
+          const kind = isMissile ? 'missile' : (isKab ? 'kab' : 'drone');
+          const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
+          if (seenKeys.has(dedupKey)) continue;
+          seenKeys.add(dedupKey);
+
+          const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
+          parsed.push({
+            id: `thr_${src.handle}_${i}_${pubMs || now}`,
+            kind,
+            from,
+            to,
+            label: filteredMatched.map((m) => m.label).join(' → '),
+            text: cleanText.slice(0, 220),
+            publishedAt,
+            url: linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`
+          });
         }
-        const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
-        parsed.push({
-          id: `thr_${i}_${pubMs || now}`,
-          kind: isMissile ? 'missile' : 'drone',
-          from,
-          to,
-          label: matched.map((m) => m.label).join(' → '),
-          text: cleanText.slice(0, 220),
-          publishedAt,
-          url: linkMatch ? linkMatch[1] : 'https://t.me/s/kpszsu'
-        });
-      }
+      });
       cachedAirThreats = parsed;
       lastAirThreatsFetch = now;
       return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed }), { headers: corsHeaders });
