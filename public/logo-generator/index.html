@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор логотипів онлайн безкоштовно — SVG та PNG | KRAY DIGITAL</title>
+  <meta name="description" content="Створіть професійний логотип онлайн за 1 хвилину. Векторні іконки, шрифти, градієнти, мокапи візитки та шапки сайту, експорт у SVG та PNG без водяних знаків.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#0c111d">
+  <link rel="canonical" href="https://kray-digital.pp.ua/logo-generator/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kray-digital.pp.ua/logo-generator/">
+  <meta property="og:title" content="Генератор логотипів онлайн — SVG &amp; PNG | KRAY DIGITAL">
+  <meta property="og:description" content="Безкоштовний онлайн-конструктор логотипів: іконки, шрифти, градієнти, мокапи та миттєвий експорт у SVG і PNG.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "KRAY DIGITAL Online Logo Generator",
+    "url": "https://kray-digital.pp.ua/logo-generator/",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "All",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "UAH"
+    },
+    "inLanguage": ["uk", "ru", "en"]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Comfortaa:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Fira+Code:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@600;700;800&family=Montserrat:wght@600;700;800&family=Oswald:wght@500;700&family=PT+Serif:wght@700&family=Pacifico&family=Playfair+Display:wght@600;700;800&family=Rubik:wght@600;700;800&family=Russo+One&family=Space+Grotesk:wght@600;700&family=Unbounded:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg?v=2" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge" id="i18nBadge">WEB TOOLS • LOGO GENERATOR</span>
+          </div>
+        </a>
+      </div>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="headerNav">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+      <nav class="header-right-area" id="headerNav" aria-label="Tools navigation"></nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <section class="tool-hero">
+        <div class="hero-header">
+          <div>
+            <h1 id="i18nTitle">Генератор логотипів онлайн</h1>
+            <p class="hero-subtitle" id="i18nSubtitle">Створіть стильний логотип для сайту, бренду чи стартапу за 1 хвилину. Векторні іконки, градієнти, живі мокапи та безкоштовний експорт у SVG і PNG.</p>
+          </div>
+          <div class="format-badges">
+            <span class="fmt-pill">SVG Vector</span>
+            <span class="fmt-pill">PNG 1024px</span>
+            <span class="fmt-pill">100% Free</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="builder-grid">
+        <!-- Left: Controls -->
+        <div class="controls-col">
+          <div class="panel-card">
+            <div class="panel-top">
+              <h2 class="panel-title" id="i18nSec1">1. Назва та компоновка</h2>
+              <button type="button" class="tab-btn active" id="btnRandomize">🎲 <span id="i18nRandomBtn">Випадкова ідея</span></button>
+            </div>
+
+            <div class="two-cols">
+              <div>
+                <label class="field-label" for="brandName" id="lblBrandName">Назва бренду</label>
+                <input type="text" id="brandName" class="text-input" value="KRAY STUDIO" maxlength="32">
+              </div>
+              <div>
+                <label class="field-label" for="sloganText" id="lblSlogan">Слоган (необов'язково)</label>
+                <input type="text" id="sloganText" class="text-input" value="DIGITAL &amp; DESIGN" maxlength="44">
+              </div>
+            </div>
+
+            <div class="field-label" id="lblLayout" style="margin-top:14px;">Розташування елементів</div>
+            <div class="layout-grid" id="layoutGrid"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-top">
+              <h2 class="panel-title" id="i18nSec2">2. Іконка та форма бейджа</h2>
+            </div>
+
+            <div class="cat-tabs" id="iconCats"></div>
+            <div class="icon-grid" id="iconGrid"></div>
+
+            <div class="two-cols" style="margin-top:14px;">
+              <div>
+                <label class="field-label" for="badgeShape" id="lblBadgeShape">Форма підкладки</label>
+                <select id="badgeShape" class="text-input">
+                  <option value="rounded">Скруглений квадрат</option>
+                  <option value="circle">Коло</option>
+                  <option value="squircle">Супереліпс</option>
+                  <option value="diamond">Ромб</option>
+                  <option value="hexagon">Шестикутник</option>
+                  <option value="octagon">Восьмикутник</option>
+                  <option value="shield">Щит</option>
+                  <option value="bookmark">Прапорець</option>
+                  <option value="starburst">Печатка</option>
+                  <option value="leaf">Крапля / Лист</option>
+                  <option value="outline-circle">Контурне коло</option>
+                  <option value="outline-rounded">Контурний квадрат</option>
+                  <option value="outline-hex">Контурний шестикутник</option>
+                  <option value="none">Без підкладки</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="iconSize" id="lblIconSize">Розмір іконки: <span class="mono-val" id="iconSizeVal">64px</span></label>
+                <input type="range" id="iconSize" min="36" max="96" value="64" class="range-input">
+              </div>
+            </div>
+          </div>
+
+          <details class="panel-card" open>
+            <summary class="panel-title summary-toggle" id="i18nSec3">3. Шрифт і кольори</summary>
+            <div class="details-body">
+              <div class="panel-top">
+                <span class="field-label" style="margin:0;" id="lblPalettes">Готові палітри</span>
+                <div class="type-tabs" id="paletteTabs">
+                  <button type="button" class="tab-btn active" data-pal="cyber">Cyber</button>
+                  <button type="button" class="tab-btn" data-pal="gold">Royal Gold</button>
+                  <button type="button" class="tab-btn" data-pal="emerald">Emerald</button>
+                  <button type="button" class="tab-btn" data-pal="coral">Coral</button>
+                  <button type="button" class="tab-btn" data-pal="light">Clean Light</button>
+                </div>
+              </div>
+
+              <div class="four-cols">
+                <div>
+                  <label class="field-label" for="primaryColor" id="lblPrimary">Колір 1</label>
+                  <div class="color-row">
+                    <input type="color" id="primaryColor" value="#22d3ee" class="color-picker">
+                    <span class="mono-val" id="primaryHex">#22d3ee</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="secondaryColor" id="lblSecondary">Градієнт 2</label>
+                  <div class="color-row">
+                    <input type="color" id="secondaryColor" value="#3b82f6" class="color-picker">
+                    <span class="mono-val" id="secondaryHex">#3b82f6</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="textColor" id="lblTextColor">Текст</label>
+                  <div class="color-row">
+                    <input type="color" id="textColor" value="#ffffff" class="color-picker">
+                    <span class="mono-val" id="textHex">#ffffff</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="bgColor" id="lblBgColor">Фон</label>
+                  <div class="color-row">
+                    <input type="color" id="bgColor" value="#0f172a" class="color-picker">
+                    <span class="mono-val" id="bgHex">#0f172a</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="toggles-row">
+                <label class="check-row">
+                  <input type="checkbox" id="useGradient" checked>
+                  <span id="lblUseGradient">Градієнт на іконці</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="transparentBg">
+                  <span id="lblTransparentBg">Прозорий фон при експорті</span>
+                </label>
+              </div>
+
+              <div class="two-cols" style="margin-top:12px;">
+                <div>
+                  <label class="field-label" for="fontSelect" id="lblFont">Шрифт</label>
+                  <select id="fontSelect" class="text-input">
+                    <option value="'Space Grotesk', sans-serif">Space Grotesk (Tech)</option>
+                    <option value="'Montserrat', sans-serif">Montserrat (Geometric)</option>
+                    <option value="'Inter', sans-serif">Inter (Modern Clean)</option>
+                    <option value="'Manrope', sans-serif">Manrope (Startup UI)</option>
+                    <option value="'Rubik', sans-serif">Rubik (Soft Rounded)</option>
+                    <option value="'Comfortaa', cursive">Comfortaa (Friendly)</option>
+                    <option value="'Unbounded', sans-serif">Unbounded (Futuristic Wide)</option>
+                    <option value="'Russo One', sans-serif">Russo One (Sport / Gaming)</option>
+                    <option value="'Oswald', sans-serif">Oswald (Bold Condensed)</option>
+                    <option value="'Playfair Display', serif">Playfair Display (Luxury Serif)</option>
+                    <option value="'Cormorant Garamond', serif">Cormorant Garamond (Fashion)</option>
+                    <option value="'PT Serif', serif">PT Serif (Classic Editorial)</option>
+                    <option value="'Pacifico', cursive">Pacifico (Script)</option>
+                    <option value="'Caveat', cursive">Caveat (Handwritten)</option>
+                    <option value="'JetBrains Mono', monospace">JetBrains Mono (Code)</option>
+                    <option value="'Fira Code', monospace">Fira Code (Developer)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="fontWeight" id="lblWeight">Насиченість</label>
+                  <select id="fontWeight" class="text-input">
+                    <option value="600">SemiBold (600)</option>
+                    <option value="700" selected>Bold (700)</option>
+                    <option value="800">ExtraBold (800)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="two-cols" style="margin-top:12px;">
+                <div>
+                  <label class="field-label" for="fontSize" id="lblFontSize">Розмір тексту: <span class="mono-val" id="fontSizeVal">42px</span></label>
+                  <input type="range" id="fontSize" min="24" max="64" value="42" class="range-input">
+                </div>
+                <div>
+                  <label class="field-label" for="letterSpacing" id="lblTracking">Між літерами: <span class="mono-val" id="trackingVal">2px</span></label>
+                  <input type="range" id="letterSpacing" min="-2" max="12" value="2" class="range-input">
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Right: Preview, Mockups & Export -->
+        <div class="panel-card preview-panel">
+          <div class="panel-top">
+            <h2 class="panel-title" id="i18nPreviewTitle">Попередній перегляд</h2>
+            <div class="type-tabs" id="stageBgTabs">
+              <button type="button" class="tab-btn active" data-stage="auto" id="stageAutoBtn">Auto</button>
+              <button type="button" class="tab-btn" data-stage="dark" id="stageDarkBtn">Dark</button>
+              <button type="button" class="tab-btn" data-stage="light" id="stageLightBtn">Light</button>
+              <button type="button" class="tab-btn" data-stage="checker" id="stageCheckerBtn">Grid</button>
+            </div>
+          </div>
+
+          <div class="logo-stage" id="logoStage"></div>
+
+          <div class="mockups-block">
+            <div class="field-label" id="lblMockups">Як виглядає в реальності</div>
+            <div class="mockups-grid">
+              <div class="mockup-card">
+                <div class="mockup-cap" id="mockCapHeader">Шапка сайту</div>
+                <div class="mockup-navbar" id="mockNavbar"></div>
+              </div>
+              <div class="mockup-card">
+                <div class="mockup-cap" id="mockCapAvatar">Іконка / Аватар</div>
+                <div class="mockup-avatars" id="mockAvatars"></div>
+              </div>
+              <div class="mockup-card">
+                <div class="mockup-cap" id="mockCapCard">Візитка</div>
+                <div class="mockup-bizcard" id="mockBizCard"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-buttons action-buttons-3">
+            <button type="button" id="btnDownloadSvg" class="btn-primary">⬇️ <span id="i18nSvgBtn">Скачати SVG</span></button>
+            <button type="button" id="btnDownloadPng" class="btn-secondary">🖼️ <span id="i18nPngBtn">Скачати PNG</span></button>
+            <button type="button" id="btnCopySvg" class="btn-secondary">📋 <span id="i18nCopyBtn">Копіювати SVG</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📐</div>
+          <h3 id="i18nFeat1Title">Чистий вектор SVG</h3>
+          <p id="i18nFeat1Desc">Масштабується без втрати якості до будь-якого розміру: від фавіконки 16px до білборда чи друку.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🖼️</div>
+          <h3 id="i18nFeat2Title">PNG 1024px і прозорість</h3>
+          <p id="i18nFeat2Desc">Експортуйте логотип у високій роздільній здатності з прозорим або фірмовим фоном в один клік.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🎨</div>
+          <h3 id="i18nFeat3Title">Мокапи та градієнти</h3>
+          <p id="i18nFeat3Desc">Миттєво оцініть вигляд бренду в шапці сайту, як аватар соцмереж і на візитці.</p>
+        </div>
+      </section>
+
+      <section class="seo-section">
+        <div class="panel-card seo-card">
+          <h2 class="seo-title" id="i18nSeoTitle">Як створити логотип онлайн і де його використовувати</h2>
+          <p class="seo-intro" id="i18nSeoIntro">Безкоштовний онлайн-генератор логотипів KRAY DIGITAL допомагає підприємцям, стартапам, веб-розробникам і блогерам за пару хвилин створити фірмовий знак без дизайнерських програм та водяних знаків.</p>
+          <div class="seo-grid">
+            <div class="seo-col">
+              <h3 id="i18nSeoCol1Title">📐 SVG-вектор для сайту та друку</h3>
+              <p id="i18nSeoCol1Desc">Формат SVG зберігає ідеальну чіткість на Retina-екранах, важить лише кілька кілобайт і підходить для верстки шапки сайту, друку візиток, наліпок і банерів будь-якого розміру.</p>
+            </div>
+            <div class="seo-col">
+              <h3 id="i18nSeoCol2Title">🖼️ PNG 1024px з прозорим фоном</h3>
+              <p id="i18nSeoCol2Desc">Увімкніть «Прозорий фон при експорті» і завантажте PNG високої якості для презентацій, маркетплейсів, YouTube-каналу, Telegram-бота чи аватара в соцмережах.</p>
+            </div>
+            <div class="seo-col">
+              <h3 id="i18nSeoCol3Title">🔤 16 шрифтів і 61 векторна іконка</h3>
+              <p id="i18nSeoCol3Desc">Комбінуйте сучасні гротески (Space Grotesk, Montserrat, Unbounded), преміальні антикви (Playfair Display, Cormorant) або рукописні шрифти з 14 формами бейджів і градієнтами.</p>
+            </div>
+            <div class="seo-col">
+              <h3 id="i18nSeoCol4Title">⚡ Швидкий старт без реєстрації</h3>
+              <p id="i18nSeoCol4Desc">Усе працює прямо в браузері без обмежень, підписок і реєстрації. Натисніть «Випадкова ідея», підкоригуйте назву бренду й кольори та забирайте готовий логотип.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+
+  <script src="/shared/tools-menu.js"></script>
+  <script src="/shared/site-footer.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

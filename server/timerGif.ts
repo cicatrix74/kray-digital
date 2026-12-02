@@ -16,6 +16,12 @@ interface TimerGifConfig {
   ul?: string;
   sd?: number;
   ss?: number;
+  td?: number;
+  f?: string;
+  sep?: string;
+  sw?: number;
+  bgap?: number;
+  dgap?: number;
 }
 
 const UNITS: Record<string, { d: string; h: string; m: string; s: string }> = {
@@ -95,7 +101,11 @@ function buildFrameSvg(cfg: TimerGifConfig, ms: number, W: number, H: number): s
     if (showSecs) items.push({ val: pad(sVal), raw: sVal, max: 60, label: units.s });
 
     const count = items.length;
-    const step = count === 4 ? 116 : count === 3 ? 140 : 170;
+    const bGap = Math.max(0, typeof cfg.bgap === 'number' ? cfg.bgap : 12);
+    const dGap = Math.max(0, typeof cfg.dgap === 'number' ? cfg.dgap : 4);
+    const sepChar = typeof cfg.sep === 'string' ? cfg.sep : ':';
+    const swVal = Math.max(1, Number(cfg.sw) || 2);
+    const step = (count === 4 ? 108 : count === 3 ? 132 : 162) + Math.min(24, bGap - 8);
     const startX = W / 2 - ((count - 1) * step) / 2;
 
     if (style === 'flip-light' || style === 'flip-dark') {
@@ -142,15 +152,70 @@ function buildFrameSvg(cfg: TimerGifConfig, ms: number, W: number, H: number): s
         inner += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="${escXml(textCol)}">${escXml(it.val)}</text>`;
         inner += `<text x="${cx}" y="${cy + 18}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="${escXml(textCol)}" opacity="0.72">${escXml(it.label)}</text>`;
       });
-    } else if (style === 'minimal-clean' || style === 'drum-light') {
+    } else if (style === 'minimal-clean') {
       items.forEach((it, idx) => {
         const cx = startX + idx * step;
-        inner += `<text x="${cx}" y="${centerY + 8}" text-anchor="middle" font-family="${style === 'drum-light' ? 'DejaVu Sans Mono, monospace' : 'DejaVu Sans, Arial, sans-serif'}" font-size="36" font-weight="${style === 'drum-light' ? '600' : '400'}" fill="${escXml(textCol)}">${escXml(it.val)}</text>`;
+        inner += `<text x="${cx}" y="${centerY + 8}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="36" font-weight="400" fill="${escXml(textCol)}">${escXml(it.val)}</text>`;
         inner += `<text x="${cx}" y="${centerY + 31}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="${escXml(textCol)}" opacity="0.72">${escXml(it.label)}</text>`;
-        if (idx > 0) {
-          inner += `<text x="${cx - step / 2}" y="${centerY + 4}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" fill="${escXml(textCol)}" opacity="0.55">:</text>`;
+        if (idx > 0 && sepChar) {
+          inner += `<text x="${cx - step / 2}" y="${centerY + 4}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" fill="${escXml(textCol)}" opacity="0.55">${escXml(sepChar)}</text>`;
         }
       });
+    } else if (style === 'drum-light') {
+      const boxBg = light ? 'rgba(15,23,42,0.05)' : 'rgba(255,255,255,0.06)';
+      const colStep = 24 + dGap;
+      items.forEach((it, idx) => {
+        const cx = startX + idx * step;
+        const digits = it.val.split('');
+        const pairW = digits.length * colStep - dGap;
+        const dx0 = cx - pairW / 2;
+        digits.forEach((dg, di) => {
+          const dNum = Number(dg) || 0;
+          const prevD = (dNum + 9) % 10;
+          const nextD = (dNum + 1) % 10;
+          const x = dx0 + di * colStep;
+          inner += `<rect x="${x}" y="${centerY - 30}" width="24" height="58" rx="5" fill="${boxBg}" stroke="${escXml(borderCol)}" stroke-width="${Math.min(4, swVal)}"/>`;
+          inner += `<text x="${x + 12}" y="${centerY - 14}" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="11" fill="${escXml(textCol)}" opacity="0.28">${prevD}</text>`;
+          inner += `<text x="${x + 12}" y="${centerY + 6}" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="700" fill="${escXml(textCol)}">${escXml(dg)}</text>`;
+          inner += `<text x="${x + 12}" y="${centerY + 22}" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="11" fill="${escXml(textCol)}" opacity="0.28">${nextD}</text>`;
+        });
+        inner += `<text x="${cx}" y="${centerY + 42}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="${escXml(textCol)}" opacity="0.72">${escXml(it.label)}</text>`;
+        if (idx > 0 && sepChar) {
+          inner += `<text x="${cx - step / 2}" y="${centerY + 6}" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" fill="${escXml(textCol)}" opacity="0.55">${escXml(sepChar)}</text>`;
+        }
+      });
+    } else if (style === 'hourglass') {
+      const hx = W / 2;
+      const hy = centerY;
+      const gStroke = light ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.35)';
+      const durMs = ((Number(cfg.eh) || 0) * 60 + (Number(cfg.em) || 0)) * 60000;
+      const totalMs = cfg.m === 'evergreen' ? Math.max(1000, durMs) : Math.max(1000, Number(cfg.td) || ms || 1000);
+      const frac = Math.max(0.02, Math.min(1, ms / totalMs));
+      const topY = (hy - 2 - 26 * frac).toFixed(1);
+      const botY = (hy + 29 - 24 * (1 - frac)).toFixed(1);
+      inner += `<path d="M${hx - 19} ${hy - 30} H${hx + 19} L${hx + 2} ${hy - 1} V${hy + 1} L${hx + 19} ${hy + 30} H${hx - 19} L${hx - 2} ${hy + 1} V${hy - 1} Z" fill="none" stroke="${gStroke}" stroke-width="2.2"/>`;
+      inner += `<polygon points="${hx - 16},${topY} ${hx + 16},${topY} ${hx + 1},${hy - 2} ${hx - 1},${hy - 2}" fill="${escXml(accent)}" opacity="0.88"/>`;
+      inner += `<polygon points="${hx - 17},${hy + 29} ${hx + 17},${hy + 29} ${hx + 6},${botY} ${hx - 6},${botY}" fill="${escXml(accent)}" opacity="0.95"/>`;
+      inner += `<line x1="${hx}" y1="${hy}" x2="${hx}" y2="${hy + 28}" stroke="${escXml(accent)}" stroke-width="2" stroke-dasharray="3 3"/>`;
+      inner += `<rect x="${hx - 23}" y="${hy - 36}" width="46" height="6" rx="3" fill="${escXml(accent)}"/>`;
+      inner += `<rect x="${hx - 23}" y="${hy + 30}" width="46" height="6" rx="3" fill="${escXml(accent)}"/>`;
+    } else if (style === 'analog-clock') {
+      const cx0 = W / 2;
+      const cy0 = centerY;
+      const secA = sVal * 6;
+      const minA = mVal * 6 + sVal * 0.1;
+      const hourA = (hVal % 12) * 30 + mVal * 0.5;
+      inner += `<circle cx="${cx0}" cy="${cy0}" r="38" fill="none" stroke="${escXml(accent)}" stroke-width="3.2"/>`;
+      for (let i = 0; i < 12; i++) {
+        const a = (i * 30 * Math.PI) / 180;
+        const maj = i % 3 === 0;
+        const r1 = maj ? 30 : 32.5;
+        inner += `<line x1="${(cx0 + r1 * Math.sin(a)).toFixed(1)}" y1="${(cy0 - r1 * Math.cos(a)).toFixed(1)}" x2="${(cx0 + 35 * Math.sin(a)).toFixed(1)}" y2="${(cy0 - 35 * Math.cos(a)).toFixed(1)}" stroke="${escXml(maj ? accent : textCol)}" stroke-width="${maj ? 2.2 : 1.2}" opacity="${maj ? 1 : 0.45}"/>`;
+      }
+      inner += `<line x1="${cx0}" y1="${cy0}" x2="${cx0}" y2="${cy0 - 19}" stroke="${escXml(textCol)}" stroke-width="3.5" stroke-linecap="round" transform="rotate(${hourA.toFixed(1)} ${cx0} ${cy0})"/>`;
+      inner += `<line x1="${cx0}" y1="${cy0}" x2="${cx0}" y2="${cy0 - 27}" stroke="${escXml(textCol)}" stroke-width="2.4" stroke-linecap="round" transform="rotate(${minA.toFixed(1)} ${cx0} ${cy0})"/>`;
+      inner += `<line x1="${cx0}" y1="${cy0 + 4}" x2="${cx0}" y2="${cy0 - 30}" stroke="${escXml(accent)}" stroke-width="1.6" stroke-linecap="round" transform="rotate(${secA.toFixed(1)} ${cx0} ${cy0})"/>`;
+      inner += `<circle cx="${cx0}" cy="${cy0}" r="3.4" fill="${escXml(accent)}"/>`;
     } else {
       // cards style
       const boxBg = light ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.07)';

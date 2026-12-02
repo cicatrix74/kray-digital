@@ -1244,6 +1244,286 @@ app.get('/api/air-alerts', async (_req, res) => {
   });
 });
 
+// Approximate Air Threats API (/api/air-threats) parsed from public @kpszsu feed
+interface AirThreatItem {
+  id: string;
+  kind: 'missile' | 'drone';
+  from: [number, number];
+  to: [number, number];
+  label: string;
+  text: string;
+  publishedAt: string;
+  url: string;
+}
+
+const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; coords: [number, number] }[] = [
+  { patterns: ['київ', 'київщ', 'вишгород', 'бровар', 'бориспіль', 'васильк', 'білої церк', 'біла церк', 'ірпін', 'обух'], label: 'Київщина', oblast: 'Київська область', coords: [50.45, 30.52] },
+  { patterns: ['дніпр', 'павлоград', 'крив', 'кам\'янськ', 'нікопол', 'синельник', 'самар', 'новомоск'], label: 'Дніпропетровщина', oblast: 'Дніпропетровська область', coords: [48.46, 35.05] },
+  { patterns: ['харків', 'чугуїв', 'ізюм', 'лозов', 'куп\'ян', 'балакл', 'зміїв'], label: 'Харківщина', oblast: 'Харківська область', coords: [49.99, 36.23] },
+  { patterns: ['одес', 'чорноморськ', 'ізмаїл', 'білгород-дніст', 'південне', 'заток'], label: 'Одещина', oblast: 'Одеська область', coords: [46.48, 30.72] },
+  { patterns: ['запоріж', 'мелітопол', 'бердян', 'орех', 'гуляйп'], label: 'Запоріжжя', oblast: 'Запорізька область', coords: [47.84, 35.14] },
+  { patterns: ['полтав', 'кременч', 'миргород', 'лубн', 'гадяч'], label: 'Полтавщина', oblast: 'Полтавська область', coords: [49.59, 34.55] },
+  { patterns: ['сум', 'конотоп', 'шостк', 'охтир', 'ромен', 'глухів'], label: 'Сумщина', oblast: 'Сумська область', coords: [50.91, 34.80] },
+  { patterns: ['черніг', 'ніжин', 'прилук', 'бахмач', 'новгород-сівер'], label: 'Чернігівщина', oblast: 'Чернігівська область', coords: [51.50, 31.29] },
+  { patterns: ['черкас', 'умань', 'сміл', 'канів', 'золотонош'], label: 'Черкащина', oblast: 'Черкаська область', coords: [49.44, 32.06] },
+  { patterns: ['миколаїв', 'очак', 'первомайс', 'вознесен', 'баштан'], label: 'Миколаївщина', oblast: 'Миколаївська область', coords: [46.98, 31.99] },
+  { patterns: ['херсон', 'берислав', 'кахов', 'скадов'], label: 'Херсонщина', oblast: 'Херсонська область', coords: [46.64, 32.62] },
+  { patterns: ['кропивниц', 'кіровоград', 'олександрі', 'знам\'ян', 'світловод'], label: 'Кіровоградщина', oblast: 'Кіровоградська область', coords: [48.51, 32.26] },
+  { patterns: ['вінниц', 'жмерин', 'могилів-поділь', 'гайсин', 'лажиж', 'тульчин'], label: 'Вінниччина', oblast: 'Вінницька область', coords: [49.23, 28.47] },
+  { patterns: ['житомир', 'бердич', 'коростень', 'звягел', 'озерн'], label: 'Житомирщина', oblast: 'Житомирська область', coords: [50.25, 28.66] },
+  { patterns: ['хмельниц', 'старокост', 'кам\'янец', 'шепетів'], label: 'Хмельниччина', oblast: 'Хмельницька область', coords: [49.42, 26.99] },
+  { patterns: ['рівн', 'сарно', 'дубно', 'вараш'], label: 'Рівненщина', oblast: 'Рівненська область', coords: [50.62, 26.25] },
+  { patterns: ['луцьк', 'волин', 'ковель', 'володимир'], label: 'Волинь', oblast: 'Волинська область', coords: [50.75, 25.33] },
+  { patterns: ['львів', 'стрий', 'дрогобич', 'самбір', 'червоноград', 'яворів'], label: 'Львівщина', oblast: 'Львівська область', coords: [49.84, 24.03] },
+  { patterns: ['тернопіл', 'чортків', 'кременец'], label: 'Тернопільщина', oblast: 'Тернопільська область', coords: [49.55, 25.59] },
+  { patterns: ['івано-франк', 'прикарпат', 'коломи', 'калуш', 'бурштин'], label: 'Прикарпаття', oblast: 'Івано-Франківська область', coords: [48.92, 24.71] },
+  { patterns: ['чернів', 'буковин'], label: 'Буковина', oblast: 'Чернівецька область', coords: [48.29, 25.94] },
+  { patterns: ['ужгород', 'закарпат', 'мукач'], label: 'Закарпаття', oblast: 'Закарпатська область', coords: [48.62, 22.29] },
+  { patterns: ['донец', 'краматор', 'слов\'ян', 'покровс', 'добропіл'], label: 'Донеччина', oblast: 'Донецька область', coords: [48.35, 37.55] },
+  { patterns: ['крим', 'чорн', 'моря', 'азов'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] },
+];
+
+let cachedAirThreats: AirThreatItem[] = [];
+let lastAirThreatsFetch = 0;
+
+app.get('/api/air-threats', async (_req, res) => {
+  const now = Date.now();
+  if (now - lastAirThreatsFetch < 45000 && cachedAirThreats.length >= 0 && lastAirThreatsFetch > 0) {
+    return res.json({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats });
+  }
+
+  try {
+    const [resp, alertsData] = await Promise.all([
+      fetch('https://t.me/s/kpszsu', {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+      }),
+      fetchLiveAirAlerts(),
+    ]);
+    if (!resp.ok) {
+      return res.json({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats });
+    }
+    const html = await resp.text();
+    const blocks = html.split('tgme_widget_message_wrap').slice(-15).reverse();
+    const cutoffMs = now - 25 * 60 * 1000;
+    const parsed: AirThreatItem[] = [];
+
+    const isOblastAlertActive = (oblast: string): boolean => {
+      if (!alertsData || !alertsData.states) return true;
+      const info = alertsData.states[oblast];
+      if (!info) return true;
+      if (info.enabled || info.alert_level === 'red' || info.alert_level === 'yellow') return true;
+      const distEntries = Object.values(info.districts || {}) as any[];
+      return distEntries.some((dv) => dv && dv.enabled);
+    };
+
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i];
+      const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
+      if (!textMatch) continue;
+      const cleanText = decodeHtmlEntities(
+        textMatch[1].replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' '),
+      ).replace(/[ \t]+/g, ' ').trim();
+
+      const timeMatch = block.match(/<time[^>]*datetime="([^"]+)"/i);
+      const publishedAt = timeMatch ? timeMatch[1] : new Date().toISOString();
+      const pubMs = Date.parse(publishedAt);
+      if (Number.isFinite(pubMs) && pubMs < cutoffMs) continue;
+
+      const lower = cleanText.toLowerCase();
+      if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет')) continue;
+
+      const isMissile = /ракет|баліст|калібр|кинджал|іскандер|х-101|х-59|х-22|х-55|керован.*авіац/i.test(lower);
+      const isDrone = /бпла|шахед|shahed|безпілот|дрон/i.test(lower);
+      if (!isMissile && !isDrone) continue;
+
+      const matched: { label: string; oblast: string; coords: [number, number]; idx: number }[] = [];
+      for (const loc of THREAT_LOCATIONS) {
+        let bestIdx = -1;
+        for (const pat of loc.patterns) {
+          const idx = lower.indexOf(pat);
+          if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
+        }
+        if (bestIdx !== -1) matched.push({ label: loc.label, oblast: loc.oblast, coords: loc.coords, idx: bestIdx });
+      }
+      if (matched.length === 0) continue;
+      matched.sort((a, b) => a.idx - b.idx);
+
+      const targetLoc = matched[matched.length - 1];
+      if (!isOblastAlertActive(targetLoc.oblast)) continue;
+
+      let from: [number, number];
+      let to: [number, number];
+      if (matched.length >= 2) {
+        from = matched[0].coords;
+        to = matched[matched.length - 1].coords;
+      } else {
+        to = matched[0].coords;
+        let dLat = 0.65;
+        let dLng = 1.15;
+        if (lower.includes('півд') || lower.includes('моря')) { dLat = -0.95; dLng = 0.3; }
+        else if (lower.includes('півн')) { dLat = 0.95; dLng = 0.25; }
+        else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -1.1; }
+        from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
+      }
+
+      const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
+      parsed.push({
+        id: `thr_${i}_${pubMs || now}`,
+        kind: isMissile ? 'missile' : 'drone',
+        from,
+        to,
+        label: matched.map((m) => m.label).join(' → '),
+        text: cleanText.slice(0, 220),
+        publishedAt,
+        url: linkMatch ? linkMatch[1] : 'https://t.me/s/kpszsu',
+      });
+    }
+
+    cachedAirThreats = parsed;
+    lastAirThreatsFetch = now;
+    res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed });
+  } catch {
+    res.json({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats });
+  }
+});
+
+// Geolocation & Regional Telegram Alert Chats (/api/geo-region & /api/region-threats)
+const REGION_CHAT_FEEDS: Record<string, { handle: string; label: string }[]> = {
+  'Дніпропетровська область': [
+    { handle: 'timofii_kucher', label: '@timofii_kucher' },
+    { handle: 'zliyEkran', label: '@zliyEkran' },
+    { handle: 'dnipro_alerts', label: '@dnipro_alerts' },
+  ],
+  'м. Київ': [
+    { handle: 'kyiv_alerts', label: '@kyiv_alerts' },
+    { handle: 'kpszsu', label: '@kpszsu' },
+  ],
+  'Київська область': [
+    { handle: 'kyiv_alerts', label: '@kyiv_alerts' },
+    { handle: 'kpszsu', label: '@kpszsu' },
+  ],
+  'Одеська область': [
+    { handle: 'odesa_alerts', label: '@odesa_alerts' },
+    { handle: 'vanek_nikolaev', label: '@vanek_nikolaev' },
+  ],
+  'Миколаївська область': [
+    { handle: 'vanek_nikolaev', label: '@vanek_nikolaev' },
+    { handle: 'kpszsu', label: '@kpszsu' },
+  ],
+  'Херсонська область': [
+    { handle: 'vanek_nikolaev', label: '@vanek_nikolaev' },
+    { handle: 'kpszsu', label: '@kpszsu' },
+  ],
+  'Сумська область': [
+    { handle: 'sumy_alerts', label: '@sumy_alerts' },
+    { handle: 'kpszsu', label: '@kpszsu' },
+  ],
+  'Львівська область': [
+    { handle: 'lviv_alerts', label: '@lviv_alerts' },
+    { handle: 'kpszsu', label: '@kpszsu' },
+  ],
+  'Полтавська область': [
+    { handle: 'poltava_radar', label: '@poltava_radar' },
+    { handle: 'ppopoltavanightfighters', label: '@ppopoltavanightfighters' },
+    { handle: 'poltavskaoda', label: '@poltavskaoda' },
+    { handle: 'kgua_news', label: '@kgua_news' },
+    { handle: 'kpszsu', label: '@kpszsu' },
+  ],
+};
+
+const DEFAULT_CHAT_FEEDS = [
+  { handle: 'kpszsu', label: '@kpszsu' },
+  { handle: 'tlknewsua', label: '@tlknewsua' },
+];
+
+const regionFeedCache: Record<string, { ts: number; posts: any[] }> = {};
+
+app.get('/api/geo-region', async (req, res) => {
+  const cfRegion = String(req.headers['cf-region'] || req.headers['cf-ipcity'] || '').toLowerCase();
+  const mapGeoTextToOblast = (txt: string): string => {
+    if (!txt) return 'Дніпропетровська область';
+    if (txt.includes('kyiv') || txt.includes('kiev') || txt.includes('київ')) return 'Київська область';
+    if (txt.includes('dnipro') || txt.includes('dnepr') || txt.includes('дніпро')) return 'Дніпропетровська область';
+    if (txt.includes('kharkiv') || txt.includes('харків')) return 'Харківська область';
+    if (txt.includes('odes') || txt.includes('одес')) return 'Одеська область';
+    if (txt.includes('lviv') || txt.includes('львів')) return 'Львівська область';
+    if (txt.includes('zapor') || txt.includes('запоріж')) return 'Запорізька область';
+    if (txt.includes('poltav') || txt.includes('полтав')) return 'Полтавська область';
+    if (txt.includes('sumy') || txt.includes('суми')) return 'Сумська область';
+    if (txt.includes('mykola') || txt.includes('никола') || txt.includes('микола')) return 'Миколаївська область';
+    if (txt.includes('vinnyts') || txt.includes('вінниц')) return 'Вінницька область';
+    if (txt.includes('cherkas') || txt.includes('черкас')) return 'Черкаська область';
+    if (txt.includes('chernihiv') || txt.includes('черніг')) return 'Чернігівська область';
+    if (txt.includes('kherson') || txt.includes('херсон')) return 'Херсонська область';
+    return 'Дніпропетровська область';
+  };
+
+  if (cfRegion) {
+    return res.json({ success: true, region: mapGeoTextToOblast(cfRegion), method: 'cloudflare' });
+  }
+
+  try {
+    const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const isLocal = !fwd || fwd === '127.0.0.1' || fwd === '::1' || fwd.startsWith('192.168.') || fwd.startsWith('10.');
+    if (!isLocal) {
+      const r = await fetch(`http://ip-api.com/json/${encodeURIComponent(fwd)}?fields=status,countryCode,regionName,city`);
+      if (r.ok) {
+        const g: any = await r.json();
+        if (g && g.status === 'success' && g.countryCode === 'UA') {
+          return res.json({ success: true, region: mapGeoTextToOblast(`${g.regionName || ''} ${g.city || ''}`.toLowerCase()), method: 'ip' });
+        }
+      }
+    }
+  } catch { /* ignore */ }
+
+  res.json({ success: true, region: 'Дніпропетровська область', method: 'default' });
+});
+
+app.get('/api/region-threats', async (req, res) => {
+  const region = String(req.query.region || 'Дніпропетровська область').trim();
+  const channels = REGION_CHAT_FEEDS[region] || DEFAULT_CHAT_FEEDS;
+  const now = Date.now();
+  const cached = regionFeedCache[region];
+  if (cached && now - cached.ts < 60000) {
+    return res.json({ success: true, region, channels, posts: cached.posts });
+  }
+
+  const collected: any[] = [];
+  await Promise.all(
+    channels.map(async (ch) => {
+      try {
+        const resp = await fetch(`https://t.me/s/${ch.handle}`, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+        });
+        if (!resp.ok) return;
+        const html = await resp.text();
+        const blocks = html.split('tgme_widget_message_wrap').slice(-6).reverse();
+        for (const block of blocks) {
+          const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
+          if (!textMatch) continue;
+          const cleanText = decodeHtmlEntities(
+            textMatch[1].replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' '),
+          ).replace(/[ \t]+/g, ' ').replace(/\n\s+/g, '\n').trim();
+          if (cleanText.length < 8) continue;
+          const timeMatch = block.match(/<time[^>]*datetime="([^"]+)"/i);
+          const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
+          collected.push({
+            handle: ch.label,
+            text: cleanText.slice(0, 340),
+            publishedAt: timeMatch ? timeMatch[1] : new Date().toISOString(),
+            url: linkMatch ? linkMatch[1] : `https://t.me/${ch.handle}`,
+          });
+        }
+      } catch { /* ignore */ }
+    }),
+  );
+
+  collected.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const posts = collected.slice(0, 12);
+  regionFeedCache[region] = { ts: now, posts };
+  res.json({ success: true, region, channels, posts });
+});
+
 const KARTA_TREVOG_DIR = path.resolve(process.cwd(), 'public/karta-trevog');
 registerMultilingualTool('karta-trevog', KARTA_TREVOG_DIR);
 

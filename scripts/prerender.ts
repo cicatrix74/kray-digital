@@ -355,6 +355,23 @@ const TOOL_PAGES: ToolSeoEntry[] = [
     },
   },
   {
+    slug: 'logo-generator',
+    meta: {
+      uk: {
+        title: 'Генератор логотипів онлайн безкоштовно — SVG та PNG | KRAY DIGITAL',
+        description: 'Створіть професійний логотип онлайн за 1 хвилину. Векторні іконки, шрифти, градієнти, мокапи візитки та шапки сайту, експорт у SVG та PNG без водяних знаків.',
+      },
+      ru: {
+        title: 'Генератор логотипов онлайн бесплатно — SVG и PNG | KRAY DIGITAL',
+        description: 'Создайте профессиональный логотип онлайн за 1 минуту. Векторные иконки, шрифты, градиенты, мокапы визитки и шапки сайта, экспорт в SVG и PNG без водяных знаков.',
+      },
+      en: {
+        title: 'Free Online Logo Maker & SVG/PNG Generator | KRAY DIGITAL',
+        description: 'Create a modern logo for your website, brand, or startup in 1 minute. Vector icons, gradients, live mockups, and instant watermark-free SVG & PNG export.',
+      },
+    },
+  },
+  {
     slug: 'url-shortener',
     meta: {
       uk: {

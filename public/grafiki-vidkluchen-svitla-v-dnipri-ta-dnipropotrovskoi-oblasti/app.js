@@ -1237,6 +1237,10 @@ function updateLiveStatusCard() {
   } else if (effectiveStatus === 'off-second') {
     effectiveStatus = currentMin < 30 ? 'on' : 'off';
   }
+  const testStatus = new URLSearchParams(window.location.search).get('testStatus');
+  if (testStatus === 'on' || testStatus === 'maybe' || testStatus === 'off') {
+    effectiveStatus = testStatus;
+  }
 
   statusCard.className = 'current-status-card';
   if (countdownBlock) countdownBlock.className = 'countdown-block';

@@ -219,6 +219,44 @@
                 </div>
               </div>
 
+              <div class="two-cols">
+                <div>
+                  <label class="field-label" for="timerFont" id="lblTimerFont">Шрифт таймера</label>
+                  <select id="timerFont" class="text-input">
+                    <option value="Inter, system-ui, -apple-system, sans-serif">Inter (Сучасний)</option>
+                    <option value="'JetBrains Mono', monospace">JetBrains Mono (Моноширинний)</option>
+                    <option value="'Space Grotesk', sans-serif">Space Grotesk (Геометричний)</option>
+                    <option value="Georgia, 'Times New Roman', serif">Georgia (Класичний Serif)</option>
+                    <option value="system-ui, -apple-system, sans-serif">System UI</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="timerSeparator" id="lblTimerSeparator">Розділювач</label>
+                  <select id="timerSeparator" class="text-input">
+                    <option value=":">: (Двокрапка)</option>
+                    <option value="·">· (Крапка)</option>
+                    <option value="-">- (Дефіс)</option>
+                    <option value="/">/ (Слеш)</option>
+                    <option value="">Без розділювача</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="three-cols">
+                <div>
+                  <label class="field-label" for="timerStroke" id="lblStroke">Товщина ліній: <span class="mono-val" id="strokeVal">2px</span></label>
+                  <input type="range" id="timerStroke" min="1" max="8" value="2" class="range-input">
+                </div>
+                <div>
+                  <label class="field-label" for="blockGap" id="lblBlockGap">Між блоками: <span class="mono-val" id="blockGapVal">12px</span></label>
+                  <input type="range" id="blockGap" min="4" max="32" value="12" class="range-input">
+                </div>
+                <div>
+                  <label class="field-label" for="digitGap" id="lblDigitGap">Між цифрами: <span class="mono-val" id="digitGapVal">4px</span></label>
+                  <input type="range" id="digitGap" min="0" max="16" value="4" class="range-input">
+                </div>
+              </div>
+
               <div class="toggles-row">
                 <label class="check-row">
                   <input type="checkbox" id="showDays" checked>

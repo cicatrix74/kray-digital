@@ -65,6 +65,13 @@
       en: 'Website Countdown Timer Generator'
     },
     {
+      href: '/logo-generator/',
+      icon: '🎨',
+      uk: 'Генератор логотипів (SVG & PNG)',
+      ru: 'Генератор логотипов (SVG & PNG)',
+      en: 'Online Logo Generator (SVG & PNG)'
+    },
+    {
       href: '/url-shortener/',
       icon: '🔗',
       uk: 'Скорочувач і кодувальник посилань',
@@ -192,70 +199,103 @@
         transform: translateY(-6px) rotate(-45deg);
       }
       .kray-tools-dropdown {
-        position: absolute;
-        top: calc(100% + 10px);
+        position: fixed;
+        top: 76px;
+        left: 0;
         right: 0;
-        width: 290px;
-        max-width: calc(100vw - 24px);
-        background: rgba(15, 22, 38, 0.98);
-        backdrop-filter: blur(16px);
-        border: 1px solid rgba(34, 211, 238, 0.28);
-        border-radius: 14px;
-        padding: 10px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        background: rgba(12, 17, 29, 0.98);
+        backdrop-filter: blur(18px);
+        border: none;
+        border-top: 1px solid rgba(34, 211, 238, 0.25);
+        border-radius: 0;
+        padding: 28px 20px 44px;
         z-index: 9999;
         display: none;
         flex-direction: column;
-        gap: 4px;
+        align-items: center;
+        overflow-y: auto;
       }
       .kray-tools-dropdown.is-open {
         display: flex;
       }
+      .kray-dropdown-inner {
+        width: 100%;
+        max-width: 720px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .kray-dropdown-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      @media (max-width: 640px) {
+        .kray-dropdown-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      body.kray-menu-open {
+        overflow: hidden;
+      }
+      body.kray-menu-open > main,
+      body.kray-menu-open > .main-content,
+      body.kray-menu-open > .site-footer,
+      body.kray-menu-open > .container:not(.header-container) {
+        display: none !important;
+      }
       .kray-dropdown-title {
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: #22d3ee;
-        padding: 4px 10px 6px;
+        padding: 4px 6px 8px;
       }
       .kray-tool-item {
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 9px 10px;
-        border-radius: 9px;
+        padding: 12px 14px;
+        border-radius: 11px;
+        background: rgba(25, 35, 59, 0.45);
+        border: 1px solid rgba(59, 73, 75, 0.35);
         color: #cbd5e1;
         text-decoration: none;
-        font-size: 13.5px;
+        font-size: 14px;
         font-weight: 500;
-        transition: background 0.15s ease, color 0.15s ease;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
       }
       .kray-tool-item:hover {
         background: rgba(34, 211, 238, 0.12);
+        border-color: rgba(34, 211, 238, 0.45);
         color: #ffffff;
       }
       .kray-tool-item.is-active {
         background: rgba(34, 211, 238, 0.18);
+        border-color: #22d3ee;
         color: #22d3ee;
         font-weight: 700;
       }
       .kray-dropdown-sep {
         height: 1px;
         background: rgba(59, 73, 75, 0.45);
-        margin: 4px 0;
+        margin: 6px 0;
       }
       .kray-dropdown-cta {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 10px 12px;
-        border-radius: 9px;
+        padding: 13px 16px;
+        border-radius: 11px;
         background: linear-gradient(135deg, #22d3ee, #06b6d4);
         color: #06101a;
         text-decoration: none;
-        font-size: 13.5px;
+        font-size: 14.5px;
         font-weight: 700;
       }
       @media (max-width: 768px) {
@@ -477,10 +517,16 @@
     dropdown.className = 'kray-tools-dropdown';
     dropdown.setAttribute('aria-label', L.menuTitle);
 
+    const inner = document.createElement('div');
+    inner.className = 'kray-dropdown-inner';
+
     const title = document.createElement('div');
     title.className = 'kray-dropdown-title';
     title.textContent = L.menuTitle;
-    dropdown.appendChild(title);
+    inner.appendChild(title);
+
+    const grid = document.createElement('div');
+    grid.className = 'kray-dropdown-grid';
 
     for (const tool of TOOLS) {
       const a = document.createElement('a');
@@ -489,27 +535,31 @@
         + (basePath === tool.href ? ' is-active' : '')
         + (tool.desktopOnly ? ' kray-desktop-only' : '');
       a.innerHTML = `<span>${tool.icon}</span><span>${tool[lang] || tool.uk}</span>`;
-      dropdown.appendChild(a);
+      grid.appendChild(a);
     }
+    inner.appendChild(grid);
 
     const sep = document.createElement('div');
     sep.className = 'kray-dropdown-sep';
-    dropdown.appendChild(sep);
+    inner.appendChild(sep);
 
     const homeLink = document.createElement('a');
     homeLink.href = `${langPrefix}/`;
     homeLink.className = 'kray-tool-item';
     homeLink.innerHTML = `<span>🏠</span><span>${L.home}</span>`;
-    dropdown.appendChild(homeLink);
+    inner.appendChild(homeLink);
 
     const cta = document.createElement('a');
     cta.href = `${langPrefix}/`;
     cta.className = 'kray-dropdown-cta';
     cta.textContent = `✨ ${L.order}`;
-    dropdown.appendChild(cta);
+    inner.appendChild(cta);
 
-    wrap.append(langSwitch, btn, dropdown);
+    dropdown.appendChild(inner);
+
+    wrap.append(langSwitch, btn);
     headerContainer.appendChild(wrap);
+    document.body.appendChild(dropdown);
 
     // Floating Scroll-to-Top button (matching homepage)
     if (!document.getElementById('krayScrollTopBtn') && !document.getElementById('scrollToTopBtn')) {
@@ -666,21 +716,33 @@
       scheduleNext();
     }
 
+    const headerEl = headerContainer.closest('.site-header') || headerContainer;
+    const syncTop = () => {
+      dropdown.style.top = `${Math.round(headerEl.getBoundingClientRect().bottom)}px`;
+    };
+
     const closeMenu = () => {
       dropdown.classList.remove('is-open');
       btn.classList.remove('is-open');
+      document.body.classList.remove('kray-menu-open');
       btn.setAttribute('aria-expanded', 'false');
     };
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const open = dropdown.classList.toggle('is-open');
+      if (open) syncTop();
       btn.classList.toggle('is-open', open);
+      document.body.classList.toggle('kray-menu-open', open);
       btn.setAttribute('aria-expanded', String(open));
     });
 
+    window.addEventListener('resize', () => {
+      if (dropdown.classList.contains('is-open')) syncTop();
+    });
+
     document.addEventListener('click', (e) => {
-      if (!wrap.contains(e.target)) closeMenu();
+      if (!wrap.contains(e.target) && !dropdown.contains(e.target)) closeMenu();
     });
 
     document.addEventListener('keydown', (e) => {

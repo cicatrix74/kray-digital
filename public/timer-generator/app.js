@@ -41,7 +41,7 @@ const I18N = {
     i18nFeat1Desc: 'Чистий HTML, CSS та ванільний JavaScript без jQuery, React або зовнішніх скриптів — працює на будь-якому сайті, WordPress, Tilda чи Webflow.',
     i18nFeat2Title: 'Режим до дати та Evergreen',
     i18nFeat2Desc: 'Підходить як для фіксованих акцій і запусків, так і для індивідуального таймера кожному новому відвідувачу через localStorage.',
-    i18nFeat3Title: '10 стилів, теми та адаптивність',
+    i18nFeat3Title: '12 стилів, теми та адаптивність',
     i18nFeat3Desc: 'Перекидний Flip, кругові індикатори, мінімалізм, барабан або неонові картки — усе адаптивно на мобільних і десктопі.',
     i18nSeoTitle: 'Де використовувати таймер і як його встановити (Сайт, Email, OBS Studio)',
     i18nSeoIntro: 'Таймер зворотного відліку підвищує конверсію лендінгів, інтернет-магазинів та email-розсилок на 15–35%, створюючи зрозумілий дедлайн акції, безкоштовної доставки або старту вебінару.',
@@ -56,6 +56,11 @@ const I18N = {
     defaultHeading: 'До кінця акції залишилось:',
     defaultExpired: 'Акція завершилась!',
     radiusPrefix: 'Заокруглення: ',
+    lblTimerFont: 'Шрифт таймера',
+    lblTimerSeparator: 'Розділювач',
+    strokePrefix: 'Товщина ліній: ',
+    blockGapPrefix: 'Між блоками: ',
+    digitGapPrefix: 'Між цифрами: ',
   },
   ru: {
     pageTitle: 'Генератор таймеров обратного отсчёта для сайта онлайн — HTML/CSS/JS | KRAY DIGITAL',
@@ -99,7 +104,7 @@ const I18N = {
     i18nFeat1Desc: 'Чистый HTML, CSS и ванильный JavaScript без jQuery, React или внешних скриптов — работает на любом сайте, WordPress, Tilda или Webflow.',
     i18nFeat2Title: 'Режим до даты и Evergreen',
     i18nFeat2Desc: 'Подходит как для фиксированных акций и запусков, так и для индивидуального таймера каждому новому посетителю через localStorage.',
-    i18nFeat3Title: '10 стилей, темы и адаптивность',
+    i18nFeat3Title: '12 стилей, темы и адаптивность',
     i18nFeat3Desc: 'Перекидной Flip, круговые индикаторы, минимализм, барабан или неоновые карточки — отлично смотрится на мобильных и десктопе.',
     i18nSeoTitle: 'Где использовать таймер и как его установить (Сайт, Email, OBS Studio)',
     i18nSeoIntro: 'Таймер обратного отсчёта повышает конверсию лендингов, интернет-магазинов и email-рассылок на 15–35%, создавая понятный дедлайн акции, бесплатной доставки или старта вебинара.',
@@ -114,6 +119,11 @@ const I18N = {
     defaultHeading: 'До конца акции осталось:',
     defaultExpired: 'Акция завершилась!',
     radiusPrefix: 'Скругление: ',
+    lblTimerFont: 'Шрифт таймера',
+    lblTimerSeparator: 'Разделитель',
+    strokePrefix: 'Толщина линий: ',
+    blockGapPrefix: 'Между блоками: ',
+    digitGapPrefix: 'Между цифрами: ',
   },
   en: {
     pageTitle: 'Website Countdown Timer Generator Online — HTML/CSS/JS | KRAY DIGITAL',
@@ -157,7 +167,7 @@ const I18N = {
     i18nFeat1Desc: 'Pure HTML, CSS, and vanilla JavaScript with no jQuery or external libraries — works on WordPress, Webflow, Shopify, Tilda, or any custom site.',
     i18nFeat2Title: 'Fixed Date & Evergreen Modes',
     i18nFeat2Desc: 'Use a fixed deadline for launches and promos, or an evergreen countdown stored per visitor in localStorage.',
-    i18nFeat3Title: '10 Styles & Responsive Layout',
+    i18nFeat3Title: '12 Styles & Responsive Layout',
     i18nFeat3Desc: 'Flip clock, circular progress rings, clean minimalist, drum slide, or neon cards — crisp on mobile and desktop.',
     i18nSeoTitle: 'Where to Use Your Timer (Website, Email GIF, OBS Studio / Streamlabs)',
     i18nSeoIntro: 'A clear countdown timer creates urgency for limited-time offers, email campaigns, and live streams, boosting conversion rates without hurting PageSpeed.',
@@ -172,6 +182,11 @@ const I18N = {
     defaultHeading: 'Offer ends in:',
     defaultExpired: 'Offer has ended!',
     radiusPrefix: 'Border radius: ',
+    lblTimerFont: 'Timer font',
+    lblTimerSeparator: 'Separator',
+    strokePrefix: 'Line thickness: ',
+    blockGapPrefix: 'Block spacing: ',
+    digitGapPrefix: 'Digit spacing: ',
   },
 };
 
@@ -277,6 +292,35 @@ const TIMER_STYLES = [
       ${['02', '23', '59'].map((v) => `<div style="background:rgba(255,255,255,0.07);border:1px solid rgba(0,240,255,0.35);border-radius:6px;padding:4px 7px;color:#00f0ff;font-size:13px;font-weight:700;">${v}</div>`).join('')}
     </div>`,
   },
+  {
+    id: 'hourglass',
+    labels: { uk: 'Пісочний годинник', ru: 'Песочные часы', en: 'Hourglass' },
+    defaults: { accent: '#f59e0b', bg: '#0f172a', text: '#f8fafc', radius: 16 },
+    thumb: `<div style="width:100%;height:100%;background:#0f172a;display:flex;align-items:center;justify-content:center;">
+      <svg width="34" height="42" viewBox="0 0 80 100">
+        <rect x="14" y="6" width="52" height="7" rx="3" fill="#f59e0b"/>
+        <rect x="14" y="87" width="52" height="7" rx="3" fill="#f59e0b"/>
+        <path d="M20 13 H60 L43 48 V52 L60 87 H20 L37 52 V48 Z" fill="rgba(255,255,255,0.08)" stroke="#94a3b8" stroke-width="3"/>
+        <polygon points="26,26 54,26 42,48 38,48" fill="#f59e0b" opacity="0.9"/>
+        <polygon points="24,85 56,85 45,70 35,70" fill="#f59e0b"/>
+        <line x1="40" y1="50" x2="40" y2="72" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="3 3"/>
+      </svg>
+    </div>`,
+  },
+  {
+    id: 'analog-clock',
+    labels: { uk: 'Круглий годинник', ru: 'Круглые часы', en: 'Round Clock' },
+    defaults: { accent: '#38bdf8', bg: '#0f172a', text: '#f8fafc', radius: 16 },
+    thumb: `<div style="width:100%;height:100%;background:#0f172a;display:flex;align-items:center;justify-content:center;">
+      <svg width="40" height="40" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="rgba(255,255,255,0.05)" stroke="#38bdf8" stroke-width="4"/>
+        <line x1="50" y1="50" x2="50" y2="26" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+        <line x1="50" y1="50" x2="70" y2="50" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+        <line x1="50" y1="50" x2="34" y2="66" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="4" fill="#38bdf8"/>
+      </svg>
+    </div>`,
+  },
 ];
 
 function detectLang() {
@@ -313,6 +357,14 @@ const elTextHex = document.getElementById('textHex');
 const elRadius = document.getElementById('timerRadius');
 const elLblRadius = document.getElementById('lblRadius');
 const elTimerLang = document.getElementById('timerLang');
+const elTimerFont = document.getElementById('timerFont');
+const elTimerSeparator = document.getElementById('timerSeparator');
+const elTimerStroke = document.getElementById('timerStroke');
+const elLblStroke = document.getElementById('lblStroke');
+const elBlockGap = document.getElementById('blockGap');
+const elLblBlockGap = document.getElementById('lblBlockGap');
+const elDigitGap = document.getElementById('digitGap');
+const elLblDigitGap = document.getElementById('lblDigitGap');
 const elShowDays = document.getElementById('showDays');
 const elShowSeconds = document.getElementById('showSeconds');
 const elEvLoop = document.getElementById('evLoop');
@@ -339,6 +391,7 @@ let embedFormat = 'script';
 let timerStyle = 'flip-dark';
 let simulateExpired = false;
 let evergreenStartMs = Date.now();
+let dateStartMs = Date.now();
 let prevRenderState = '';
 
 // Apply initial style defaults
@@ -407,10 +460,22 @@ function getConfig() {
     bg: elBg.value,
     textColor: elTextColor.value,
     radius: parseInt(elRadius.value, 10) || 0,
+    fontFamily: (elTimerFont && elTimerFont.value) || 'Inter, system-ui, -apple-system, sans-serif',
+    separator: elTimerSeparator ? elTimerSeparator.value : ':',
+    strokeWidth: Math.max(1, parseInt((elTimerStroke && elTimerStroke.value) || '2', 10) || 2),
+    blockGap: Math.max(0, parseInt((elBlockGap && elBlockGap.value) || '12', 10) || 12),
+    digitGap: Math.max(0, parseInt((elDigitGap && elDigitGap.value) || '4', 10) || 4),
     unitLang: elTimerLang.value,
     showDays: elShowDays.checked,
     showSeconds: elShowSeconds.checked,
   };
+}
+
+function getTotalDurationMs(cfg) {
+  if (cfg.mode === 'evergreen') {
+    return Math.max(1000, (cfg.evHours * 60 + cfg.evMinutes) * 60 * 1000);
+  }
+  return Math.max(1000, new Date(cfg.targetIso).getTime() - dateStartMs);
 }
 
 function getRemainingMs(cfg) {
@@ -433,45 +498,57 @@ function getStyleCss(uid, cfg) {
   const borderCol = light ? 'rgba(15,23,42,0.12)' : `${cfg.accent}44`;
   const boxBg = light ? 'rgba(15,23,42,0.05)' : 'rgba(255,255,255,0.06)';
   const ctaFg = isLightBg(cfg.accent) ? '#0f172a' : '#ffffff';
+  const font = cfg.fontFamily || 'Inter, system-ui, -apple-system, sans-serif';
+  const sw = Math.max(1, Number(cfg.strokeWidth) || 2);
+  const bGap = Math.max(0, Number(cfg.blockGap ?? 12));
+  const dGap = Math.max(0, Number(cfg.digitGap ?? 4));
+  const ls = dGap > 2 ? `letter-spacing:${Math.min(8, dGap - 2)}px;` : '';
+  const sepH = (cfg.style === 'flip-light' || cfg.style === 'flip-dark') ? '48px' : cfg.style === 'drum-light' ? '66px' : cfg.style === 'cards' ? '62px' : '42px';
 
-  return `#${uid}{max-width:560px;margin:0 auto;background:${cfg.bg};color:${cfg.textColor};border:1px solid ${borderCol};border-radius:${cfg.radius}px;padding:24px 18px;text-align:center;font-family:Inter,system-ui,-apple-system,sans-serif;box-sizing:border-box;box-shadow:0 12px 30px rgba(0,0,0,${light ? '0.08' : '0.32'});}
+  return `#${uid}{max-width:560px;margin:0 auto;background:${cfg.bg};color:${cfg.textColor};border:${sw}px solid ${borderCol};border-radius:${cfg.radius}px;padding:24px 18px;text-align:center;font-family:${font};box-sizing:border-box;box-shadow:0 12px 30px rgba(0,0,0,${light ? '0.08' : '0.32'});}
 #${uid} *{box-sizing:border-box;}
 #${uid} .kt-head{font-size:14px;font-weight:600;margin-bottom:16px;opacity:0.85;}
 #${uid} .kt-exp{display:none;font-size:20px;font-weight:800;color:${cfg.accent};padding:12px 0;}
 #${uid} .kt-cta{display:inline-block;margin-top:18px;padding:10px 22px;border-radius:${Math.max(6, cfg.radius - 4)}px;background:${cfg.accent};color:${ctaFg};font-size:13px;font-weight:700;text-decoration:none;}
-#${uid} .kt-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;}
-#${uid} .kt-card{background:${boxBg};border:1px solid ${cfg.accent}33;border-radius:${Math.max(6, cfg.radius - 4)}px;padding:12px 10px;min-width:74px;flex:1 1 0;}
-#${uid} .kt-card-val{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:800;line-height:1.1;color:${cfg.accent};font-variant-numeric:tabular-nums;}
+#${uid} .kt-row{display:flex;align-items:flex-start;justify-content:center;gap:${bGap}px;flex-wrap:wrap;}
+#${uid} .kt-card{background:${boxBg};border:${sw}px solid ${cfg.accent}33;border-radius:${Math.max(6, cfg.radius - 4)}px;padding:12px 10px;min-width:74px;flex:1 1 0;}
+#${uid} .kt-card-val{font-family:${font};font-size:30px;font-weight:800;line-height:1.1;color:${cfg.accent};font-variant-numeric:tabular-nums;${ls}}
 #${uid} .kt-lbl{font-size:11px;margin-top:5px;opacity:0.75;text-transform:lowercase;letter-spacing:0.03em;}
 #${uid} .kt-min-item{display:flex;flex-direction:column;align-items:center;}
-#${uid} .kt-min-val{font-size:clamp(30px,5vw,44px);font-weight:300;line-height:1;color:${cfg.textColor};font-variant-numeric:tabular-nums;}
-#${uid} .kt-sep{font-size:clamp(24px,4vw,36px);font-weight:300;line-height:1;opacity:0.6;margin-top:-14px;}
+#${uid} .kt-min-val{font-family:${font};font-size:clamp(30px,5vw,44px);font-weight:300;line-height:1;color:${cfg.textColor};font-variant-numeric:tabular-nums;${ls}}
+#${uid} .kt-sep{font-family:${font};font-size:24px;font-weight:500;line-height:1;opacity:0.6;height:${sepH};display:flex;align-items:center;justify-content:center;transform:translateY(-0.08em);}
 #${uid} .kt-flip-unit{display:flex;flex-direction:column;align-items:center;gap:6px;}
-#${uid} .kt-flip-pair{display:flex;gap:4px;}
-#${uid} .kt-flip{position:relative;width:34px;height:48px;border-radius:6px;perspective:220px;font-family:Inter,system-ui,sans-serif;font-size:28px;font-weight:700;text-align:center;user-select:none;}
+#${uid} .kt-flip-pair{display:flex;gap:${dGap}px;}
+#${uid} .kt-flip{position:relative;width:34px;height:48px;border-radius:6px;perspective:220px;font-family:${font};font-size:28px;font-weight:700;text-align:center;user-select:none;}
 #${uid} .kt-flip .kt-top,#${uid} .kt-flip .kt-bot,#${uid} .kt-flip .kt-flap-t,#${uid} .kt-flip .kt-flap-b{position:absolute;left:0;width:100%;height:50%;overflow:hidden;backface-visibility:hidden;}
 #${uid} .kt-flip .kt-top,#${uid} .kt-flip .kt-flap-t{top:0;border-radius:6px 6px 0 0;}
 #${uid} .kt-flip .kt-bot,#${uid} .kt-flip .kt-flap-b{bottom:0;border-radius:0 0 6px 6px;}
 #${uid} .kt-flip .kt-top>span,#${uid} .kt-flip .kt-flap-t>span{display:block;height:48px;line-height:48px;}
 #${uid} .kt-flip .kt-bot>span,#${uid} .kt-flip .kt-flap-b>span{display:block;height:48px;line-height:48px;transform:translateY(-24px);}
 #${uid} .kt-flip-light{box-shadow:0 3px 8px rgba(15,23,42,0.14);}
-#${uid} .kt-flip-light .kt-top,#${uid} .kt-flip-light .kt-flap-t{background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;border:1px solid #cbd5e1;border-bottom:1px solid rgba(15,23,42,0.18);}
-#${uid} .kt-flip-light .kt-bot,#${uid} .kt-flip-light .kt-flap-b{background:linear-gradient(180deg,#f1f5f9 0%,#ffffff 100%);color:#0f172a;border:1px solid #cbd5e1;border-top:none;}
+#${uid} .kt-flip-light .kt-top,#${uid} .kt-flip-light .kt-flap-t{background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;border:${Math.min(4, sw)}px solid #cbd5e1;border-bottom:1px solid rgba(15,23,42,0.18);}
+#${uid} .kt-flip-light .kt-bot,#${uid} .kt-flip-light .kt-flap-b{background:linear-gradient(180deg,#f1f5f9 0%,#ffffff 100%);color:#0f172a;border:${Math.min(4, sw)}px solid #cbd5e1;border-top:none;}
 #${uid} .kt-flip-dark{box-shadow:0 4px 10px rgba(0,0,0,0.38);}
-#${uid} .kt-flip-dark .kt-top,#${uid} .kt-flip-dark .kt-flap-t{background:linear-gradient(180deg,#374151 0%,#1f2937 100%);color:#f9fafb;border:1px solid #111827;border-bottom:1px solid rgba(0,0,0,0.55);}
-#${uid} .kt-flip-dark .kt-bot,#${uid} .kt-flip-dark .kt-flap-b{background:linear-gradient(180deg,#1f2937 0%,#111827 100%);color:#f9fafb;border:1px solid #111827;border-top:none;}
+#${uid} .kt-flip-dark .kt-top,#${uid} .kt-flip-dark .kt-flap-t{background:linear-gradient(180deg,#374151 0%,#1f2937 100%);color:#f9fafb;border:${Math.min(4, sw)}px solid #111827;border-bottom:1px solid rgba(0,0,0,0.55);}
+#${uid} .kt-flip-dark .kt-bot,#${uid} .kt-flip-dark .kt-flap-b{background:linear-gradient(180deg,#1f2937 0%,#111827 100%);color:#f9fafb;border:${Math.min(4, sw)}px solid #111827;border-top:none;}
 #${uid} .kt-flip .kt-flap-t{z-index:3;transform-origin:50% 100%;animation:ktFlipT_${uid} 0.24s ease-in forwards;}
 #${uid} .kt-flip .kt-flap-b{z-index:4;transform-origin:50% 0%;transform:rotateX(90deg);animation:ktFlipB_${uid} 0.24s 0.22s ease-out forwards;}
 @keyframes ktFlipT_${uid}{0%{transform:rotateX(0deg);filter:brightness(1);}100%{transform:rotateX(-90deg);filter:brightness(0.75);}}
 @keyframes ktFlipB_${uid}{0%{transform:rotateX(90deg);filter:brightness(0.8);}100%{transform:rotateX(0deg);filter:brightness(1);}}
-#${uid} .kt-drum-val{font-family:'JetBrains Mono',monospace;font-size:clamp(28px,4.5vw,38px);font-weight:400;line-height:1.1;color:${cfg.textColor};display:inline-block;font-variant-numeric:tabular-nums;}
-#${uid} .kt-drum-val.kt-pop{animation:ktSlide_${uid} 0.3s ease;}
-@keyframes ktSlide_${uid}{0%{transform:translateY(-12px);opacity:0.25;}100%{transform:translateY(0);opacity:1;}}
+#${uid} .kt-drum-pair{display:flex;align-items:center;justify-content:center;gap:${dGap}px;}
+#${uid} .kt-drum-col{position:relative;width:24px;height:66px;overflow:hidden;border-radius:6px;background:${boxBg};border:${Math.min(4, sw)}px solid ${borderCol};-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 74%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 26%,#000 74%,transparent 100%);}
+#${uid} .kt-drum-strip{display:flex;flex-direction:column;will-change:transform;transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);}
+#${uid} .kt-drum-strip>span{height:22px;line-height:22px;text-align:center;font-family:${font};font-size:13px;font-weight:500;color:${cfg.textColor};opacity:0.28;transition:opacity 0.25s,font-size 0.25s;}
+#${uid} .kt-drum-strip>span.is-cur{font-size:24px;font-weight:700;opacity:1;color:${cfg.textColor};}
+#${uid} .kt-drum-strip.kt-no-anim,#${uid} .kt-drum-strip.kt-no-anim>span{transition:none !important;}
 #${uid} .kt-ring-wrap{position:relative;width:82px;height:82px;display:flex;align-items:center;justify-content:center;}
 #${uid} .kt-ring-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);}
 #${uid} .kt-ring-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;line-height:1.1;}
-#${uid} .kt-ring-num{font-size:20px;font-weight:700;color:${cfg.textColor};font-variant-numeric:tabular-nums;}
-#${uid} .kt-ring-sub{font-size:9px;opacity:0.7;margin-top:2px;text-transform:lowercase;}`;
+#${uid} .kt-ring-num{font-family:${font};font-size:20px;font-weight:700;color:${cfg.textColor};font-variant-numeric:tabular-nums;${ls}}
+#${uid} .kt-ring-sub{font-size:9px;opacity:0.7;margin-top:2px;text-transform:lowercase;}
+#${uid} .kt-visual-wrap{display:flex;align-items:center;justify-content:center;gap:${bGap}px;flex-wrap:wrap;width:100%;}
+#${uid} .kt-sand-stream{stroke-dasharray:4 4;animation:ktSandFall_${uid} 0.7s linear infinite;}
+@keyframes ktSandFall_${uid}{0%{stroke-dashoffset:8;}100%{stroke-dashoffset:0;}}`;
 }
 
 function buildTimerMarkup(uid, cfg, units) {
@@ -482,21 +559,25 @@ function buildTimerMarkup(uid, cfg, units) {
   items.push({ key: 'm', label: units.minutes, max: 60 });
   if (cfg.showSeconds) items.push({ key: 's', label: units.seconds, max: 60 });
 
+  const sepHtml = cfg.separator ? `<div class="kt-sep">${escapeHtml(cfg.separator)}</div>` : '';
+  const sw = Math.max(1, Number(cfg.strokeWidth) || 2);
   let bodyHtml = '';
   if (cfg.style === 'cards') {
-    bodyHtml = items.map((it) => `<div class="kt-card"><div class="kt-card-val" data-u="${it.key}">00</div><div class="kt-lbl">${it.label}</div></div>`).join('');
+    bodyHtml = items.map((it, idx) => `${idx > 0 ? sepHtml : ''}<div class="kt-card"><div class="kt-card-val" data-u="${it.key}">00</div><div class="kt-lbl">${it.label}</div></div>`).join('');
   } else if (cfg.style === 'minimal-clean') {
-    bodyHtml = items.map((it, idx) => `${idx > 0 ? '<div class="kt-sep">:</div>' : ''}<div class="kt-min-item"><div class="kt-min-val" data-u="${it.key}">0</div><div class="kt-lbl">${it.label}</div></div>`).join('');
+    bodyHtml = items.map((it, idx) => `${idx > 0 ? sepHtml : ''}<div class="kt-min-item"><div class="kt-min-val" data-u="${it.key}">0</div><div class="kt-lbl">${it.label}</div></div>`).join('');
   } else if (cfg.style === 'drum-light') {
-    bodyHtml = items.map((it, idx) => `${idx > 0 ? '<div class="kt-sep">:</div>' : ''}<div class="kt-min-item"><div class="kt-drum-val" data-u="${it.key}">00</div><div class="kt-lbl">${it.label}</div></div>`).join('');
+    const drumDigits = ['8', '9', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+    const colHtml = `<div class="kt-drum-col" data-val="0"><div class="kt-drum-strip" style="transform:translateY(-22px)">${drumDigits.map((n, i) => `<span class="${i === 2 ? 'is-cur' : ''}">${n}</span>`).join('')}</div></div>`;
+    bodyHtml = items.map((it, idx) => `${idx > 0 ? sepHtml : ''}<div class="kt-min-item"><div class="kt-drum-pair" data-u="${it.key}">${colHtml}${colHtml}</div><div class="kt-lbl">${it.label}</div></div>`).join('');
   } else if (cfg.style === 'flip-light' || cfg.style === 'flip-dark') {
     const cls = cfg.style === 'flip-light' ? 'kt-flip kt-flip-light' : 'kt-flip kt-flip-dark';
     const cardHtml = `<div class="${cls}" data-val="0"><div class="kt-top"><span>0</span></div><div class="kt-bot"><span>0</span></div></div>`;
-    bodyHtml = items.map((it) => `<div class="kt-flip-unit"><div class="kt-flip-pair" data-u="${it.key}">${cardHtml}${cardHtml}</div><div class="kt-lbl">${it.label}</div></div>`).join('');
+    bodyHtml = items.map((it, idx) => `${idx > 0 ? sepHtml : ''}<div class="kt-flip-unit"><div class="kt-flip-pair" data-u="${it.key}">${cardHtml}${cardHtml}</div><div class="kt-lbl">${it.label}</div></div>`).join('');
   } else if (cfg.style.startsWith('ring-')) {
     const isThick = cfg.style === 'ring-light-thick';
     const isGradOrange = cfg.style === 'ring-light-orange';
-    const sw = isThick ? 8 : isGradOrange ? 4.5 : 4;
+    const ringSw = isThick ? sw + 4 : sw + 2;
     const trackColor = light ? 'rgba(15,23,42,0.1)' : 'rgba(255,255,255,0.14)';
     const gradDef = isGradOrange
       ? `<defs><linearGradient id="${uid}_g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#facc15"/><stop offset="100%" stop-color="#ef4444"/></linearGradient></defs>`
@@ -508,14 +589,51 @@ function buildTimerMarkup(uid, cfg, units) {
     bodyHtml = items.map((it) => `<div class="kt-ring-wrap">
       <svg class="kt-ring-svg" viewBox="0 0 100 100">
         ${gradDef}
-        ${isGradOrange ? '' : `<circle cx="50" cy="50" r="42" fill="none" stroke="${trackColor}" stroke-width="${sw}"/>`}
-        <circle data-ring="${it.key}" data-max="${it.max}" cx="50" cy="50" r="42" fill="none" stroke="${strokeVal}" stroke-width="${sw}" stroke-dasharray="263.89" stroke-dashoffset="0" stroke-linecap="${isThick ? 'butt' : 'round'}"/>
+        ${isGradOrange ? '' : `<circle cx="50" cy="50" r="42" fill="none" stroke="${trackColor}" stroke-width="${ringSw}"/>`}
+        <circle data-ring="${it.key}" data-max="${it.max}" cx="50" cy="50" r="42" fill="none" stroke="${strokeVal}" stroke-width="${ringSw}" stroke-dasharray="263.89" stroke-dashoffset="0" stroke-linecap="${isThick ? 'butt' : 'round'}"/>
       </svg>
       <div class="kt-ring-inner">
         <span class="kt-ring-num" data-u="${it.key}">00</span>
         <span class="kt-ring-sub">${it.label}</span>
       </div>
     </div>`).join('');
+  } else if (cfg.style === 'hourglass') {
+    const glassStroke = light ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.35)';
+    const glassFill = light ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.05)';
+    bodyHtml = `<div class="kt-visual-wrap">
+      <svg width="92" height="116" viewBox="0 0 80 100" aria-hidden="true">
+        <defs>
+          <clipPath id="${uid}_hg_top"><rect data-hg-top x="16" y="14" width="48" height="34"/></clipPath>
+          <clipPath id="${uid}_hg_bot"><rect data-hg-bot x="16" y="72" width="48" height="14"/></clipPath>
+        </defs>
+        <path d="M20 13 H60 L43 48 V52 L60 87 H20 L37 52 V48 Z" fill="${glassFill}" stroke="${glassStroke}" stroke-width="${Math.min(5, sw + 0.5)}" stroke-linejoin="round"/>
+        <polygon points="22,15 58,15 41.5,48 38.5,48" fill="${cfg.accent}" opacity="0.88" clip-path="url(#${uid}_hg_top)"/>
+        <polygon points="22,86 58,86 42,54 38,54" fill="${cfg.accent}" opacity="0.95" clip-path="url(#${uid}_hg_bot)"/>
+        <line class="kt-sand-stream" x1="40" y1="50" x2="40" y2="85" stroke="${cfg.accent}" stroke-width="${Math.min(4.5, sw + 0.2)}" stroke-linecap="round"/>
+        <rect x="13" y="6" width="54" height="7" rx="3.5" fill="${cfg.accent}"/>
+        <rect x="13" y="87" width="54" height="7" rx="3.5" fill="${cfg.accent}"/>
+      </svg>
+    </div>`;
+  } else if (cfg.style === 'analog-clock') {
+    const dialFill = light ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.05)';
+    const tickColor = light ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.35)';
+    const ticks = Array.from({ length: 12 }, (_, i) => {
+      const a = (i * 30 * Math.PI) / 180;
+      const major = i % 3 === 0;
+      const r1 = major ? 34 : 36.5;
+      const r2 = 40;
+      return `<line x1="${(50 + r1 * Math.sin(a)).toFixed(1)}" y1="${(50 - r1 * Math.cos(a)).toFixed(1)}" x2="${(50 + r2 * Math.sin(a)).toFixed(1)}" y2="${(50 - r2 * Math.cos(a)).toFixed(1)}" stroke="${major ? cfg.accent : tickColor}" stroke-width="${major ? 2.4 : 1.4}" stroke-linecap="round"/>`;
+    }).join('');
+    bodyHtml = `<div class="kt-visual-wrap">
+      <svg width="116" height="116" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="44" fill="${dialFill}" stroke="${cfg.accent}" stroke-width="${Math.min(6, sw + 1.5)}"/>
+        ${ticks}
+        <line data-clk-h x1="50" y1="50" x2="50" y2="28" stroke="${cfg.textColor}" stroke-width="${Math.min(6, sw + 2)}" stroke-linecap="round"/>
+        <line data-clk-m x1="50" y1="50" x2="50" y2="20" stroke="${cfg.textColor}" stroke-width="${Math.min(4.5, sw + 0.8)}" stroke-linecap="round"/>
+        <line data-clk-s x1="50" y1="54" x2="50" y2="16" stroke="${cfg.accent}" stroke-width="${Math.min(3.5, sw)}" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="3.6" fill="${cfg.accent}"/>
+      </svg>
+    </div>`;
   }
 
   return `<div id="${uid}">
@@ -593,14 +711,49 @@ function applyValuesToDom(root, cfg, ms, animateChanges) {
           }, 480);
         });
       }
+    } else if (cfg.style === 'drum-light') {
+      const digits = textVal.split('');
+      const drumDigits = ['8', '9', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+      if (el.children.length !== digits.length) {
+        el.innerHTML = digits.map(() => `<div class="kt-drum-col" data-val=""><div class="kt-drum-strip">${drumDigits.map((n) => `<span>${n}</span>`).join('')}</div></div>`).join('');
+      }
+      digits.forEach((d, idx) => {
+        const col = el.children[idx];
+        if (!col) return;
+        const oldVal = col.dataset.val;
+        if (oldVal === d) return;
+        col.dataset.val = d;
+        const num = Number(d);
+        const strip = col.querySelector('.kt-drum-strip');
+        if (!strip) return;
+        const setStripPos = (targetIdx, instant) => {
+          if (instant) strip.classList.add('kt-no-anim');
+          strip.style.transform = `translateY(-${(targetIdx - 1) * 22}px)`;
+          Array.from(strip.children).forEach((sp, si) => {
+            sp.classList.toggle('is-cur', si === targetIdx);
+          });
+          if (instant) {
+            void strip.offsetWidth;
+            strip.classList.remove('kt-no-anim');
+          }
+        };
+        if (animateChanges && oldVal === '0' && d === '9') {
+          setStripPos(1, false);
+          setTimeout(() => {
+            if (col.dataset.val === '9') setStripPos(11, true);
+          }, 360);
+        } else if (animateChanges && oldVal === '9' && d === '0') {
+          setStripPos(12, false);
+          setTimeout(() => {
+            if (col.dataset.val === '0') setStripPos(2, true);
+          }, 360);
+        } else {
+          setStripPos(num + 2, !animateChanges);
+        }
+      });
     } else {
       if (el.textContent !== textVal) {
         el.textContent = textVal;
-        if (animateChanges && cfg.style === 'drum-light') {
-          el.classList.remove('kt-pop');
-          void el.offsetWidth;
-          el.classList.add('kt-pop');
-        }
       }
     }
 
@@ -610,6 +763,31 @@ function applyValuesToDom(root, cfg, ms, animateChanges) {
       const frac = Math.min(1, Math.max(0, vals[key] / maxVal));
       ring.style.strokeDashoffset = (263.89 * (1 - frac)).toFixed(2);
     }
+  }
+
+  const hgTop = root.querySelector('[data-hg-top]');
+  const hgBot = root.querySelector('[data-hg-bot]');
+  if (hgTop && hgBot) {
+    const totalMs = getTotalDurationMs(cfg);
+    const frac = Math.max(0.02, Math.min(1, ms / totalMs));
+    const topH = 34 * frac;
+    hgTop.setAttribute('y', (48 - topH).toFixed(1));
+    hgTop.setAttribute('height', topH.toFixed(1));
+    const botH = 30 * (1 - frac);
+    hgBot.setAttribute('y', (86 - botH).toFixed(1));
+    hgBot.setAttribute('height', botH.toFixed(1));
+  }
+
+  const clkH = root.querySelector('[data-clk-h]');
+  const clkM = root.querySelector('[data-clk-m]');
+  const clkS = root.querySelector('[data-clk-s]');
+  if (clkH && clkM && clkS) {
+    const secA = vals.s * 6;
+    const minA = vals.m * 6 + vals.s * 0.1;
+    const hourA = (vals.h % 12) * 30 + vals.m * 0.5;
+    clkH.setAttribute('transform', `rotate(${hourA.toFixed(1)} 50 50)`);
+    clkM.setAttribute('transform', `rotate(${minA.toFixed(1)} 50 50)`);
+    clkS.setAttribute('transform', `rotate(${secA.toFixed(1)} 50 50)`);
   }
 }
 
@@ -627,6 +805,11 @@ function renderPreview() {
     cfg.bg,
     cfg.textColor,
     cfg.radius,
+    cfg.fontFamily,
+    cfg.separator,
+    cfg.strokeWidth,
+    cfg.blockGap,
+    cfg.digitGap,
     cfg.unitLang,
     cfg.showDays,
     cfg.showSeconds,
@@ -670,6 +853,12 @@ function getConfigToken() {
     ul: cfg.unitLang,
     sd: cfg.showDays ? 1 : 0,
     ss: cfg.showSeconds ? 1 : 0,
+    td: getTotalDurationMs(cfg),
+    f: cfg.fontFamily,
+    sep: cfg.separator,
+    sw: cfg.strokeWidth,
+    bgap: cfg.blockGap,
+    dgap: cfg.digitGap,
   };
   return encodeB64Url(JSON.stringify(payload));
 }
@@ -692,6 +881,15 @@ function updateAll() {
   elTextHex.textContent = elTextColor.value;
   if (elLblRadius) {
     elLblRadius.innerHTML = `${T.radiusPrefix}<span class="mono-val" id="radiusVal">${elRadius.value}px</span>`;
+  }
+  if (elLblStroke && elTimerStroke) {
+    elLblStroke.innerHTML = `${T.strokePrefix}<span class="mono-val" id="strokeVal">${elTimerStroke.value}px</span>`;
+  }
+  if (elLblBlockGap && elBlockGap) {
+    elLblBlockGap.innerHTML = `${T.blockGapPrefix}<span class="mono-val" id="blockGapVal">${elBlockGap.value}px</span>`;
+  }
+  if (elLblDigitGap && elDigitGap) {
+    elLblDigitGap.innerHTML = `${T.digitGapPrefix}<span class="mono-val" id="digitGapVal">${elDigitGap.value}px</span>`;
   }
   renderPreview();
   buildEmbedCode();
@@ -721,9 +919,10 @@ document.querySelectorAll('[data-theme]').forEach((btn) => {
   });
 });
 
-[elTargetDate, elEvHours, elEvMinutes, elEvPersist, elEvLoop, elHeading, elExpired, elCtaText, elCtaUrl, elAccent, elBg, elTextColor, elRadius, elTimerLang, elShowDays, elShowSeconds].forEach((el) => {
+[elTargetDate, elEvHours, elEvMinutes, elEvPersist, elEvLoop, elHeading, elExpired, elCtaText, elCtaUrl, elAccent, elBg, elTextColor, elRadius, elTimerLang, elTimerFont, elTimerSeparator, elTimerStroke, elBlockGap, elDigitGap, elShowDays, elShowSeconds].filter(Boolean).forEach((el) => {
   el.addEventListener('input', () => {
     if (el === elEvHours || el === elEvMinutes) evergreenStartMs = Date.now();
+    if (el === elTargetDate) dateStartMs = Date.now();
     updateAll();
   });
   el.addEventListener('change', updateAll);

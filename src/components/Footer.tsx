@@ -94,6 +94,14 @@ export default function Footer(_props: FooterProps) {
           : '⏱️ Генератор таймерів для сайту'
     },
     {
+      href: '/logo-generator/',
+      label: language === 'ru'
+        ? '🎨 Генератор логотипов (SVG & PNG)'
+        : language === 'en'
+          ? '🎨 Online Logo Generator (SVG & PNG)'
+          : '🎨 Генератор логотипів (SVG & PNG)'
+    },
+    {
       href: '/url-shortener/',
       label: language === 'ru'
         ? '🔗 Сокращатель и кодировщик ссылок'

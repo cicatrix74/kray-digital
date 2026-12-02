@@ -129,12 +129,20 @@
 
       <!-- Map + Regions Sidebar -->
       <section class="map-layout">
-        <div class="map-panel">
-          <div id="ukraineAlertsMap" class="alerts-map-view"></div>
+        <div class="map-panel" id="mapPanel">
+          <div class="map-wrap">
+            <div id="ukraineAlertsMap" class="alerts-map-view"></div>
+            <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
+          </div>
           <div class="map-legend">
             <div class="legend-item"><span class="dot dot-red"></span> <span id="i18nLegRed">Червона — тривога по всій області</span></div>
             <div class="legend-item"><span class="dot dot-yellow"></span> <span id="i18nLegYellow">Жовта — часткова тривога (окремі райони)</span></div>
             <div class="legend-item"><span class="dot dot-green"></span> <span id="i18nLegGreen">Зелена — тривоги немає</span></div>
+            <label class="legend-item legend-toggle">
+              <input type="checkbox" id="toggleThreats" checked>
+              <span class="dot dot-threat"></span>
+              <span id="i18nLegThreats">🚀 Ракети / 🛸 БПЛА (орієнтовно @kpszsu)</span>
+            </label>
           </div>
         </div>
 
@@ -189,6 +197,41 @@
       <p>© 2026 KRAY DIGITAL • <a href="/">kray-digital.pp.ua</a> • <a href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/" id="i18nFooterOutages">Графіки відключень світла</a></p>
     </div>
   </footer>
+
+  <!-- Regional Live Telegram Alert Chat (Floating Radar Widget + Popup on Right) -->
+  <button type="button" id="btnRegionChatToggle" class="region-chat-launcher" aria-expanded="false" aria-controls="regionChatCard" title="Чат тривог регіону" aria-label="Відкрити чат тривог регіону">
+    <span class="radar-pulse-ring" aria-hidden="true"></span>
+    <span class="radar-screen" aria-hidden="true">
+      <span class="radar-grid-rings"></span>
+      <span class="radar-crosshair"></span>
+      <span class="radar-sweep"></span>
+      <span class="radar-blip radar-blip-1"></span>
+      <span class="radar-blip radar-blip-2"></span>
+      <span class="radar-center-dot"></span>
+    </span>
+    <span class="region-chat-launcher-badge" id="regionChatLauncherBadge">...</span>
+  </button>
+
+  <section class="region-chat-card" id="regionChatCard" aria-hidden="true">
+    <div class="region-chat-header">
+      <div class="region-chat-controls">
+        <select id="regionChatSelect" class="region-chat-select" aria-label="Вибір регіону для чату тривог"></select>
+        <button type="button" id="btnDetectGeo" class="btn-detect-geo" title="Визначити мій регіон за геолокацією" aria-label="Визначити мій регіон за геолокацією">
+          📍
+        </button>
+        <button type="button" id="btnCloseRegionChat" class="region-chat-close" title="Закрити чат" aria-label="Закрити чат">✕</button>
+      </div>
+      <p class="region-chat-subtitle">
+        💬 Чат тривог · <span id="regionChatMethod">Визначення регіону...</span>
+      </p>
+    </div>
+
+    <div class="region-chat-channels" id="regionChatChannels"></div>
+
+    <div class="region-chat-feed" id="regionChatFeed">
+      <div class="loading-placeholder">Підключення регіонального чату тривог...</div>
+    </div>
+  </section>
 
   <script defer src="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js"></script>
   <script defer src="./app.js?v=1.3"></script>

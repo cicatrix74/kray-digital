@@ -107,7 +107,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=5.4">
+  <link rel="stylesheet" href="./style.css?v=5.9">
   <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="./vendor/leaflet/leaflet.css"></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -259,6 +259,132 @@
               <strong id="activeGroupLabel" class="highlight-group">Підгрупа 5.1</strong> •
               <span id="activeSourceLabel" class="source-tag" data-i18n="sourceLive">ДТЕК Live Дніпро</span>
             </div>
+          </div>
+
+          <div class="status-mascot" id="statusMascot" aria-hidden="true">
+            <svg class="mascot-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <!-- Happy Cat (Green / Power On) -->
+              <g class="mascot-pose mascot-pose-on">
+                <circle cx="50" cy="52" r="39" fill="rgba(16, 185, 129, 0.16)" class="mascot-halo-on" />
+                <!-- Floating heart & sparkle -->
+                <path d="M77 25 C77 22 73 20 71 23 C69 20 65 22 65 25 C65 29 71 33 71 33 C71 33 77 29 77 25 Z" fill="#fb7185" class="mascot-sparkle s2" />
+                <path d="M21 27 L22.5 22 L24 27 L29 28.5 L24 30 L22.5 35 L21 30 L16 28.5 Z" fill="#34d399" class="mascot-sparkle s1" />
+                <g class="mascot-body-on">
+                  <!-- Subtle low tail peeking out behind hip -->
+                  <path d="M64 84 C73 84 79 80 77 75 C76 72 72 73 72 76 C72 79 68 80 64 80 Z" fill="#d97706" opacity="0.85" class="mascot-cat-tail" />
+                  <!-- Cat body connected to head -->
+                  <path d="M31 87 C31 63 69 63 69 87 Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.3" />
+                  <ellipse cx="50" cy="79" rx="11" ry="8" fill="#fef3c7" />
+                  <!-- Cute front paws -->
+                  <ellipse cx="38" cy="86" rx="5.5" ry="3.5" fill="#fef3c7" stroke="#d97706" stroke-width="1.1" />
+                  <ellipse cx="62" cy="86" rx="5.5" ry="3.5" fill="#fef3c7" stroke="#d97706" stroke-width="1.1" />
+                  <!-- Ears -->
+                  <polygon points="31,41 27,20 43,31" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round" />
+                  <polygon points="69,41 73,20 57,31" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round" />
+                  <polygon points="32,38 30,25 40,32" fill="#fda4af" />
+                  <polygon points="68,38 70,25 60,32" fill="#fda4af" />
+                  <!-- Head -->
+                  <ellipse cx="50" cy="50" rx="22" ry="18.5" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" />
+                  <!-- Forehead tabby mark -->
+                  <path d="M46 34.5 L47 38.5 M50 34 L50 39 M54 34.5 L53 38.5" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" />
+                  <!-- Happy eyes -->
+                  <path d="M38 48 Q41.5 43.5 45 48" stroke="#451a03" stroke-width="2.6" stroke-linecap="round" fill="none" />
+                  <path d="M55 48 Q58.5 43.5 62 48" stroke="#451a03" stroke-width="2.6" stroke-linecap="round" fill="none" />
+                  <!-- Rosy cheeks -->
+                  <circle cx="35" cy="53" r="2.8" fill="#fb7185" opacity="0.55" />
+                  <circle cx="65" cy="53" r="2.8" fill="#fb7185" opacity="0.55" />
+                  <!-- Nose & cat smile -->
+                  <polygon points="48,52 52,52 50,54.5" fill="#fb7185" />
+                  <path d="M44 56 Q47 59 50 55.5 Q53 59 56 56" stroke="#451a03" stroke-width="2" stroke-linecap="round" fill="none" />
+                  <!-- Whiskers -->
+                  <path d="M26 50 L34 51 M26 55 L34 54 M74 50 L66 51 M74 55 L66 54" stroke="#92400e" stroke-width="1.4" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <!-- Thoughtful Cat (Yellow / Maybe) -->
+              <g class="mascot-pose mascot-pose-maybe">
+                <circle cx="50" cy="52" r="39" fill="rgba(245, 158, 11, 0.14)" class="mascot-halo-maybe" />
+                <text x="77" y="25" font-size="17" font-weight="800" fill="#fbbf24" class="mascot-question">?</text>
+                <circle cx="72" cy="32" r="2" fill="#fde68a" class="mascot-think-dot d1" />
+                <circle cx="67" cy="37" r="1.5" fill="#fde68a" class="mascot-think-dot d2" />
+                <g class="mascot-body-maybe">
+                  <!-- Subtle low tail peeking out behind hip -->
+                  <path d="M64 84 C73 84 79 80 77 75 C76 72 72 73 72 76 C72 79 68 80 64 80 Z" fill="#b45309" opacity="0.85" />
+                  <!-- Cat body connected to head -->
+                  <path d="M31 87 C31 63 69 63 69 87 Z" fill="#d97706" />
+                  <ellipse cx="50" cy="79" rx="11" ry="8" fill="#fef3c7" />
+                  <!-- Cute front paws -->
+                  <ellipse cx="38" cy="86" rx="5.5" ry="3.5" fill="#fef3c7" stroke="#b45309" stroke-width="1.1" />
+                  <ellipse cx="62" cy="86" rx="5.5" ry="3.5" fill="#fef3c7" stroke="#b45309" stroke-width="1.1" />
+                  <g class="mascot-head-maybe">
+                    <!-- Ears -->
+                    <polygon points="31,41 27,20 43,31" fill="#d97706" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round" />
+                    <polygon points="69,41 73,20 57,31" fill="#d97706" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round" />
+                    <polygon points="32,38 30,25 40,32" fill="#fda4af" />
+                    <polygon points="68,38 70,25 60,32" fill="#fda4af" />
+                    <!-- Head -->
+                    <ellipse cx="50" cy="50" rx="22" ry="18.5" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" />
+                    <!-- Forehead tabby mark -->
+                    <path d="M46 34.5 L47 38.5 M50 34 L50 39 M54 34.5 L53 38.5" stroke="#b45309" stroke-width="1.8" stroke-linecap="round" />
+                    <!-- Eyebrows -->
+                    <path d="M37 43 Q41 41 45 43" stroke="#451a03" stroke-width="2" stroke-linecap="round" fill="none" />
+                    <path d="M55 41 Q59 38 63 41" stroke="#451a03" stroke-width="2" stroke-linecap="round" fill="none" />
+                    <!-- Thinking eyes with glint -->
+                    <circle cx="42" cy="48.5" r="2.7" fill="#451a03" />
+                    <circle cx="42.9" cy="47.6" r="0.9" fill="#ffffff" />
+                    <circle cx="59" cy="48" r="2.7" fill="#451a03" />
+                    <circle cx="59.9" cy="47.1" r="0.9" fill="#ffffff" />
+                    <!-- Nose & mouth -->
+                    <polygon points="48,52.5 52,52.5 50,55" fill="#fb7185" />
+                    <path d="M46 58 Q50 56.5 54 58" stroke="#451a03" stroke-width="2" stroke-linecap="round" fill="none" />
+                    <!-- Whiskers -->
+                    <path d="M26 50 L34 51 M26 55 L34 54 M74 50 L66 51 M74 55 L66 54" stroke="#78350f" stroke-width="1.4" stroke-linecap="round" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- Sleeping Cat (Red / Power Off) -->
+              <g class="mascot-pose mascot-pose-off">
+                <circle cx="50" cy="54" r="39" fill="rgba(239, 68, 68, 0.14)" class="mascot-halo-off" />
+                <!-- Floating Zzz -->
+                <text x="68" y="34" font-size="11" font-weight="800" fill="#fca5a5" class="mascot-zzz z1">z</text>
+                <text x="75" y="26" font-size="13" font-weight="800" fill="#fca5a5" class="mascot-zzz z2">Z</text>
+                <text x="83" y="17" font-size="15" font-weight="800" fill="#fecaca" class="mascot-zzz z3">Z</text>
+                <g class="mascot-cat-sleep">
+                  <!-- Subtle low tail peeking out behind hip -->
+                  <path d="M64 84 C73 84 79 80 77 75 C76 72 72 73 72 76 C72 79 68 80 64 80 Z" fill="#d97706" opacity="0.85" />
+                  <!-- Cat body connected to head -->
+                  <path d="M31 87 C31 63 69 63 69 87 Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.3" />
+                  <ellipse cx="50" cy="79" rx="11" ry="8" fill="#fef3c7" />
+                  <!-- Cute front paws -->
+                  <ellipse cx="38" cy="86" rx="5.5" ry="3.5" fill="#fef3c7" stroke="#d97706" stroke-width="1.1" />
+                  <ellipse cx="62" cy="86" rx="5.5" ry="3.5" fill="#fef3c7" stroke="#d97706" stroke-width="1.1" />
+                  <!-- Gently tilted sleeping head -->
+                  <g transform="rotate(-6 50 53)">
+                    <!-- Ears -->
+                    <polygon points="31,42 27,21 43,32" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round" />
+                    <polygon points="69,42 73,21 57,32" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round" />
+                    <polygon points="32,39 30,26 40,33" fill="#fda4af" />
+                    <polygon points="68,39 70,26 60,33" fill="#fda4af" />
+                    <!-- Head -->
+                    <ellipse cx="50" cy="51" rx="22" ry="18.5" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" />
+                    <!-- Forehead tabby mark -->
+                    <path d="M46 35.5 L47 39.5 M50 35 L50 40 M54 35.5 L53 39.5" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" />
+                    <!-- Closed peaceful sleeping eyes -->
+                    <path d="M38 50 Q41.5 54 45 50" stroke="#451a03" stroke-width="2.4" stroke-linecap="round" fill="none" />
+                    <path d="M55 50 Q58.5 54 62 50" stroke="#451a03" stroke-width="2.4" stroke-linecap="round" fill="none" />
+                    <!-- Rosy cheeks -->
+                    <circle cx="35" cy="54.5" r="2.6" fill="#fb7185" opacity="0.5" />
+                    <circle cx="65" cy="54.5" r="2.6" fill="#fb7185" opacity="0.5" />
+                    <!-- Nose & peaceful mouth -->
+                    <polygon points="48,54 52,54 50,56.5" fill="#fb7185" />
+                    <path d="M46.5 59 Q50 61 53.5 59" stroke="#451a03" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                    <!-- Whiskers -->
+                    <path d="M26 51 L34 52 M26 56 L34 55 M74 51 L66 52 M74 56 L66 55" stroke="#92400e" stroke-width="1.4" stroke-linecap="round" />
+                  </g>
+                </g>
+              </g>
+            </svg>
           </div>
 
           <div class="status-right" id="statusRight">
@@ -664,7 +790,7 @@
   <script defer src="/shared/site-footer.js"></script>
   <script src="./vendor/leaflet/leaflet.js"></script>
   <script src="./i18n.js?v=4.7"></script>
-  <script src="./app.js?v=5.7"></script>
+  <script src="./app.js?v=5.8"></script>
   <script src="./map.js?v=5.1"></script>
 </body>
 </html>
