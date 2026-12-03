@@ -561,6 +561,8 @@ app.post('/api/sync-live', async (_req, res) => {
   res.json({ success: true, status: 'Синхронізовано з YASNO/ДТЕК Live', lastSync: new Date().toISOString() });
 });
 
+let dailyScheduleTracker: { date: string; sig: string; count: number } = { date: '', sig: '', count: 0 };
+
 app.get('/api/schedule', async (req, res) => {
   const group = (req.query.group as string) || '5.1';
   const [yasno, dtekMirror] = await Promise.all([
@@ -577,15 +579,28 @@ app.get('/api/schedule', async (req, res) => {
     tomorrowMatrix[sub] = parseDaySchedule(sub, true, yasno, dtekMirror).hours.map(h => h.status);
   });
 
+  const todayData = parseDaySchedule(group, false, yasno, dtekMirror);
+  const todayStr = toKyivDateStr(new Date());
+  const matrixSig = JSON.stringify(todayMatrix);
+  if (todayData.status !== 'WaitingForSchedule') {
+    if (dailyScheduleTracker.date !== todayStr) {
+      dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0 };
+    } else if (dailyScheduleTracker.sig && dailyScheduleTracker.sig !== matrixSig) {
+      dailyScheduleTracker.sig = matrixSig;
+      dailyScheduleTracker.count += 1;
+    }
+  }
+
   res.json({
     success: true,
     provider: 'dtek_dnipro',
     group: group,
     groups: activeGroups,
-    today: parseDaySchedule(group, false, yasno, dtekMirror),
+    today: todayData,
     tomorrow: parseDaySchedule(group, true, yasno, dtekMirror),
     todayMatrix: todayMatrix,
-    tomorrowMatrix: tomorrowMatrix
+    tomorrowMatrix: tomorrowMatrix,
+    scheduleChangesToday: dailyScheduleTracker.date === todayStr ? dailyScheduleTracker.count : 0
   });
 });
 

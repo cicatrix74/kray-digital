@@ -371,6 +371,33 @@ function showScheduleUpdateToast(message, targetDay) {
   }, 8000);
 }
 
+function updateDailyScheduleChangesBadge(data, todaySig, effectiveGroup) {
+  const badge = document.getElementById('scheduleChangesBadge');
+  if (!badge) return;
+  const todayDate = (data && data.today && data.today.date) || new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
+  const todayStatus = (data && data.today && data.today.status) || '';
+  const storageKey = `kray_sched_changes_v1_${currentProvider}_${effectiveGroup}`;
+  let record = { date: todayDate, sig: todaySig, count: 0 };
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.date === todayDate) {
+        record = parsed;
+        if (todayStatus !== 'WaitingForSchedule' && record.sig && record.sig !== todaySig) {
+          record.count = Number(record.count || 0) + 1;
+          record.sig = todaySig;
+        }
+      }
+    }
+    localStorage.setItem(storageKey, JSON.stringify(record));
+  } catch {}
+  const totalCount = Math.max(Number((data && data.scheduleChangesToday) || 0), Number(record.count || 0));
+  const lang = (window.i18n && window.i18n.current) || 'uk';
+  const lbl = lang === 'en' ? 'Changes today:' : (lang === 'ru' ? 'Изменений за день:' : 'Змін за день:');
+  badge.innerHTML = `${lbl} <strong>${totalCount}</strong>`;
+}
+
 function checkScheduleChangeAndNotify(data) {
   const effectiveGroup = currentGroup || (data && data.group) || '5.1';
   const watchKey = `${currentProvider}_${effectiveGroup}`;
@@ -381,6 +408,8 @@ function checkScheduleChangeAndNotify(data) {
 
   const todaySig = `${todayStatus}|${todayHours.map(h => h.status).join(',')}`;
   const tomorrowSig = `${tomorrowStatus}|${tomorrowHours.map(h => h.status).join(',')}`;
+
+  updateDailyScheduleChangesBadge(data, todaySig, effectiveGroup);
 
   if (lastScheduleWatchKey !== watchKey) {
     lastScheduleWatchKey = watchKey;

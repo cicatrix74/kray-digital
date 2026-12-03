@@ -707,6 +707,19 @@ export async function onRequest(context) {
 
     const todaySched = parseDaySchedule(group, false, yasno, dtekMirror);
     const tomorrowSched = parseDaySchedule(group, true, yasno, dtekMirror);
+    const todayStr = toKyivDateStr(new Date());
+    const matrixSig = JSON.stringify(todayMatrix);
+    if (!globalThis.__dailyScheduleTracker) {
+      globalThis.__dailyScheduleTracker = { date: '', sig: '', count: 0 };
+    }
+    if (todaySched.status !== 'WaitingForSchedule') {
+      if (globalThis.__dailyScheduleTracker.date !== todayStr) {
+        globalThis.__dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0 };
+      } else if (globalThis.__dailyScheduleTracker.sig && globalThis.__dailyScheduleTracker.sig !== matrixSig) {
+        globalThis.__dailyScheduleTracker.sig = matrixSig;
+        globalThis.__dailyScheduleTracker.count += 1;
+      }
+    }
 
     return new Response(JSON.stringify({
       success: true,
@@ -716,7 +729,8 @@ export async function onRequest(context) {
       today: todaySched,
       tomorrow: tomorrowSched,
       todayMatrix: todayMatrix,
-      tomorrowMatrix: tomorrowMatrix
+      tomorrowMatrix: tomorrowMatrix,
+      scheduleChangesToday: globalThis.__dailyScheduleTracker.date === todayStr ? globalThis.__dailyScheduleTracker.count : 0
     }), { headers: corsHeaders });
   }
 
