@@ -1268,13 +1268,15 @@ interface AirThreatItem {
   to: [number, number];
   orbit?: boolean;
   label: string;
+  oblast?: string;
+  raion?: string;
   text: string;
   publishedAt: string;
   url: string;
   sourceHandle?: string;
 }
 
-const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; coords: [number, number] }[] = [
+const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; raion?: string; coords: [number, number] }[] = [
   // Точні локації, райони та житломасиви м. Дніпро і передмість
   { patterns: ['перемог', 'побед'], label: 'Дніпро (Перемога)', oblast: 'Дніпропетровська область', coords: [48.416, 35.068] },
   { patterns: ['топол'], label: 'Дніпро (Тополя)', oblast: 'Дніпропетровська область', coords: [48.404, 35.016] },
@@ -1291,54 +1293,66 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; coo
   { patterns: ['лівий берег', 'лівого берег'], label: 'Дніпро (Лівий берег)', oblast: 'Дніпропетровська область', coords: [48.502, 35.075] },
   { patterns: ['правий берег', 'правого берег'], label: 'Дніпро (Правий берег)', oblast: 'Дніпропетровська область', coords: [48.452, 35.018] },
   { patterns: ['підгородн'], label: 'Підгородне', oblast: 'Дніпропетровська область', coords: [48.55, 35.10] },
-  { patterns: ['м. дніпр', 'на дніпро', 'до дніпра', 'дніпра', 'дніпру', 'дніпрі', 'дніпро'], label: 'Дніпро', oblast: 'Дніпропетровська область', coords: [48.4647, 35.0462] },
+  { patterns: ['м. дніпр', 'на дніпро', 'до дніпра', 'дніпра', 'дніпру', 'дніпрі', 'дніпро'], label: 'Дніпро', oblast: 'Дніпропетровська область', raion: 'Дніпровський', coords: [48.4647, 35.0462] },
   // Точні міста та громади Дніпропетровської області
-  { patterns: ['павлоград'], label: 'Павлоград', oblast: 'Дніпропетровська область', coords: [48.534, 35.871] },
-  { patterns: ['кривий ріг', 'кривого рогу', 'кривому розі', 'крив'], label: 'Кривий Ріг', oblast: 'Дніпропетровська область', coords: [47.910, 33.392] },
-  { patterns: ['кам\'янськ', 'каменск'], label: 'Кам\'янське', oblast: 'Дніпропетровська область', coords: [48.516, 34.613] },
-  { patterns: ['самар', 'новомоск'], label: 'Самар (Новомосковськ)', oblast: 'Дніпропетровська область', coords: [48.638, 35.258] },
-  { patterns: ['синельник'], label: 'Синельникове', oblast: 'Дніпропетровська область', coords: [48.318, 35.512] },
-  { patterns: ['нікопол'], label: 'Нікополь', oblast: 'Дніпропетровська область', coords: [47.577, 34.396] },
-  { patterns: ['марган'], label: 'Марганець', oblast: 'Дніпропетровська область', coords: [47.646, 34.627] },
-  { patterns: ['покровськ'], label: 'Покровське', oblast: 'Дніпропетровська область', coords: [47.983, 36.235] },
-  { patterns: ['покров'], label: 'Покров', oblast: 'Дніпропетровська область', coords: [47.654, 34.084] },
-  { patterns: ['жовті вод', 'жовтих вод'], label: 'Жовті Води', oblast: 'Дніпропетровська область', coords: [48.347, 33.503] },
-  { patterns: ['п\'ятихат', 'пятихат'], label: 'П\'ятихатки', oblast: 'Дніпропетровська область', coords: [48.414, 33.704] },
-  { patterns: ['вільногір'], label: 'Вільногірськ', oblast: 'Дніпропетровська область', coords: [48.478, 34.027] },
-  { patterns: ['верхньодніпр'], label: 'Верхньодніпровськ', oblast: 'Дніпропетровська область', coords: [48.645, 34.337] },
-  { patterns: ['апостолов'], label: 'Апостолове', oblast: 'Дніпропетровська область', coords: [47.661, 33.714] },
-  { patterns: ['зеленодоль'], label: 'Зеленодольськ', oblast: 'Дніпропетровська область', coords: [47.564, 33.646] },
-  { patterns: ['васильків'], label: 'Васильківка', oblast: 'Дніпропетровська область', coords: [48.203, 36.028] },
-  { patterns: ['межов', 'межів'], label: 'Межова', oblast: 'Дніпропетровська область', coords: [48.254, 36.733] },
-  { patterns: ['петропавлів'], label: 'Петропавлівка', oblast: 'Дніпропетровська область', coords: [48.455, 36.438] },
-  { patterns: ['чаплин'], label: 'Чаплине', oblast: 'Дніпропетровська область', coords: [48.128, 36.236] },
-  { patterns: ['магдалинів'], label: 'Магдалинівка', oblast: 'Дніпропетровська область', coords: [48.920, 34.916] },
-  { patterns: ['царичан'], label: 'Царичанка', oblast: 'Дніпропетровська область', coords: [48.940, 34.480] },
-  { patterns: ['перещепин'], label: 'Перещепине', oblast: 'Дніпропетровська область', coords: [49.018, 35.367] },
-  { patterns: ['солон'], label: 'Солоне', oblast: 'Дніпропетровська область', coords: [48.206, 34.872] },
-  { patterns: ['софіїв'], label: 'Софіївка', oblast: 'Дніпропетровська область', coords: [48.055, 33.873] },
-  { patterns: ['томаків'], label: 'Томаківка', oblast: 'Дніпропетровська область', coords: [47.813, 34.745] },
-  { patterns: ['шахтарськ', 'першотравен'], label: 'Шахтарське', oblast: 'Дніпропетровська область', coords: [48.348, 36.404] },
-  { patterns: ['тернів'], label: 'Тернівка', oblast: 'Дніпропетровська область', coords: [48.523, 36.082] },
-  { patterns: ['просян'], label: 'Просяна', oblast: 'Дніпропетровська область', coords: [48.131, 36.531] },
-  { patterns: ['широк'], label: 'Широке', oblast: 'Дніпропетровська область', coords: [47.690, 33.260] },
-  { patterns: ['кринич'], label: 'Кринички', oblast: 'Дніпропетровська область', coords: [48.374, 34.467] },
+  { patterns: ['павлоград'], label: 'Павлоград', oblast: 'Дніпропетровська область', raion: 'Павлоградський', coords: [48.534, 35.871] },
+  { patterns: ['кривий ріг', 'кривого рогу', 'кривому розі', 'крив'], label: 'Кривий Ріг', oblast: 'Дніпропетровська область', raion: 'Криворізький', coords: [47.910, 33.392] },
+  { patterns: ['кам\'янськ', 'каменск'], label: 'Кам\'янське', oblast: 'Дніпропетровська область', raion: 'Кам\'янський', coords: [48.516, 34.613] },
+  { patterns: ['самар', 'новомоск'], label: 'Самар (Новомосковськ)', oblast: 'Дніпропетровська область', raion: 'Самарівський', coords: [48.638, 35.258] },
+  { patterns: ['синельник'], label: 'Синельникове', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.318, 35.512] },
+  { patterns: ['нікопол'], label: 'Нікополь', oblast: 'Дніпропетровська область', raion: 'Нікопольський', coords: [47.577, 34.396] },
+  { patterns: ['марган'], label: 'Марганець', oblast: 'Дніпропетровська область', raion: 'Нікопольський', coords: [47.646, 34.627] },
+  { patterns: ['покровськ'], label: 'Покровське', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [47.983, 36.235] },
+  { patterns: ['покров'], label: 'Покров', oblast: 'Дніпропетровська область', raion: 'Нікопольський', coords: [47.654, 34.084] },
+  { patterns: ['жовті вод', 'жовтих вод'], label: 'Жовті Води', oblast: 'Дніпропетровська область', raion: 'Кам\'янський', coords: [48.347, 33.503] },
+  { patterns: ['п\'ятихат', 'пятихат'], label: 'П\'ятихатки', oblast: 'Дніпропетровська область', raion: 'Кам\'янський', coords: [48.414, 33.704] },
+  { patterns: ['вільногір'], label: 'Вільногірськ', oblast: 'Дніпропетровська область', raion: 'Кам\'янський', coords: [48.478, 34.027] },
+  { patterns: ['верхньодніпр'], label: 'Верхньодніпровськ', oblast: 'Дніпропетровська область', raion: 'Кам\'янський', coords: [48.645, 34.337] },
+  { patterns: ['апостолов'], label: 'Апостолове', oblast: 'Дніпропетровська область', raion: 'Криворізький', coords: [47.661, 33.714] },
+  { patterns: ['зеленодоль'], label: 'Зеленодольськ', oblast: 'Дніпропетровська область', raion: 'Криворізький', coords: [47.564, 33.646] },
+  { patterns: ['васильків'], label: 'Васильківка', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.203, 36.028] },
+  { patterns: ['межов', 'межів'], label: 'Межова', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.254, 36.733] },
+  { patterns: ['петропавлів'], label: 'Петропавлівка', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.455, 36.438] },
+  { patterns: ['чаплин'], label: 'Чаплине', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.128, 36.236] },
+  { patterns: ['магдалинів'], label: 'Магдалинівка', oblast: 'Дніпропетровська область', raion: 'Самарівський', coords: [48.920, 34.916] },
+  { patterns: ['царичан'], label: 'Царичанка', oblast: 'Дніпропетровська область', raion: 'Дніпровський', coords: [48.940, 34.480] },
+  { patterns: ['перещепин'], label: 'Перещепине', oblast: 'Дніпропетровська область', raion: 'Самарівський', coords: [49.018, 35.367] },
+  { patterns: ['солон'], label: 'Солоне', oblast: 'Дніпропетровська область', raion: 'Дніпровський', coords: [48.206, 34.872] },
+  { patterns: ['софіїв'], label: 'Софіївка', oblast: 'Дніпропетровська область', raion: 'Криворізький', coords: [48.055, 33.873] },
+  { patterns: ['томаків'], label: 'Томаківка', oblast: 'Дніпропетровська область', raion: 'Нікопольський', coords: [47.813, 34.745] },
+  { patterns: ['шахтарськ', 'першотравен'], label: 'Шахтарське', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.348, 36.404] },
+  { patterns: ['тернів'], label: 'Тернівка', oblast: 'Дніпропетровська область', raion: 'Павлоградський', coords: [48.523, 36.082] },
+  { patterns: ['просян'], label: 'Просяна', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.131, 36.531] },
+  { patterns: ['широк'], label: 'Широке', oblast: 'Дніпропетровська область', raion: 'Криворізький', coords: [47.690, 33.260] },
+  { patterns: ['кринич'], label: 'Кринички', oblast: 'Дніпропетровська область', raion: 'Кам\'янський', coords: [48.374, 34.467] },
+  { patterns: ['славгород'], label: 'Славгород', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.299, 35.515] },
+  { patterns: ['юріївк', 'юриївк'], label: 'Юріївка', oblast: 'Дніпропетровська область', raion: 'Павлоградський', coords: [48.738, 35.973] },
   { patterns: ['дніпропетровщ'], label: 'Дніпропетровщина', oblast: 'Дніпропетровська область', coords: [48.46, 35.05] },
-  // Інші регіони та обласні центри України
-  { patterns: ['київ', 'м. київ'], label: 'Київ', oblast: 'Київська область', coords: [50.450, 30.523] },
-  { patterns: ['київщ', 'вишгород', 'бровар', 'бориспіль', 'васильк', 'білої церк', 'біла церк', 'ірпін', 'обух'], label: 'Київщина', oblast: 'Київська область', coords: [50.45, 30.52] },
-  { patterns: ['харків', 'чугуїв', 'ізюм', 'лозов', 'куп\'ян', 'балакл', 'зміїв'], label: 'Харків', oblast: 'Харківська область', coords: [49.993, 36.230] },
-  { patterns: ['татарбунар', 'ізмаїл', 'білгород-дніст', 'заток', 'кілі', 'вилкове'], label: 'Південь Одещини', oblast: 'Одеська область', coords: [45.84, 29.61] },
-  { patterns: ['одес', 'чорноморськ', 'південне'], label: 'Одеса', oblast: 'Одеська область', coords: [46.482, 30.723] },
+  // Інші регіони, райцентри та обласні центри України
+  { patterns: ['київ', 'м. київ'], label: 'Київ', oblast: 'м. Київ', coords: [50.450, 30.523] },
+  { patterns: ['білої церк', 'біла церк'], label: 'Біла Церква', oblast: 'Київська область', raion: 'Білоцерківський', coords: [49.796, 30.115] },
+  { patterns: ['київщ', 'вишгород', 'бровар', 'бориспіль', 'васильк', 'ірпін', 'обух'], label: 'Київщина', oblast: 'Київська область', coords: [50.45, 30.52] },
+  { patterns: ['чугуїв', 'зміїв'], label: 'Чугуїв', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.835, 36.685] },
+  { patterns: ['ізюм', 'балакл'], label: 'Ізюм / Балаклія', oblast: 'Харківська область', raion: 'Ізюмський', coords: [49.212, 37.256] },
+  { patterns: ['лозов'], label: 'Лозова', oblast: 'Харківська область', raion: 'Лозівський', coords: [48.889, 36.316] },
+  { patterns: ['куп\'ян', 'купян'], label: 'Куп\'янськ', oblast: 'Харківська область', raion: 'Куп\'янський', coords: [49.713, 37.615] },
+  { patterns: ['барвінков'], label: 'Барвінкове', oblast: 'Харківська область', raion: 'Ізюмський', coords: [48.905, 37.015] },
+  { patterns: ['близнюк'], label: 'Близнюки', oblast: 'Харківська область', raion: 'Лозівський', coords: [48.854, 36.555] },
+  { patterns: ['харківщ'], label: 'Харківщина', oblast: 'Харківська область', coords: [49.993, 36.230] },
+  { patterns: ['харків'], label: 'Харків', oblast: 'Харківська область', raion: 'Харківський', coords: [49.993, 36.230] },
+  { patterns: ['татарбунар', 'ізмаїл', 'білгород-дніст', 'заток', 'кілі', 'вилкове'], label: 'Південь Одещини', oblast: 'Одеська область', raion: 'Ізмаїльський', coords: [45.84, 29.61] },
+  { patterns: ['одес', 'чорноморськ', 'південне'], label: 'Одеса', oblast: 'Одеська область', raion: 'Одеський', coords: [46.482, 30.723] },
   { patterns: ['запоріж', 'мелітопол', 'бердян', 'орех', 'гуляйп'], label: 'Запоріжжя', oblast: 'Запорізька область', coords: [47.839, 35.140] },
-  { patterns: ['кобеляк', 'кобеляц'], label: 'Кобеляки', oblast: 'Полтавська область', coords: [49.146, 34.200] },
-  { patterns: ['кременч'], label: 'Кременчук', oblast: 'Полтавська область', coords: [49.068, 33.420] },
-  { patterns: ['полтав', 'миргород', 'лубн', 'гадяч'], label: 'Полтава', oblast: 'Полтавська область', coords: [49.588, 34.551] },
+  { patterns: ['кобеляк', 'кобеляц'], label: 'Кобеляки', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.146, 34.200] },
+  { patterns: ['кременч'], label: 'Кременчук', oblast: 'Полтавська область', raion: 'Кременчуцький', coords: [49.068, 33.420] },
+  { patterns: ['полтав', 'миргород', 'лубн', 'гадяч'], label: 'Полтава', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.588, 34.551] },
   { patterns: ['сум', 'конотоп', 'шостк', 'охтир', 'ромен', 'глухів'], label: 'Суми', oblast: 'Сумська область', coords: [50.908, 34.798] },
   { patterns: ['черніг', 'ніжин', 'прилук', 'бахмач', 'новгород-сівер'], label: 'Чернігів', oblast: 'Чернігівська область', coords: [51.498, 31.289] },
-  { patterns: ['черкас', 'умань', 'сміл', 'канів', 'золотонош'], label: 'Черкаси', oblast: 'Черкаська область', coords: [49.444, 32.060] },
-  { patterns: ['очак'], label: 'Очаків', oblast: 'Миколаївська область', coords: [46.619, 31.539] },
-  { patterns: ['миколаїв', 'первомайс', 'вознесен', 'баштан'], label: 'Миколаїв', oblast: 'Миколаївська область', coords: [46.975, 31.995] },
+  { patterns: ['умань', 'уман'], label: 'Умань', oblast: 'Черкаська область', raion: 'Уманський', coords: [48.748, 30.221] },
+  { patterns: ['черкас', 'сміл', 'канів', 'золотонош'], label: 'Черкаси', oblast: 'Черкаська область', raion: 'Черкаський', coords: [49.444, 32.060] },
+  { patterns: ['очак'], label: 'Очаків', oblast: 'Миколаївська область', raion: 'Миколаївський', coords: [46.619, 31.539] },
+  { patterns: ['первомайс'], label: 'Первомайськ', oblast: 'Миколаївська область', raion: 'Первомайський', coords: [48.044, 30.850] },
+  { patterns: ['миколаїв', 'вознесен', 'баштан'], label: 'Миколаїв', oblast: 'Миколаївська область', raion: 'Миколаївський', coords: [46.975, 31.995] },
   { patterns: ['херсон', 'берислав', 'кахов', 'скадов'], label: 'Херсон', oblast: 'Херсонська область', coords: [46.635, 32.617] },
   { patterns: ['кропивниц', 'кіровоград', 'олександрі', 'знам\'ян', 'світловод'], label: 'Кропивницький', oblast: 'Кіровоградська область', coords: [48.508, 32.262] },
   { patterns: ['вінниц', 'жмерин', 'могилів-поділь', 'гайсин', 'лажиж', 'тульчин'], label: 'Вінниця', oblast: 'Вінницька область', coords: [49.233, 28.468] },
@@ -1351,7 +1365,9 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; coo
   { patterns: ['івано-франк', 'прикарпат', 'коломи', 'калуш', 'бурштин'], label: 'Івано-Франківськ', oblast: 'Івано-Франківська область', coords: [48.923, 24.711] },
   { patterns: ['чернів', 'буковин'], label: 'Чернівці', oblast: 'Чернівецька область', coords: [48.292, 25.935] },
   { patterns: ['ужгород', 'закарпат', 'мукач'], label: 'Ужгород', oblast: 'Закарпатська область', coords: [48.621, 22.288] },
-  { patterns: ['донец', 'краматор', 'слов\'ян', 'покровс', 'добропіл'], label: 'Донецьк', oblast: 'Донецька область', coords: [48.016, 37.803] },
+  { patterns: ['краматор', 'слов\'ян'], label: 'Краматорськ / Слов\'янськ', oblast: 'Донецька область', raion: 'Краматорський', coords: [48.738, 37.584] },
+  { patterns: ['покровс', 'добропіл'], label: 'Покровськ', oblast: 'Донецька область', raion: 'Покровський', coords: [48.282, 37.175] },
+  { patterns: ['донец'], label: 'Донецьк', oblast: 'Донецька область', coords: [48.016, 37.803] },
   { patterns: ['луган'], label: 'Луганськ', oblast: 'Луганська область', coords: [48.574, 39.308] },
   { patterns: ['сімферопол'], label: 'Сімферополь', oblast: 'АР Крим', coords: [44.952, 34.102] },
   { patterns: ['крим', 'чорн', 'моря', 'азов'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] },
@@ -1360,20 +1376,46 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; coo
 let cachedAirThreats: AirThreatItem[] = [];
 let lastAirThreatsFetch = 0;
 
-function isOblastActiveInAlerts(alertsData: any, oblast: string): boolean {
+function isOblastActiveInAlerts(alertsData: any, oblast: string, raion?: string): boolean {
   if (!alertsData || !alertsData.states) return true;
   const info = alertsData.states[oblast];
-  if (!info) return true;
-  if (info.enabled || info.alert_level === 'red' || info.alert_level === 'yellow') return true;
-  const distEntries = Object.values(info.districts || {}) as any[];
-  return distEntries.some((dv) => dv && dv.enabled);
+  if (!info) return oblast === 'м. Київ' ? false : true;
+  if (info.enabled) return true;
+  const districts = info.districts || {};
+  if (raion) {
+    const rLower = raion.toLowerCase();
+    for (const [dName, dv] of Object.entries(districts) as [string, any][]) {
+      if (dName.toLowerCase().includes(rLower)) {
+        return Boolean(dv && dv.enabled);
+      }
+    }
+  }
+  return Object.values(districts).some((dv: any) => dv && dv.enabled);
+}
+
+function findActiveYellowTargetInOblast(alertsData: any, oblast: string): { label: string; coords: [number, number] } | null {
+  if (!alertsData || !alertsData.states) return null;
+  const info = alertsData.states[oblast];
+  if (!info || info.enabled || !info.districts) return null;
+  const activeDistNames = Object.entries(info.districts)
+    .filter(([, dv]: [string, any]) => dv && dv.enabled)
+    .map(([dName]) => dName.toLowerCase());
+  if (!activeDistNames.length) return null;
+  for (const loc of THREAT_LOCATIONS) {
+    if (loc.oblast !== oblast || !loc.raion) continue;
+    const rLower = loc.raion.toLowerCase();
+    if (activeDistNames.some((dn) => dn.includes(rLower))) {
+      return { label: loc.label, coords: loc.coords };
+    }
+  }
+  return null;
 }
 
 function detectThreatKindFromLower(lower: string): AirThreatItem['kind'] | null {
   const isKab = /\bкаб|\bуаб|авіабомб|керован.*бомб/i.test(lower);
   const isMissile = /ракет|баліст|калібр|кинджал|іскандер|бандерол|х-101|х-59|х-22|х-55/i.test(lower);
   const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
-  const isDrone = /бпла|шахед|shahed|безпілот|дрон/i.test(lower);
+  const isDrone = /бпла|шахед|shahed|безпілот|дрон|(?:^|[\s,(])\d+\s*[хx](?=$|[\s.,!])/i.test(lower);
   const isPpo = /працює\s*ппо|робота\s*ппо|збито|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
   const isExplosion = /вибух|приліт|прильот|гучно|бабах/i.test(lower);
   if (!isKab && !isMissile && !isRecon && !isDrone && !isPpo && !isExplosion) return null;
@@ -1414,24 +1456,32 @@ function parseThreatItemsFromText(opts: {
     if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб') && !lower.includes('вибух') && !lower.includes('ппо')) return;
     const kind = detectThreatKindFromLower(lower) || postKind;
 
-    const matched: { label: string; oblast: string; coords: [number, number]; idx: number }[] = [];
+    const matched: { label: string; oblast: string; raion?: string; coords: [number, number]; idx: number }[] = [];
+    const maskedLower = lower
+      .replace(/дніпропетровщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+      .replace(/харківщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length));
     for (const loc of THREAT_LOCATIONS) {
+      const hay = (loc.label === 'Дніпро' || loc.label === 'Харків') ? maskedLower : lower;
       let bestIdx = -1;
       for (const pat of loc.patterns) {
-        const idx = lower.indexOf(pat);
+        const idx = hay.indexOf(pat);
         if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
       }
       if (bestIdx !== -1 && !matched.some((m) => m.label === loc.label)) {
-        matched.push({ label: loc.label, oblast: loc.oblast, coords: loc.coords, idx: bestIdx });
+        matched.push({ label: loc.label, oblast: loc.oblast, raion: loc.raion, coords: loc.coords, idx: bestIdx });
       }
     }
     if (matched.length === 0) return;
     matched.sort((a, b) => a.idx - b.idx);
 
-    const hasSpecificDniproCity = matched.some((m) => m.oblast === 'Дніпропетровська область' && m.label !== 'Дніпропетровщина');
-    let filteredMatched = hasSpecificDniproCity
-      ? matched.filter((m) => m.label !== 'Дніпропетровщина')
-      : matched;
+    const hasSpecificCityInOblast = (obl: string, genericLbl: string) =>
+      matched.some((m) => m.oblast === obl && m.label !== genericLbl);
+    let filteredMatched = matched.filter((m) => {
+      if (m.label === 'Дніпропетровщина' && hasSpecificCityInOblast('Дніпропетровська область', 'Дніпропетровщина')) return false;
+      if (m.label === 'Харківщина' && hasSpecificCityInOblast('Харківська область', 'Харківщина')) return false;
+      if (m.label === 'Київщина' && hasSpecificCityInOblast('Київська область', 'Київщина')) return false;
+      return true;
+    });
 
     // Preposition-aware swap: "для/загроза/по <Target> ... з/із/через/від <Source>"
     if (filteredMatched.length >= 2) {
@@ -1454,7 +1504,7 @@ function parseThreatItemsFromText(opts: {
       const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
       const fliesEastFromRear = sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
       if (fliesEastFromRear || spanDeg > 4.5) {
-        if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast) && isOblastActiveInAlerts(alertsData, sourceLoc.oblast)) {
+        if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveInAlerts(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
           targetLoc = sourceLoc;
         }
         forceSinglePoint = true;
@@ -1462,7 +1512,15 @@ function parseThreatItemsFromText(opts: {
     }
 
     if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
-    if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast)) return;
+    if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion)) return;
+
+    // If a generic oblast marker was matched (no raion) and the oblast is only yellow in specific districts, aim at an active yellow district
+    if (!targetLoc.raion) {
+      const yellowSub = findActiveYellowTargetInOblast(alertsData, targetLoc.oblast);
+      if (yellowSub) {
+        targetLoc = { ...targetLoc, label: yellowSub.label, coords: yellowSub.coords };
+      }
+    }
 
     let from: [number, number];
     let to: [number, number];
@@ -1503,6 +1561,8 @@ function parseThreatItemsFromText(opts: {
       to,
       orbit,
       label: labelText,
+      oblast: targetLoc.oblast,
+      raion: targetLoc.raion || '',
       text: seg.slice(0, 220),
       publishedAt,
       url,

@@ -281,14 +281,21 @@
     if (raionsLayer) map.removeLayer(raionsLayer);
     Object.keys(featureLayersByUkName).forEach(k => delete featureLayersByUkName[k]);
 
+    const threatenedRaions = [...latestThreats, ...chatThreats]
+      .map((t) => (t && t.raion ? String(t.raion).toLowerCase() : ''))
+      .filter(Boolean);
+
     const activeRaionFill = {};
     const activeRaionTooltip = {};
     for (const info of Object.values(regionsMap)) {
       if (!info || !Array.isArray(info.activeDistricts)) continue;
       for (const dn of info.activeDistricts) {
-        activeRaionTooltip[dn] = info.status === 'yellow' ? 'yellow' : 'red';
+        const dnLower = String(dn).toLowerCase();
+        const hasDirectThreat = threatenedRaions.some((r) => dnLower.includes(r));
+        const st = hasDirectThreat ? 'red' : (info.status === 'yellow' ? 'yellow' : 'red');
+        activeRaionTooltip[dn] = st;
         if (info.status === 'yellow') {
-          activeRaionFill[dn] = 'yellow';
+          activeRaionFill[dn] = st;
         }
       }
     }
@@ -1335,6 +1342,7 @@
       const channels = Array.isArray(data.channels) ? data.channels : [];
       const posts = Array.isArray(data.posts) ? data.posts : [];
       chatThreats = Array.isArray(data.threats) ? data.threats : [];
+      renderMapAndList();
       renderThreats();
 
       const renderChannelIcon = (avatar, label, title, cls) => {
