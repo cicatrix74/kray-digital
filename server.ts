@@ -1416,7 +1416,7 @@ function detectThreatKindFromLower(lower: string): AirThreatItem['kind'] | null 
   const isMissile = /ракет|баліст|калібр|кинджал|іскандер|бандерол|х-101|х-59|х-22|х-55/i.test(lower);
   const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
   const isDrone = /бпла|шахед|shahed|безпілот|дрон|(?:^|[\s,(])\d+\s*[хx](?=$|[\s.,!])/i.test(lower);
-  const isPpo = /працює\s*ппо|робота\s*ппо|збито|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
+  const isPpo = /працює\s*ппо|робота\s*ппо|збит|збили|сбили|сбито|сбити|знищен|приземлил|відмінусувал|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
   const isExplosion = /вибух|приліт|прильот|гучно|бабах/i.test(lower);
   if (!isKab && !isMissile && !isRecon && !isDrone && !isPpo && !isExplosion) return null;
   return isExplosion ? 'explosion' : (isPpo ? 'ppo' : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : 'drone'))));
@@ -1889,6 +1889,103 @@ app.get('/api/frontline', async (_req, res) => {
       });
     }
     res.status(503).json({ success: false, error: 'Frontline feed temporarily unavailable' });
+  }
+});
+
+let cachedFrontlineStats: { ts: number; data: any } | null = null;
+
+function calcOccupiedAreaKm2(fc: any): number {
+  const R = 6378137;
+  const ringArea = (pts: number[][]): number => {
+    if (!Array.isArray(pts) || pts.length < 3) return 0;
+    let s = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[i + 1];
+      s += ((x2 - x1) * Math.PI) / 180 * (2 + Math.sin((y1 * Math.PI) / 180) + Math.sin((y2 * Math.PI) / 180));
+    }
+    return Math.abs((s * R * R) / 2) / 1e6;
+  };
+  let sum = 0;
+  const features = Array.isArray(fc?.features) ? fc.features : [];
+  for (const f of features) {
+    const n = String(f?.properties?.name || '');
+    if (!n.startsWith('Окуповано') && !n.startsWith('ОРДЛО') && !n.startsWith('Окупований Крим')) continue;
+    const g = f?.geometry;
+    if (!g) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+    for (const p of polys) {
+      if (p[0]) sum += ringArea(p[0]);
+      for (let h = 1; h < p.length; h++) sum -= ringArea(p[h]);
+    }
+  }
+  return sum;
+}
+
+app.get('/api/frontline-stats', async (_req, res) => {
+  const now = Date.now();
+  if (cachedFrontlineStats && now - cachedFrontlineStats.ts < 1800000) {
+    return res.json(cachedFrontlineStats.data);
+  }
+  try {
+    const histResp = await fetch('https://deepstatemap.live/api/history/public', {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+    });
+    if (!histResp.ok) throw new Error(`HTTP ${histResp.status}`);
+    const list: any[] = await histResp.json();
+    if (!Array.isArray(list) || list.length < 2) throw new Error('Empty history');
+
+    const latest = list[list.length - 1];
+    const prev24h = list[list.length - 2];
+    const windowSnaps = list.slice(-8);
+
+    const fetchGeo = (id: number) =>
+      fetch(`https://deepstatemap.live/api/history/${id}/geojson`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+      }).then((r) => (r.ok ? r.json() : null));
+
+    const windowGeos = await Promise.all(windowSnaps.map((s: any) => fetchGeo(s.id)));
+    const currGeo = windowGeos[windowGeos.length - 1];
+    const prev24Geo = windowGeos[windowGeos.length - 2];
+    if (!currGeo || !prev24Geo) throw new Error('GeoJSON fetch failed');
+
+    const areas = windowGeos.map((g) => (g ? calcOccupiedAreaKm2(g) : null));
+    const currKm2 = areas[areas.length - 1] as number;
+    const prev24Km2 = areas[areas.length - 2] as number;
+
+    let liberated7dKm2 = 0;
+    let occupied7dKm2 = 0;
+    for (let i = 1; i < areas.length; i++) {
+      if (areas[i] === null || areas[i - 1] === null) continue;
+      const stepDiff = (areas[i] as number) - (areas[i - 1] as number);
+      if (stepDiff < 0) liberated7dKm2 += -stepDiff;
+      else if (stepDiff > 0) occupied7dKm2 += stepDiff;
+    }
+
+    const delta24hKm2 = Number((currKm2 - prev24Km2).toFixed(2));
+    const delta7dKm2 = Number((occupied7dKm2 - liberated7dKm2).toFixed(2));
+    const stripHtml = (s: string) => decodeHtmlEntities(String(s || '').replace(/<[^>]+>/g, '')).trim();
+
+    const data = {
+      success: true,
+      source: 'DeepStateMap Live',
+      totalOccupiedKm2: Number(currKm2.toFixed(1)),
+      delta24hKm2,
+      liberated24hKm2: delta24hKm2 < 0 ? Number(Math.abs(delta24hKm2).toFixed(2)) : 0,
+      occupied24hKm2: delta24hKm2 > 0 ? Number(delta24hKm2.toFixed(2)) : 0,
+      liberated7dKm2: Number(liberated7dKm2.toFixed(2)),
+      occupied7dKm2: Number(occupied7dKm2.toFixed(2)),
+      delta7dKm2,
+      latestDatetime: latest.datetime || '',
+      latestDescription: stripHtml(latest.description),
+      latestDescriptionEn: stripHtml(latest.descriptionEn || latest.description),
+      prevDatetime: prev24h.datetime || '',
+    };
+    cachedFrontlineStats = { ts: now, data };
+    res.json(data);
+  } catch {
+    if (cachedFrontlineStats) return res.json(cachedFrontlineStats.data);
+    res.status(503).json({ success: false, error: 'Frontline stats temporarily unavailable' });
   }
 });
 

@@ -1155,6 +1155,63 @@ body.kray-map-fullscreen .main-content {
   display: none !important;
 }
 
+.frontline-analytics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.frontline-analytics-bar[hidden],
+.map-panel.is-fullscreen .frontline-analytics-bar {
+  display: none !important;
+}
+
+.fa-title {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.fa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.fa-green {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+.fa-red {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.fa-neutral {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.fa-note {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
 .region-chat-card {
   position: fixed;
   right: 24px;

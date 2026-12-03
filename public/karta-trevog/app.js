@@ -591,7 +591,7 @@
       }).addTo(threatsLayer);
 
       const timeStr = thr.publishedAt ? new Date(thr.publishedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ Працює ППО' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА')))));
+      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ ППО / Збиття' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА')))));
       const srcLabel = thr.sourceHandle || '@kpszsu / чат тривог';
       marker.bindPopup(`<strong>${kindTitle}: ${thr.label}</strong><br><small>${timeStr} • ${srcLabel}</small><br><span style="font-size:12px;">${thr.text}</span>`);
 
@@ -629,6 +629,36 @@
     }
   }
 
+  function renderFrontlineStats(stats) {
+    const barEl = document.getElementById('frontlineAnalyticsBar');
+    if (!barEl || !stats || !stats.success) return;
+    const isRu = lang === 'ru';
+    const isEn = lang === 'en';
+    const lib7 = Number(stats.liberated7dKm2 || 0);
+    const occ7 = Number(stats.occupied7dKm2 || 0);
+    const title = isEn ? '⚔️ DeepStateMap (weekly):' : (isRu ? '⚔️ DeepStateMap (за неделю):' : '⚔️ DeepStateMap (за тиждень):');
+    const libLabel = isEn ? 'liberated' : (isRu ? 'освобождено' : 'звільнено');
+    const occLabel = isEn ? 'captured' : (isRu ? 'захвачено' : 'захоплено');
+    const desc = isEn ? (stats.latestDescriptionEn || stats.latestDescription) : stats.latestDescription;
+
+    barEl.innerHTML = `
+      <span class="fa-title">${title}</span>
+      <span class="fa-pill ${lib7 > 0 ? 'fa-green' : 'fa-neutral'}">+${lib7.toFixed(2)} км² ${libLabel}</span>
+      <span class="fa-pill ${occ7 > 0 ? 'fa-red' : 'fa-neutral'}">-${occ7.toFixed(2)} км² ${occLabel}</span>
+      ${desc ? `<span class="fa-note">(${escapeHtml(stats.latestDatetime || '')}: ${escapeHtml(desc)})</span>` : ''}
+    `;
+    barEl.hidden = false;
+  }
+
+  async function loadFrontlineStats() {
+    try {
+      const resp = await fetch('/api/frontline-stats');
+      if (!resp.ok) return;
+      const stats = await resp.json();
+      if (stats && stats.success) renderFrontlineStats(stats);
+    } catch {}
+  }
+
   async function bootstrap() {
     initMap();
     try {
@@ -658,6 +688,7 @@
       renderMapAndList();
       renderThreats();
       renderCombatSimulation();
+      loadFrontlineStats();
     } catch (e) {
       console.error('Failed to bootstrap alerts map:', e);
     }
