@@ -303,7 +303,7 @@
         const c = useBaseGreen ? COLORS.green : (COLORS[st] || COLORS.green);
         return {
           color: st === 'yellow' ? COLORS.yellow.stroke : c.stroke,
-          weight: st === 'red' ? 2 : (st === 'yellow' ? 1.8 : 1.2),
+          weight: st === 'red' ? 1 : (st === 'yellow' ? 0.9 : 0.6),
           fillColor: c.fill,
           fillOpacity: c.fillOpacity
         };
@@ -332,14 +332,14 @@
             const rc = COLORS[fillSt];
             return {
               color: rc.stroke,
-              weight: 1.6,
+              weight: 0.8,
               fillColor: rc.fill,
               fillOpacity: rc.fillOpacity
             };
           }
           return {
             color: 'rgba(255, 255, 255, 0.14)',
-            weight: 0.7,
+            weight: 0.35,
             fillColor: '#000000',
             fillOpacity: 0
           };
@@ -360,18 +360,19 @@
       }).addTo(map);
     }
 
-    // Kyiv City Marker
+    // Kyiv City Marker (geographic circle so red/yellow alert zone is clearly visible around the Київ label)
     const kyivInfo = regionsMap['м. Київ'];
     const kyivStatus = kyivInfo ? kyivInfo.status : 'green';
     const kc = COLORS[kyivStatus] || COLORS.green;
     if (kyivMarker) map.removeLayer(kyivMarker);
-    kyivMarker = L.circleMarker([50.4501, 30.5234], {
-      radius: 8,
-      color: '#ffffff',
-      weight: 2,
+    kyivMarker = L.circle([50.4501, 30.5234], {
+      radius: kyivStatus === 'green' ? 14000 : 28000,
+      color: kyivStatus === 'green' ? '#ffffff' : kc.stroke,
+      weight: kyivStatus === 'green' ? 1 : 1.5,
       fillColor: kc.fill,
-      fillOpacity: 0.9
+      fillOpacity: kyivStatus === 'red' ? 0.85 : (kyivStatus === 'yellow' ? 0.8 : 0.65)
     }).addTo(map);
+    kyivMarker.bringToFront();
     kyivMarker.bindTooltip(formatRegionTooltip(dict.kyivName, kyivInfo), {
       className: 'alert-tooltip'
     });
@@ -501,13 +502,13 @@
       const isPpo = thr.kind === 'ppo';
       const isStaticEvent = isExplosion || isPpo;
 
-      const color = isMissile ? '#ef4444' : (isKab ? '#eab308' : (isRecon ? '#a855f7' : '#fb923c'));
+      const color = '#111827';
 
       if (!isStaticEvent) {
         L.polyline([from, to], {
           color,
-          weight: 2,
-          opacity: 0.75,
+          weight: 2.2,
+          opacity: 0.85,
           dashArray: '6 8',
         }).addTo(threatsLayer);
       }
@@ -521,10 +522,10 @@
         : isPpo
           ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(14,165,233,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #38bdf8;">🛡️</div>`
           : isMissile
-            ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#ef4444" stroke="#ffffff" stroke-width="1.1"/></svg>`
+            ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
             : isKab
-              ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#eab308" stroke="#ffffff" stroke-width="1.2"/></svg>`
-              : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="${isRecon ? '#a855f7' : '#fb923c'}" stroke="#ffffff" stroke-width="1.1"/></svg>`;
+              ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
+              : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
 
       const marker = L.marker(from, {
         zIndexOffset: isStaticEvent ? 950 : 900,
@@ -786,6 +787,30 @@
       return Boolean(info && info.status === 'red');
     };
 
+    const spawnProjectile = (from, to, bg, glow, speed, phase, dashColor) => {
+      if (dashColor) {
+        L.polyline([from, to], {
+          color: dashColor,
+          weight: 1.3,
+          opacity: 0.45,
+          dashArray: '3 6',
+          interactive: false
+        }).addTo(combatSimLayer);
+      }
+      const deg = calcDeg(from, to);
+      const proj = L.marker(from, {
+        interactive: false,
+        zIndexOffset: 942,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div style="filter:drop-shadow(0 0 5px ${glow});"><svg width="12" height="12" viewBox="0 0 12 12" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M6 0.4L8.2 5.2L7.5 11.4H4.5L3.8 5.2L6 0.4Z" fill="${bg}" stroke="${glow}" stroke-width="0.9"/></svg></div>`,
+          iconSize: [12, 12],
+          iconAnchor: [6, 6]
+        })
+      }).addTo(combatSimLayer);
+      activeCombatAnimations.push({ marker: proj, from, to, phase, speed });
+    };
+
     // 1. Artillery batteries firing shells across the frontline (active only while region is RED)
     const artilleryOps = [
       { region: 'Херсонська область', name: 'Артилерія (Херсонський напрямок)', gun: [46.66, 32.72], target: [46.58, 32.92] },
@@ -807,70 +832,50 @@
         .bindPopup(`<strong>💥 ${op.name}</strong><br><small>${op.region} • Симуляція</small>`)
         .addTo(combatSimLayer);
 
-      L.polyline([op.gun, op.target], {
-        color: '#fde047',
-        weight: 1.5,
-        opacity: 0.5,
-        dashArray: '3 6',
-        interactive: false
-      }).addTo(combatSimLayer);
-
-      const shellMarker = L.marker(op.gun, {
-        interactive: false,
-        zIndexOffset: 925,
-        icon: L.divIcon({
-          className: 'combat-icon-box',
-          html: `<div style="width:7px;height:7px;border-radius:50%;background:#fef08a;box-shadow:0 0 10px #f97316,0 0 16px #ef4444;"></div>`,
-          iconSize: [8, 8],
-          iconAnchor: [4, 4]
-        })
-      }).addTo(combatSimLayer);
-
-      activeCombatAnimations.push({
-        marker: shellMarker,
-        from: op.gun,
-        to: op.target,
-        phase: (idx * 0.33) % 1,
-        speed: 0.032
-      });
+      spawnProjectile(op.gun, op.target, '#fef08a', '#f97316', 0.032, (idx * 0.33) % 1, '#fde047');
     });
 
-    // 2. Lancet loitering munitions (active only while region is RED)
-    const lancetOps = [
-      { region: 'Херсонська область', name: 'БПЛА «Ланцет»', from: [46.56, 32.95], to: [46.67, 32.64] },
-      { region: 'Запорізька область', name: 'БПЛА «Ланцет»', from: [47.24, 35.98], to: [47.62, 35.72] },
-      { region: 'Донецька область', name: 'БПЛА «Ланцет»', from: [48.02, 37.76], to: [48.36, 37.18] },
-      { region: 'Луганська область', name: 'БПЛА «Ланцет»', from: [49.18, 38.48], to: [49.04, 37.96] }
+    // 2. Loitering munitions & strike drones (Russian Lancets + Ukrainian drones, active while region is RED)
+    const droneOps = [
+      { region: 'Херсонська область', name: 'БПЛА «Ланцет»', from: [46.56, 32.95], to: [46.67, 32.64], dash: '#111827', fill: '#0b0f19', stroke: '#ffffff', speed: 0.015 },
+      { region: 'Запорізька область', name: 'БПЛА «Ланцет»', from: [47.24, 35.98], to: [47.62, 35.72], dash: '#111827', fill: '#0b0f19', stroke: '#ffffff', speed: 0.015 },
+      { region: 'Донецька область', name: 'БПЛА «Ланцет»', from: [48.02, 37.76], to: [48.36, 37.18], dash: '#111827', fill: '#0b0f19', stroke: '#ffffff', speed: 0.015 },
+      { region: 'Луганська область', name: 'БПЛА «Ланцет»', from: [49.18, 38.48], to: [49.04, 37.96], dash: '#111827', fill: '#0b0f19', stroke: '#ffffff', speed: 0.015 },
+      { region: 'Херсонська область', name: 'Ударний БПЛА ЗСУ', from: [46.76, 32.78], to: [46.52, 33.18], dash: '#22c55e', fill: '#15803d', stroke: '#fde047', speed: 0.017 },
+      { region: 'Запорізька область', name: 'Ударний БПЛА ЗСУ', from: [47.64, 35.84], to: [47.20, 35.92], dash: '#22c55e', fill: '#15803d', stroke: '#fde047', speed: 0.017 },
+      { region: 'Донецька область', name: 'Ударний БПЛА ЗСУ', from: [48.34, 37.14], to: [48.00, 37.68], dash: '#22c55e', fill: '#15803d', stroke: '#fde047', speed: 0.017 },
+      { region: 'Донецька область', name: 'Ударний БПЛА ЗСУ', from: [48.72, 37.66], to: [48.54, 38.08], dash: '#22c55e', fill: '#15803d', stroke: '#fde047', speed: 0.017 },
+      { region: 'Луганська область', name: 'Ударний БПЛА ЗСУ', from: [49.08, 37.92], to: [49.20, 38.54], dash: '#22c55e', fill: '#15803d', stroke: '#fde047', speed: 0.017 }
     ].filter((op) => isRegionRed(op.region));
 
-    lancetOps.forEach((op, idx) => {
+    droneOps.forEach((op, idx) => {
       const deg = calcDeg(op.from, op.to);
       L.polyline([op.from, op.to], {
-        color: '#fb923c',
-        weight: 1.8,
-        opacity: 0.65,
+        color: op.dash,
+        weight: 2,
+        opacity: 0.75,
         dashArray: '5 6',
         interactive: false
       }).addTo(combatSimLayer);
 
-      const lancetMarker = L.marker(op.from, {
+      const droneMarker = L.marker(op.from, {
         zIndexOffset: 940,
         icon: L.divIcon({
           className: 'combat-icon-box',
-          html: `<div class="combat-marker-wrap"><svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L14 9L21 12L14 14L12 22L10 14L3 12L10 9L12 2Z" fill="#fb923c" stroke="#ffffff" stroke-width="1"/></svg></div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15]
+          html: `<div class="combat-marker-wrap" style="width:20px;height:20px;"><svg width="18" height="18" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 1.5L13.3 6.2L21 9.5L19.8 11.4L13.3 9.4L13.1 14.5L18.5 17.6L17.4 19.2L12.9 17.2L12 22.5L11.1 17.2L6.6 19.2L5.5 17.6L10.9 14.5L10.7 9.4L4.2 11.4L3 9.5L10.7 6.2L12 1.5Z" fill="${op.fill}" stroke="${op.stroke}" stroke-width="1.4"/></svg></div>`,
+          iconSize: [20, 20],
+          iconAnchor: [10, 10]
         })
       })
         .bindPopup(`<strong>🎯 ${op.name}</strong><br><small>${op.region} • Симуляція</small>`)
         .addTo(combatSimLayer);
 
       activeCombatAnimations.push({
-        marker: lancetMarker,
+        marker: droneMarker,
         from: op.from,
         to: op.to,
-        phase: (idx * 0.4) % 1,
-        speed: 0.015
+        phase: (idx * 0.35) % 1,
+        speed: op.speed
       });
     });
 
@@ -912,47 +917,118 @@
         phase: (idx * 0.25) % 1,
         speed: 0.006
       });
+
+      const shotTarget = [
+        op.to[0] + (op.to[0] - op.from[0]) * 1.4,
+        op.to[1] + (op.to[1] - op.from[1]) * 1.4
+      ];
+      spawnProjectile(op.to, shotTarget, '#fef08a', '#facc15', 0.036, (idx * 0.41) % 1);
     });
 
-    // 4. Tactical aircraft deep inside occupied rear flying parallel to the frontline
-    const rearJetOps = [
-      { region: 'Автономна Республіка Крим', name: 'Тактична авіація над Кримом (Бельбек — Джанкой)', from: [44.68, 33.55], to: [45.70, 34.40] },
-      { region: 'Автономна Республіка Крим', name: 'Тактична авіація над Кримом (Керч — Саки)', from: [45.35, 36.42], to: [45.16, 33.58] },
-      { region: 'Херсонська область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [46.18, 32.95], to: [46.52, 34.45] },
-      { region: 'Запорізька область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [46.68, 35.38], to: [46.96, 36.88] },
-      { region: 'Донецька область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [47.24, 37.88], to: [48.10, 38.68] },
-      { region: 'Луганська область', name: 'Авіація в тилу ТОТ (вздовж лінії фронту)', from: [48.46, 39.42], to: [49.46, 39.12] }
-    ].filter((op) => isRegionRed(op.region));
+    // 4. Occupied territory air defense (Buk & Tor SAMs), tanks, and artillery (Crimea Buks stay stationary)
+    const samSystems = [
+      { region: 'Автономна Республіка Крим', type: 'buk', name: 'ЗРК «Бук-М2» (Джанкой)', coords: [45.71, 34.39] },
+      { region: 'Автономна Республіка Крим', type: 'tor', name: 'ЗРК «Тор-М2» (Євпаторія / Чорноморське)', coords: [45.36, 33.05] },
+      { region: 'Автономна Республіка Крим', type: 'buk', name: 'ЗРК «Бук-М3» (Керч / Феодосія)', coords: [45.18, 35.65] },
+      { region: 'Херсонська область', type: 'tor', name: 'ЗРК «Тор-М2» (Нова Каховка)', coords: [46.72, 33.39], target: [46.96, 33.15] },
+      { region: 'Запорізька область', type: 'buk', name: 'ЗРК «Бук-М2» (Мелітополь)', coords: [46.72, 35.35], target: [47.12, 35.04] },
+      { region: 'Запорізька область', type: 'tor', name: 'ЗРК «Тор-М2» (Бердянськ)', coords: [46.80, 37.02], target: [47.12, 36.90] },
+      { region: 'Донецька область', type: 'buk', name: 'ЗРК «Бук-М3» (Маріуполь)', coords: [47.12, 37.55], target: [47.48, 37.24] },
+      { region: 'Донецька область', type: 'tor', name: 'ЗРК «Тор-М2» (Старобешеве / Амвросіївка)', coords: [47.62, 38.48], target: [47.92, 38.20] },
+      { region: 'Луганська область', type: 'buk', name: 'ЗРК «Бук-М2» (Ровеньки / Антрацит)', coords: [48.14, 39.42], target: [48.50, 39.06] }
+    ].filter((s) => isRegionRed(s.region));
 
-    rearJetOps.forEach((op, idx) => {
-      const deg = calcDeg(op.from, op.to);
-      L.polyline([op.from, op.to], {
+    samSystems.forEach((sam, idx) => {
+      L.circle(sam.coords, {
+        radius: sam.type === 'buk' ? 28000 : 18000,
         color: '#38bdf8',
-        weight: 1.5,
-        opacity: 0.45,
-        dashArray: '8 8',
+        weight: 1,
+        opacity: 0.35,
+        fillColor: '#0ea5e9',
+        fillOpacity: 0.08,
+        dashArray: '4 5',
         interactive: false
       }).addTo(combatSimLayer);
 
-      const jetMarker = L.marker(op.from, {
+      const canFire = Boolean(sam.target && sam.region !== 'Автономна Республіка Крим');
+      const flipBuk = canFire && sam.type === 'buk' && sam.target[1] < sam.coords[1] ? ' style="transform:scaleX(-1)"' : '';
+      const samSvg = sam.type === 'buk'
+        ? `<svg width="28" height="28" viewBox="0 0 28 28"${flipBuk}><rect x="3" y="18" width="22" height="5.5" rx="2.5" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/><circle cx="7" cy="20.8" r="1.3" fill="#94a3b8"/><circle cx="11.5" cy="20.8" r="1.3" fill="#94a3b8"/><circle cx="16.5" cy="20.8" r="1.3" fill="#94a3b8"/><circle cx="21" cy="20.8" r="1.3" fill="#94a3b8"/><path d="M5 18L7.5 14H20L22.5 18Z" fill="#0f172a" stroke="#ffffff" stroke-width="0.9"/><path d="M18.5 14C20.5 13 21.5 11.5 21 10" stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M7.5 14L13.5 4.2L14.8 4.8L9.2 14.5Z" fill="#fde047" stroke="#0f172a" stroke-width="0.5"/><path d="M11 14L17 4.2L18.3 4.8L12.7 14.5Z" fill="#f8fafc" stroke="#0f172a" stroke-width="0.5"/><path d="M14.5 14L20.5 4.2L21.8 4.8L16.2 14.5Z" fill="#fde047" stroke="#0f172a" stroke-width="0.5"/></svg>`
+        : `<svg width="28" height="28" viewBox="0 0 28 28"><rect x="3.5" y="18.5" width="21" height="5" rx="2.5" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/><circle cx="7.5" cy="21" r="1.2" fill="#94a3b8"/><circle cx="11.8" cy="21" r="1.2" fill="#94a3b8"/><circle cx="16.2" cy="21" r="1.2" fill="#94a3b8"/><circle cx="20.5" cy="21" r="1.2" fill="#94a3b8"/><rect x="7" y="10" width="14" height="8.5" rx="1.5" fill="#0f172a" stroke="#ffffff" stroke-width="1"/><rect x="10.5" y="11.5" width="7" height="4" rx="0.6" fill="#334155" stroke="#38bdf8" stroke-width="0.7"/><path d="M9 10V6.5C11.5 4.2 16.5 4.2 19 6.5V10" stroke="#38bdf8" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="21" cy="11.5" r="1.6" fill="#fde047" stroke="#0f172a" stroke-width="0.6"/></svg>`;
+
+      const flashHtml = canFire ? `<span class="combat-muzzle-flash" style="animation-delay:${idx * 0.5}s"></span>` : '';
+      L.marker(sam.coords, {
         zIndexOffset: 948,
         icon: L.divIcon({
           className: 'combat-icon-box',
-          html: `<div class="combat-marker-wrap"><svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L14 8.5L21 13V15L14 13L13.5 18.5L16.5 20.5V22L12 20.8L7.5 22V20.5L10.5 18.5L10 13L3 15V13L10 8.5L12 2Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/></svg></div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15]
+          html: `<div class="combat-marker-wrap">${flashHtml}${samSvg}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
         })
       })
-        .bindPopup(`<strong>✈️ ${op.name}</strong><br><small>${op.region} • Симуляція</small>`)
+        .bindPopup(`<strong>📡 ${sam.name}</strong><br><small>${sam.region} • ППО ТОТ (симуляція)</small>`)
+        .addTo(combatSimLayer);
+
+      if (canFire) {
+        spawnProjectile(sam.coords, sam.target, '#e0f2fe', '#38bdf8', 0.028, (idx * 0.35) % 1, '#38bdf8');
+      }
+    });
+
+    // 4b. Occupied territory tanks & artillery positions (with live firing)
+    const occupiedArmor = [
+      { region: 'Херсонська область', name: 'Танкова колона ТОТ (Олешки)', from: [46.58, 32.80], to: [46.53, 33.04], target: [46.66, 32.68] },
+      { region: 'Запорізька область', name: 'Танки ТОТ (Токмак — Пологи)', from: [47.25, 35.72], to: [47.42, 36.12], target: [47.56, 35.84] },
+      { region: 'Донецька область', name: 'Танки ТОТ (Волноваха — Докучаєвськ)', from: [47.62, 37.50], to: [47.78, 37.68], target: [47.92, 37.38] },
+      { region: 'Луганська область', name: 'Танки ТОТ (Сватове — Старобільськ)', from: [49.38, 38.22], to: [49.28, 38.68], target: [49.36, 37.98] }
+    ].filter((op) => isRegionRed(op.region));
+
+    occupiedArmor.forEach((op, idx) => {
+      const deg = calcDeg(op.from, op.to);
+      const marker = L.marker(op.from, {
+        zIndexOffset: 938,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div class="combat-marker-wrap"><span class="combat-muzzle-flash" style="animation-delay:${idx * 0.45}s"></span><svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><rect x="6" y="7" width="3" height="12" rx="1" fill="#7f1d1d" stroke="#ffffff" stroke-width="0.8"/><rect x="15" y="7" width="3" height="12" rx="1" fill="#7f1d1d" stroke="#ffffff" stroke-width="0.8"/><rect x="8.5" y="8" width="7" height="10" rx="1.5" fill="#dc2626" stroke="#ffffff" stroke-width="0.9"/><circle cx="12" cy="13" r="2.6" fill="#991b1b" stroke="#ffffff" stroke-width="0.7"/><rect x="11.2" y="2" width="1.6" height="9" rx="0.6" fill="#fca5a5"/></svg></div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        })
+      })
+        .bindPopup(`<strong>🪖 ${op.name}</strong><br><small>${op.region} • Техніка ТОТ (симуляція)</small>`)
         .addTo(combatSimLayer);
 
       activeCombatAnimations.push({
-        marker: jetMarker,
+        marker,
         from: op.from,
         to: op.to,
-        phase: (idx * 0.31) % 1,
-        speed: 0.014
+        phase: (idx * 0.37) % 1,
+        speed: 0.004
       });
+
+      spawnProjectile(op.from, op.target, '#fca5a5', '#ef4444', 0.034, (idx * 0.47) % 1);
+    });
+
+    const occupiedGuns = [
+      { region: 'Херсонська область', name: 'Артилерія ТОТ (Гола Пристань)', gun: [46.51, 32.56], target: [46.63, 32.63] },
+      { region: 'Запорізька область', name: 'САУ ТОТ (Василівка)', gun: [47.42, 35.29], target: [47.55, 35.56] },
+      { region: 'Донецька область', name: 'Артилерія ТОТ (Горлівка)', gun: [48.32, 38.05], target: [48.38, 37.75] },
+      { region: 'Луганська область', name: 'Артилерія ТОТ (Первомайськ)', gun: [48.64, 38.55], target: [48.72, 38.22] }
+    ].filter((op) => isRegionRed(op.region));
+
+    occupiedGuns.forEach((op, idx) => {
+      const deg = calcDeg(op.gun, op.target);
+      L.marker(op.gun, {
+        zIndexOffset: 936,
+        icon: L.divIcon({
+          className: 'combat-icon-box',
+          html: `<div class="combat-marker-wrap"><span class="combat-muzzle-flash" style="animation-delay:${idx * 0.6}s"></span><svg width="22" height="22" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M11 2.5H13V12H11V2.5Z" fill="#fca5a5" stroke="#0f172a" stroke-width="0.9"/><circle cx="12" cy="15" r="4" fill="#b91c1c" stroke="#ffffff" stroke-width="1"/><path d="M6 19.5L10 16M18 19.5L14 16" stroke="#fecaca" stroke-width="1.8" stroke-linecap="round"/></svg></div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        })
+      })
+        .bindPopup(`<strong>💥 ${op.name}</strong><br><small>${op.region} • Артилерія ТОТ (симуляція)</small>`)
+        .addTo(combatSimLayer);
+
+      spawnProjectile(op.gun, op.target, '#fecaca', '#ef4444', 0.032, (idx * 0.31) % 1, '#f87171');
     });
 
     // 5. Organic fireball + smoke explosions along frontline hotspots (active only while region is RED)

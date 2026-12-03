@@ -1413,7 +1413,7 @@ app.get('/api/air-threats', async (_req, res) => {
         if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб') && !lower.includes('вибух') && !lower.includes('ппо')) continue;
 
         const isKab = /\bкаб|\bуаб|авіабомб|керован.*бомб/i.test(lower);
-        const isMissile = /ракет|баліст|калібр|кинджал|іскандер|х-101|х-59|х-22|х-55/i.test(lower);
+        const isMissile = /ракет|баліст|калібр|кинджал|іскандер|бандерол|х-101|х-59|х-22|х-55/i.test(lower);
         const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
         const isDrone = /бпла|шахед|shahed|безпілот|дрон/i.test(lower);
         const isPpo = /працює\s*ппо|робота\s*ппо|збито|мінус\s*\d|відпрацювал.*ппо/i.test(lower);

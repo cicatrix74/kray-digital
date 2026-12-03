@@ -343,9 +343,9 @@ body {
 .dot-red { background: var(--color-red); }
 .dot-yellow { background: var(--color-yellow); }
 .dot-green { background: var(--color-green); }
-.dot-threat { background: #fb923c; box-shadow: 0 0 8px rgba(251, 146, 60, 0.8); }
+.dot-threat { background: #0b0f19; border: 1.5px solid #ffffff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.8); }
 .legend-toggle { cursor: pointer; user-select: none; }
-.legend-toggle input { accent-color: #fb923c; cursor: pointer; }
+.legend-toggle input { accent-color: #38bdf8; cursor: pointer; }
 
 .threat-icon-box {
   background: transparent !important;
@@ -367,8 +367,9 @@ body {
   opacity: 0.6;
   animation: threatPulse 1.5s ease-out infinite;
 }
-.threat-missile { color: #ef4444; filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.85)); }
-.threat-drone { color: #fb923c; filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.85)); }
+.threat-missile,
+.threat-kab,
+.threat-drone { color: #111827; filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8)); }
 @keyframes threatPulse {
   0% { transform: scale(0.75); opacity: 0.85; }
   100% { transform: scale(1.65); opacity: 0; }
