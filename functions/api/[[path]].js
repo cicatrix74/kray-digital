@@ -1187,6 +1187,141 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     }), { headers: corsHeaders });
   }
 
+  const isOblastActiveCF = (alertsData, oblast) => {
+    if (!alertsData || !alertsData.states) return true;
+    const info = alertsData.states[oblast];
+    if (!info) return true;
+    if (info.enabled || info.alert_level === 'red' || info.alert_level === 'yellow') return true;
+    return Object.values(info.districts || {}).some((dv) => dv && dv.enabled);
+  };
+
+  const detectThreatKindCF = (lower) => {
+    const isKab = /\bкаб|\bуаб|авіабомб|керован.*бомб/i.test(lower);
+    const isMissile = /ракет|баліст|калібр|кинджал|іскандер|бандерол|х-101|х-59|х-22|х-55/i.test(lower);
+    const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
+    const isDrone = /бпла|шахед|shahed|безпілот|дрон/i.test(lower);
+    const isPpo = /працює\s*ппо|робота\s*ппо|збито|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
+    const isExplosion = /вибух|приліт|прильот|гучно|бабах/i.test(lower);
+    if (!isKab && !isMissile && !isRecon && !isDrone && !isPpo && !isExplosion) return null;
+    return isExplosion ? 'explosion' : (isPpo ? 'ppo' : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : 'drone'))));
+  };
+
+  const parseThreatItemsFromTextCF = ({ cleanText, publishedAt, url: itemUrl, id, sourceHandle, dniproOnly, alertsData, seenKeys, cutoffMs, now }) => {
+    const pubMs = Date.parse(publishedAt);
+    if (Number.isFinite(pubMs) && pubMs < cutoffMs) return [];
+
+    const fullLower = cleanText.toLowerCase();
+    if (fullLower.includes('відбій') && !fullLower.includes('загроза') && !fullLower.includes('бпла') && !fullLower.includes('ракет') && !fullLower.includes('каб') && !fullLower.includes('вибух') && !fullLower.includes('ппо')) return [];
+
+    const postKind = detectThreatKindCF(fullLower);
+    if (!postKind) return [];
+
+    const segments = cleanText
+      .split(/\n+|(?=[•▪️⚡🚀🛸💣💥🛡️])/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 6);
+    const lines = segments.length > 0 ? segments : [cleanText];
+    const results = [];
+
+    lines.forEach((seg, segIdx) => {
+      const lower = seg.toLowerCase();
+      if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб') && !lower.includes('вибух') && !lower.includes('ппо')) return;
+      const kind = detectThreatKindCF(lower) || postKind;
+
+      const matched = [];
+      for (const loc of THREAT_LOCATIONS_CF) {
+        let bestIdx = -1;
+        for (const pat of loc.patterns) {
+          const idx = lower.indexOf(pat);
+          if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
+        }
+        if (bestIdx !== -1 && !matched.some((m) => m.label === loc.label)) {
+          matched.push({ label: loc.label, oblast: loc.oblast, coords: loc.coords, idx: bestIdx });
+        }
+      }
+      if (matched.length === 0) return;
+      matched.sort((a, b) => a.idx - b.idx);
+
+      const hasSpecificDniproCity = matched.some((m) => m.oblast === 'Дніпропетровська область' && m.label !== 'Дніпропетровщина');
+      let filteredMatched = hasSpecificDniproCity
+        ? matched.filter((m) => m.label !== 'Дніпропетровщина')
+        : matched;
+
+      if (filteredMatched.length >= 2) {
+        const firstPrefix = lower.slice(Math.max(0, filteredMatched[0].idx - 16), filteredMatched[0].idx);
+        const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
+        const firstIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(firstPrefix);
+        const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля)\s*$/i.test(secondPrefix);
+        if (firstIsTarget && secondIsSource) {
+          filteredMatched = [filteredMatched[1], filteredMatched[0]];
+        }
+      }
+
+      let sourceLoc = filteredMatched[0];
+      let targetLoc = filteredMatched[filteredMatched.length - 1];
+
+      let forceSinglePoint = false;
+      if (filteredMatched.length >= 2 && kind !== 'explosion' && kind !== 'ppo') {
+        const explicitEast = /на\s+схід|курс\s+схід|в\s+бік\s+сходу/i.test(lower);
+        const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
+        const fliesEastFromRear = sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
+        if (fliesEastFromRear || spanDeg > 4.5) {
+          if (!isOblastActiveCF(alertsData, targetLoc.oblast) && isOblastActiveCF(alertsData, sourceLoc.oblast)) {
+            targetLoc = sourceLoc;
+          }
+          forceSinglePoint = true;
+        }
+      }
+
+      if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
+      if (!isOblastActiveCF(alertsData, targetLoc.oblast)) return;
+
+      let from, to;
+      let orbit = false;
+      let labelText = filteredMatched.map((m) => m.label).join(' → ');
+      if (kind === 'explosion' || kind === 'ppo') {
+        to = targetLoc.coords;
+        from = to;
+        labelText = targetLoc.label;
+      } else if (filteredMatched.length >= 2 && !forceSinglePoint) {
+        from = sourceLoc.coords;
+        to = targetLoc.coords;
+        labelText = `${sourceLoc.label} → ${targetLoc.label}`;
+      } else if (/кружля|кружит|накруж|навколо|біля\s|поблизу|над\s|в районі/i.test(lower)) {
+        to = targetLoc.coords;
+        from = to;
+        orbit = true;
+        labelText = targetLoc.label;
+      } else {
+        to = targetLoc.coords;
+        labelText = targetLoc.label;
+        let dLat = 0.55, dLng = 0.95;
+        if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
+        else if (lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
+        else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -0.95; }
+        from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
+      }
+      const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
+      if (seenKeys.has(dedupKey)) return;
+      seenKeys.add(dedupKey);
+
+      results.push({
+        id: `${id}_${segIdx}`,
+        kind,
+        from,
+        to,
+        orbit,
+        label: labelText,
+        text: seg.slice(0, 220),
+        publishedAt,
+        url: itemUrl,
+        sourceHandle
+      });
+    });
+
+    return results;
+  };
+
   if (pathname.endsWith('/air-threats')) {
     const now = Date.now();
     if (now - lastAirThreatsFetch < 45000 && lastAirThreatsFetch > 0) {
@@ -1210,13 +1345,6 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const cutoffMs = now - 25 * 60 * 1000;
       const parsed = [];
       const seenKeys = new Set();
-      const isOblastAlertActive = (oblast) => {
-        if (!alertsData || !alertsData.states) return true;
-        const info = alertsData.states[oblast];
-        if (!info) return true;
-        if (info.enabled || info.alert_level === 'red' || info.alert_level === 'yellow') return true;
-        return Object.values(info.districts || {}).some((dv) => dv && dv.enabled);
-      };
 
       threatSources.forEach((src, srcIdx) => {
         const html = htmlResponses[srcIdx];
@@ -1232,75 +1360,21 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
 
           const timeMatch = block.match(/<time[^>]*datetime="([^"]+)"/i);
           const publishedAt = timeMatch ? timeMatch[1] : new Date().toISOString();
-          const pubMs = Date.parse(publishedAt);
-          if (Number.isFinite(pubMs) && pubMs < cutoffMs) continue;
-
-          const lower = cleanText.toLowerCase();
-          if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб') && !lower.includes('вибух') && !lower.includes('ппо')) continue;
-
-          const isKab = /\bкаб|\bуаб|авіабомб|керован.*бомб/i.test(lower);
-          const isMissile = /ракет|баліст|калібр|кинджал|іскандер|бандерол|х-101|х-59|х-22|х-55/i.test(lower);
-          const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
-          const isDrone = /бпла|шахед|shahed|безпілот|дрон/i.test(lower);
-          const isPpo = /працює\s*ппо|робота\s*ппо|збито|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
-          const isExplosion = /вибух|приліт|прильот|гучно|бабах/i.test(lower);
-          if (!isKab && !isMissile && !isRecon && !isDrone && !isPpo && !isExplosion) continue;
-
-          const matched = [];
-          for (const loc of THREAT_LOCATIONS_CF) {
-            let bestIdx = -1;
-            for (const pat of loc.patterns) {
-              const idx = lower.indexOf(pat);
-              if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
-            }
-            if (bestIdx !== -1 && !matched.some((m) => m.label === loc.label)) {
-              matched.push({ label: loc.label, oblast: loc.oblast, coords: loc.coords, idx: bestIdx });
-            }
-          }
-          if (matched.length === 0) continue;
-          matched.sort((a, b) => a.idx - b.idx);
-
-          const hasSpecificDniproCity = matched.some((m) => m.oblast === 'Дніпропетровська область' && m.label !== 'Дніпропетровщина');
-          const filteredMatched = hasSpecificDniproCity
-            ? matched.filter((m) => m.label !== 'Дніпропетровщина')
-            : matched;
-
-          const targetLoc = filteredMatched[filteredMatched.length - 1];
-          if (src.dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') continue;
-          if (!isOblastAlertActive(targetLoc.oblast)) continue;
-
-          const kind = isExplosion ? 'explosion' : (isPpo ? 'ppo' : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : 'drone'))));
-
-          let from, to;
-          if (kind === 'explosion' || kind === 'ppo') {
-            to = filteredMatched[filteredMatched.length - 1].coords;
-            from = to;
-          } else if (filteredMatched.length >= 2) {
-            from = filteredMatched[0].coords;
-            to = filteredMatched[filteredMatched.length - 1].coords;
-          } else {
-            to = filteredMatched[0].coords;
-            let dLat = 0.55, dLng = 0.95;
-            if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
-            else if (lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
-            else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -0.95; }
-            from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
-          }
-          const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
-          if (seenKeys.has(dedupKey)) continue;
-          seenKeys.add(dedupKey);
-
           const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
-          parsed.push({
-            id: `thr_${src.handle}_${i}_${pubMs || now}`,
-            kind,
-            from,
-            to,
-            label: filteredMatched.map((m) => m.label).join(' → '),
-            text: cleanText.slice(0, 220),
+          const pubMs = Date.parse(publishedAt);
+          const items = parseThreatItemsFromTextCF({
+            cleanText,
             publishedAt,
-            url: linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`
+            url: linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`,
+            id: `thr_${src.handle}_${i}_${pubMs || now}`,
+            sourceHandle: `@${src.handle}`,
+            dniproOnly: src.dniproOnly,
+            alertsData,
+            seenKeys,
+            cutoffMs,
+            now
           });
+          if (items.length) parsed.push(...items);
         }
       });
       cachedAirThreats = parsed;
@@ -1349,13 +1423,14 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     const now = Date.now();
     const cached = regionFeedCacheCF[region];
     if (cached && now - cached.ts < 60000) {
-      return new Response(JSON.stringify({ success: true, region, channels: cached.channels, posts: cached.posts }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, region, channels: cached.channels, posts: cached.posts, threats: cached.threats }), { headers: corsHeaders });
     }
 
     const enrichedChannels = channels.map((ch) => ({ handle: ch.handle, label: ch.label, title: ch.label, avatar: '' }));
     const collected = [];
-    await Promise.all(
-      channels.map(async (ch, idx) => {
+    const [alertsData] = await Promise.all([
+      fetchLiveAirAlerts(),
+      ...channels.map(async (ch, idx) => {
         try {
           const resp = await fetch(`https://t.me/s/${ch.handle}`, {
             headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
@@ -1391,12 +1466,29 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
           }
         } catch {}
       })
-    );
+    ]);
 
     collected.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
     const posts = collected.slice(0, 12);
-    regionFeedCacheCF[region] = { ts: now, channels: enrichedChannels, posts };
-    return new Response(JSON.stringify({ success: true, region, channels: enrichedChannels, posts }), { headers: corsHeaders });
+    const cutoffMs = now - 25 * 60 * 1000;
+    const seenKeys = new Set();
+    const parsedThreats = [];
+    posts.forEach((p, idx) => {
+      const items = parseThreatItemsFromTextCF({
+        cleanText: p.text,
+        publishedAt: p.publishedAt,
+        url: p.url,
+        id: `chat_${idx}_${Date.parse(p.publishedAt) || now}`,
+        sourceHandle: p.handle || p.title || region,
+        alertsData,
+        seenKeys,
+        cutoffMs,
+        now
+      });
+      if (items.length) parsedThreats.push(...items);
+    });
+    regionFeedCacheCF[region] = { ts: now, channels: enrichedChannels, posts, threats: parsedThreats };
+    return new Response(JSON.stringify({ success: true, region, channels: enrichedChannels, posts, threats: parsedThreats }), { headers: corsHeaders });
   }
 
   if (pathname.endsWith('/frontline')) {

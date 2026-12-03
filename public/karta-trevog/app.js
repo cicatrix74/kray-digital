@@ -194,6 +194,7 @@
   let raionsData = null;
   let latestAlerts = null;
   let latestThreats = [];
+  let chatThreats = [];
   let threatsLayer = null;
   let threatAnimTimer = null;
   let activeThreatAnimations = [];
@@ -360,17 +361,34 @@
       }).addTo(map);
     }
 
-    // Kyiv City Marker (geographic circle so red/yellow alert zone is clearly visible around the Київ label)
+    // Kyiv City Polygon (natural geographic silhouette of Kyiv city)
+    const KYIV_POLYGON = [
+      [50.588, 30.345],
+      [50.562, 30.455],
+      [50.585, 30.548],
+      [50.558, 30.675],
+      [50.495, 30.785],
+      [50.448, 30.822],
+      [50.398, 30.795],
+      [50.348, 30.715],
+      [50.265, 30.618],
+      [50.285, 30.535],
+      [50.345, 30.448],
+      [50.392, 30.395],
+      [50.422, 30.328],
+      [50.458, 30.285],
+      [50.512, 30.265],
+      [50.555, 30.295]
+    ];
     const kyivInfo = regionsMap['м. Київ'];
     const kyivStatus = kyivInfo ? kyivInfo.status : 'green';
     const kc = COLORS[kyivStatus] || COLORS.green;
     if (kyivMarker) map.removeLayer(kyivMarker);
-    kyivMarker = L.circle([50.4501, 30.5234], {
-      radius: kyivStatus === 'green' ? 14000 : 28000,
-      color: kyivStatus === 'green' ? '#ffffff' : kc.stroke,
-      weight: kyivStatus === 'green' ? 1 : 1.5,
+    kyivMarker = L.polygon(KYIV_POLYGON, {
+      color: kc.stroke,
+      weight: kyivStatus === 'red' ? 1 : (kyivStatus === 'yellow' ? 0.9 : 0.7),
       fillColor: kc.fill,
-      fillOpacity: kyivStatus === 'red' ? 0.85 : (kyivStatus === 'yellow' ? 0.8 : 0.65)
+      fillOpacity: kyivStatus === 'red' ? 0.85 : (kyivStatus === 'yellow' ? 0.8 : 0.55)
     }).addTo(map);
     kyivMarker.bringToFront();
     kyivMarker.bindTooltip(formatRegionTooltip(dict.kyivName, kyivInfo), {
@@ -490,9 +508,18 @@
       clearInterval(threatAnimTimer);
       threatAnimTimer = null;
     }
-    if (!showThreats || !latestThreats.length) return;
+    const mergedThreats = [];
+    const seenThreatKeys = new Set();
+    [...latestThreats, ...chatThreats].forEach((thr) => {
+      if (!thr) return;
+      const key = `${thr.kind}|${thr.label}`;
+      if (seenThreatKeys.has(key)) return;
+      seenThreatKeys.add(key);
+      mergedThreats.push(thr);
+    });
+    if (!showThreats || !mergedThreats.length) return;
 
-    latestThreats.forEach((thr, idx) => {
+    mergedThreats.forEach((thr, idx) => {
       const from = thr.from;
       const to = thr.to;
       const isMissile = thr.kind === 'missile';
@@ -501,21 +528,39 @@
       const isExplosion = thr.kind === 'explosion';
       const isPpo = thr.kind === 'ppo';
       const isStaticEvent = isExplosion || isPpo;
+      const isOrbit = Boolean(thr.orbit && !isStaticEvent);
 
-      const color = '#111827';
-
-      if (!isStaticEvent) {
+      if (isOrbit) {
+        L.circle(to, {
+          radius: 4200,
+          color: '#ffffff',
+          weight: 1.8,
+          opacity: 0.6,
+          dashArray: '4 5',
+          fillColor: '#0b0f19',
+          fillOpacity: 0.08,
+          interactive: false
+        }).addTo(threatsLayer);
+      } else if (!isStaticEvent) {
         L.polyline([from, to], {
-          color,
-          weight: 2.2,
-          opacity: 0.85,
+          color: '#ffffff',
+          weight: 3.4,
+          opacity: 0.7,
           dashArray: '6 8',
+          interactive: false
+        }).addTo(threatsLayer);
+        L.polyline([from, to], {
+          color: '#0b0f19',
+          weight: 1.6,
+          opacity: 0.95,
+          dashArray: '6 8',
+          interactive: false
         }).addTo(threatsLayer);
       }
 
       const dLat = to[0] - from[0];
       const dLng = (to[1] - from[1]) * Math.cos(((from[0] + to[0]) / 2) * Math.PI / 180);
-      const deg = (Math.atan2(dLng, dLat) * 180) / Math.PI;
+      const deg = isOrbit ? 90 : (Math.atan2(dLng, dLat) * 180) / Math.PI;
 
       const svgHtml = isExplosion
         ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(239,68,68,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #ef4444;">💥</div>`
@@ -527,7 +572,8 @@
               ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
               : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
 
-      const marker = L.marker(from, {
+      const startCoords = isOrbit ? [to[0] + 0.036, to[1]] : from;
+      const marker = L.marker(startCoords, {
         zIndexOffset: isStaticEvent ? 950 : 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
@@ -538,16 +584,18 @@
       }).addTo(threatsLayer);
 
       const timeStr = thr.publishedAt ? new Date(thr.publishedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ Працює ППО' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : '🛸 БПЛА'))));
-      marker.bindPopup(`<strong>${kindTitle}: ${thr.label}</strong><br><small>${timeStr} • @kpszsu / Дніпро моніторинг</small><br><span style="font-size:12px;">${thr.text}</span>`);
+      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ Працює ППО' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА')))));
+      const srcLabel = thr.sourceHandle || '@kpszsu / чат тривог';
+      marker.bindPopup(`<strong>${kindTitle}: ${thr.label}</strong><br><small>${timeStr} • ${srcLabel}</small><br><span style="font-size:12px;">${thr.text}</span>`);
 
       if (!isStaticEvent) {
         activeThreatAnimations.push({
           marker,
           from,
           to,
+          orbit: isOrbit,
           phase: (idx * 0.27) % 1,
-          speed: isMissile ? 0.018 : (isKab ? 0.013 : (isRecon ? 0.005 : 0.008)),
+          speed: isOrbit ? 0.012 : (isMissile ? 0.018 : (isKab ? 0.013 : (isRecon ? 0.005 : 0.008))),
         });
       }
     });
@@ -556,9 +604,19 @@
       threatAnimTimer = setInterval(() => {
         activeThreatAnimations.forEach((item) => {
           item.phase = (item.phase + item.speed) % 1;
-          const lat = item.from[0] + (item.to[0] - item.from[0]) * item.phase;
-          const lng = item.from[1] + (item.to[1] - item.from[1]) * item.phase;
-          item.marker.setLatLng([lat, lng]);
+          if (item.orbit) {
+            const angle = item.phase * Math.PI * 2;
+            const lat = item.to[0] + Math.cos(angle) * 0.036;
+            const lng = item.to[1] + Math.sin(angle) * 0.054;
+            item.marker.setLatLng([lat, lng]);
+            const el = item.marker.getElement();
+            const svg = el ? el.querySelector('svg') : null;
+            if (svg) svg.style.transform = `rotate(${((item.phase * 360) + 90).toFixed(1)}deg)`;
+          } else {
+            const lat = item.from[0] + (item.to[0] - item.from[0]) * item.phase;
+            const lng = item.from[1] + (item.to[1] - item.from[1]) * item.phase;
+            item.marker.setLatLng([lat, lng]);
+          }
         });
       }, 60);
     }
@@ -850,10 +908,19 @@
 
     droneOps.forEach((op, idx) => {
       const deg = calcDeg(op.from, op.to);
+      if (op.dash === '#111827') {
+        L.polyline([op.from, op.to], {
+          color: '#ffffff',
+          weight: 3.2,
+          opacity: 0.7,
+          dashArray: '5 6',
+          interactive: false
+        }).addTo(combatSimLayer);
+      }
       L.polyline([op.from, op.to], {
-        color: op.dash,
-        weight: 2,
-        opacity: 0.75,
+        color: op.dash === '#111827' ? '#0b0f19' : op.dash,
+        weight: op.dash === '#111827' ? 1.5 : 2,
+        opacity: op.dash === '#111827' ? 0.95 : 0.75,
         dashArray: '5 6',
         interactive: false
       }).addTo(combatSimLayer);
@@ -1157,6 +1224,20 @@
   let chatSoundEnabled = true;
   let sharedAudioCtx = null;
   const lastKnownPostKeyByRegion = {};
+  const seenPostKeysByRegion = {};
+  let sessionUnreadCount = 0;
+
+  function updateRadarUnreadBadge() {
+    const unreadEl = document.getElementById('regionChatUnreadBadge');
+    if (!unreadEl) return;
+    if (sessionUnreadCount > 0) {
+      unreadEl.textContent = sessionUnreadCount > 99 ? '99+' : String(sessionUnreadCount);
+      unreadEl.hidden = false;
+    } else {
+      unreadEl.textContent = '0';
+      unreadEl.hidden = true;
+    }
+  }
 
   function unlockChatAudio() {
     try {
@@ -1253,6 +1334,8 @@
       const data = await resp.json();
       const channels = Array.isArray(data.channels) ? data.channels : [];
       const posts = Array.isArray(data.posts) ? data.posts : [];
+      chatThreats = Array.isArray(data.threats) ? data.threats : [];
+      renderThreats();
 
       const renderChannelIcon = (avatar, label, title, cls) => {
         const cleanLabel = String(label || '').replace(/^@/, '');
@@ -1276,8 +1359,30 @@
         return;
       }
 
-      const newestKey = `${posts[0].publishedAt || ''}|${posts[0].url || ''}|${(posts[0].text || '').slice(0, 40)}`;
+      const makePostKey = (p) => `${p.publishedAt || ''}|${p.url || ''}|${(p.text || '').slice(0, 40)}`;
+      const newestKey = makePostKey(posts[0]);
       const prevKey = lastKnownPostKeyByRegion[region];
+      const knownSet = seenPostKeysByRegion[region];
+      if (!knownSet) {
+        seenPostKeysByRegion[region] = new Set(posts.map(makePostKey));
+      } else {
+        let added = 0;
+        posts.forEach((p) => {
+          const k = makePostKey(p);
+          if (!knownSet.has(k)) {
+            knownSet.add(k);
+            added += 1;
+          }
+        });
+        if (added > 0) {
+          const chatCardEl = document.getElementById('regionChatCard');
+          const isOpen = Boolean(chatCardEl && chatCardEl.classList.contains('is-open'));
+          if (!isOpen) {
+            sessionUnreadCount += added;
+            updateRadarUnreadBadge();
+          }
+        }
+      }
       if (prevKey && prevKey !== newestKey) {
         playChatNotifySound();
       }
@@ -1331,6 +1436,10 @@
       chatCardEl.setAttribute('aria-hidden', String(!open));
       btnToggle.classList.toggle('is-hidden', open);
       btnToggle.setAttribute('aria-expanded', String(open));
+      if (open) {
+        sessionUnreadCount = 0;
+        updateRadarUnreadBadge();
+      }
     };
 
     if (btnToggle) {
