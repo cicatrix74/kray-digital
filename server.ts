@@ -142,11 +142,11 @@ async function checkEmergencyStatus(): Promise<{ isEmergency: boolean; reason: s
     }
   } catch (err) {}
 
-  // 2. Fallback: Telegram feeds (only if YASNO API has no status, and only posts within last 12h)
-  if (!yasnoAuthoritative) {
+  // 2. Always check official @dtek_ua / @Ukrenergo feeds for grid accidents or local emergency outages (within last 6h)
+  if (!isEmergency) {
     try {
       const urls = ['https://t.me/s/dtek_ua', 'https://t.me/s/Ukrenergo'];
-      const cutoffMs = Date.now() - 12 * 60 * 60 * 1000;
+      const cutoffMs = Date.now() - 6 * 60 * 60 * 1000;
       for (const u of urls) {
         const res = await fetch(u, {
           headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
@@ -162,20 +162,23 @@ async function checkEmergencyStatus(): Promise<{ isEmergency: boolean; reason: s
             const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
             if (!textMatch) continue;
             const post = textMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
-            const hasDnipro = post.includes('дніпро') || post.includes('днепр');
+            const hasDnipro = post.includes('дніпро') || post.includes('днепр') || post.includes('дніпропетров');
             if (!hasDnipro) continue;
-            const isCancelled = post.includes('скасован') || post.includes('відмін') || post.includes('повернулися до графіків');
+            const isCancelled = /(?:екстрені|аварійні)\s+(?:відключення\s+)?(?:скасован|відмінен)|повернулися\s+до\s+графіків|електропостачання\s+відновлен|світло\s+повернули|аварію\s+ліквідован/.test(post);
             if (isCancelled) break;
 
             const sentences = post.split(/[.!?\n]+/);
             const hasDniproEmergency = sentences.some((s) => {
-              if (!s.includes('дніпро') && !s.includes('днепр')) return false;
+              if (!s.includes('дніпро') && !s.includes('днепр') && !s.includes('дніпропетров')) return false;
               if (s.includes('уникнути екстрених')) return false;
-              return /екстрені\s+відключення|аварійні\s+відключення|графіки\s+не\s+діють|введено\s+гав/.test(s);
+              if (!yasnoAuthoritative && /екстрені\s+відключення|аварійні\s+відключення|графіки\s+не\s+діють|введено\s+гав/.test(s)) return true;
+              return /через\s+аварі|без\s+світла\s+залишил|знеструмлен|аварійні\s+відключення|екстрені\s+відключення/.test(s);
             });
             if (hasDniproEmergency) {
               isEmergency = true;
-              emergencyReason = 'НЕК Укренерго / ДТЕК: екстрені (аварійні) відключення';
+              emergencyReason = /через\s+аварі|без\s+світла\s+залишил|знеструмлен/.test(post)
+                ? 'ДТЕК: аварія в енергосистемі (можливе знеструмлення в м. Дніпро)'
+                : 'НЕК Укренерго / ДТЕК: екстрені (аварійні) відключення';
               emergencyPostTime = dtMatch ? dtMatch[1] : null;
               break;
             }
