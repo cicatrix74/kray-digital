@@ -952,7 +952,7 @@
 
     if (lower.includes('мандрик')) matched = DNIPRO_DISTRICTS.find(d => d.id === 'mandrykivka');
     else if (lower.includes('героїв') && !lower.includes('крут') && !lower.includes('рятувальник')) matched = DNIPRO_DISTRICTS.find(d => d.id === 'peremoga_4_5');
-    else if (lower.includes('слави') || lower.includes('косміч')) matched = DNIPRO_DISTRICTS.find(d => d.id === 'peremoga_4_5');
+    else if (lower.includes('бульвар слави') || lower.includes('бул. слави') || lower.includes('б-р слави') || lower.includes('косміч')) matched = DNIPRO_DISTRICTS.find(d => d.id === 'peremoga_4_5');
     else if (lower.includes('перемога') && (lower.includes('6') || lower.includes('півден'))) matched = DNIPRO_DISTRICTS.find(d => d.id === 'peremoga_6');
     else if (lower.includes('перемог')) matched = DNIPRO_DISTRICTS.find(d => d.id === 'peremoga_4_5');
     else if (lower.includes('топол') && (lower.includes('2') || lower.includes('3') || lower.includes('терра'))) matched = DNIPRO_DISTRICTS.find(d => d.id === 'topolya_2_3');
@@ -980,6 +980,11 @@
     else if (lower.includes('сокіл')) matched = DNIPRO_DISTRICTS.find(d => d.id === 'sokil');
     else {
       matched = DNIPRO_DISTRICTS.find(d => d.subgroup === group) || DNIPRO_DISTRICTS[0];
+    }
+
+    if (group && matched && matched.subgroup !== group) {
+      const groupMatch = DNIPRO_DISTRICTS.find(d => d.subgroup === group);
+      if (groupMatch) matched = groupMatch;
     }
 
     if (matched) {
