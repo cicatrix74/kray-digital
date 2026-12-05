@@ -1589,8 +1589,11 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         from = sourceLoc.coords;
         to = targetLoc.coords;
         labelText = `${sourceLoc.label} → ${targetLoc.label}`;
-      } else if (/кружля|кружит|накруж|навколо|біля\s|поблизу|над\s|в районі/i.test(lower)) {
-        to = targetLoc.coords;
+      } else if (/кружля|кружит|накруж|навколо|маневру|біля\s|поблизу|над\s|в районі/i.test(lower)) {
+        let pt = targetLoc.coords;
+        if (/північн/i.test(lower)) pt = [Number((pt[0] + 0.45).toFixed(3)), pt[1]];
+        else if (/південн/i.test(lower)) pt = [Number((pt[0] - 0.45).toFixed(3)), pt[1]];
+        to = pt;
         from = to;
         orbit = true;
         labelText = targetLoc.label;
@@ -1598,7 +1601,11 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         to = targetLoc.coords;
         labelText = targetLoc.label;
         let dLat = 0.55, dLng = 0.95;
-        if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
+        if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+захід(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = 0.08; dLng = 0.95; }
+        else if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+схід(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = 0.08; dLng = -0.95; }
+        else if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+південь(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = 0.85; dLng = 0.15; }
+        else if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+північ(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = -0.85; dLng = 0.15; }
+        else if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
         else if (lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
         else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -0.95; }
         from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
