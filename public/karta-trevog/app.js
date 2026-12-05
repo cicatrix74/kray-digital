@@ -631,14 +631,16 @@
             ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
             : isKab
               ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
-              : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
+              : isRecon
+                ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/></svg>`
+                : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
 
       const startCoords = isOrbit ? [to[0] + 0.036, to[1]] : from;
       const marker = L.marker(startCoords, {
         zIndexOffset: isStaticEvent ? 950 : 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
-          html: `<div class="threat-marker-wrap ${isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : 'threat-drone')}"><span class="threat-pulse"></span>${svgHtml}</div>`,
+          html: `<div class="threat-marker-wrap ${isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : 'threat-drone'))}"><span class="threat-pulse"></span>${svgHtml}</div>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
         }),
