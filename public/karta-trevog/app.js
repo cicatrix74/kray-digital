@@ -1618,6 +1618,12 @@
     if (!isTgEnv) return;
     try {
       document.body.classList.add('is-tg-webapp');
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'tg_webapp_open', {
+          bot: 'kray_trevogi_live_bot',
+          platform: (tg && tg.platform) || 'unknown'
+        });
+      }
       if (tg) {
         tg.ready();
         tg.expand();
