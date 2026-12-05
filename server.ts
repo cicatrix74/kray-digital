@@ -1397,6 +1397,7 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   // Інші регіони, райцентри та обласні центри України
   { patterns: ['київ', 'м. київ'], label: 'Київ', oblast: 'м. Київ', coords: [50.450, 30.523] },
   { patterns: ['білої церк', 'біла церк'], label: 'Біла Церква', oblast: 'Київська область', raion: 'Білоцерківський', coords: [49.796, 30.115] },
+  { patterns: ['чорнобил', 'славутич', 'прип\'ят', 'припят'], label: 'Чорнобиль (Київщина)', oblast: 'Київська область', raion: 'Вишгородський', coords: [51.276, 30.222] },
   { patterns: ['київщ', 'вишгород', 'бровар', 'бориспіль', 'васильк', 'ірпін', 'обух'], label: 'Київщина', oblast: 'Київська область', coords: [50.45, 30.52] },
   { patterns: ['чугуїв', 'зміїв'], label: 'Чугуїв', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.835, 36.685] },
   { patterns: ['ізюм', 'балакл'], label: 'Ізюм / Балаклія', oblast: 'Харківська область', raion: 'Ізюмський', coords: [49.212, 37.256] },
@@ -1412,7 +1413,7 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['кобеляк', 'кобеляц'], label: 'Кобеляки', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.146, 34.200] },
   { patterns: ['кременч'], label: 'Кременчук', oblast: 'Полтавська область', raion: 'Кременчуцький', coords: [49.068, 33.420] },
   { patterns: ['полтав', 'миргород', 'лубн', 'гадяч'], label: 'Полтава', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.588, 34.551] },
-  { patterns: ['сум', 'конотоп', 'шостк', 'охтир', 'ромен', 'глухів'], label: 'Суми', oblast: 'Сумська область', coords: [50.908, 34.798] },
+  { patterns: ['суми', 'сумах', 'сумщ', 'сумськ', 'конотоп', 'шостк', 'охтир', 'ромен', 'глухів'], label: 'Суми', oblast: 'Сумська область', coords: [50.908, 34.798] },
   { patterns: ['черніг', 'ніжин', 'прилук', 'бахмач', 'новгород-сівер'], label: 'Чернігів', oblast: 'Чернігівська область', coords: [51.498, 31.289] },
   { patterns: ['умань', 'уман'], label: 'Умань', oblast: 'Черкаська область', raion: 'Уманський', coords: [48.748, 30.221] },
   { patterns: ['черкас', 'сміл', 'канів', 'золотонош'], label: 'Черкаси', oblast: 'Черкаська область', raion: 'Черкаський', coords: [49.444, 32.060] },
@@ -1436,7 +1437,7 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['донец'], label: 'Донецьк', oblast: 'Донецька область', coords: [48.016, 37.803] },
   { patterns: ['луган'], label: 'Луганськ', oblast: 'Луганська область', coords: [48.574, 39.308] },
   { patterns: ['сімферопол'], label: 'Сімферополь', oblast: 'АР Крим', coords: [44.952, 34.102] },
-  { patterns: ['крим', 'чорн', 'моря', 'азов'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] },
+  { patterns: ['крим', 'чорне мор', 'чорного мор', 'чорному мор', 'акватор', 'азовськ'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] },
 ];
 
 let cachedAirThreats: AirThreatItem[] = [];
@@ -1530,7 +1531,15 @@ function parseThreatItemsFromText(opts: {
       const hay = (loc.label === 'Дніпро' || loc.label === 'Харків') ? maskedLower : lower;
       let bestIdx = -1;
       for (const pat of loc.patterns) {
-        const idx = hay.indexOf(pat);
+        let idx = hay.indexOf(pat);
+        if (idx !== -1 && pat === 'анд') {
+          while (idx !== -1) {
+            const beforeOk = idx === 0 || !/[а-яіїєґa-z]/i.test(hay[idx - 1]);
+            const afterOk = idx + pat.length >= hay.length || !/[а-яіїєґa-z]/i.test(hay[idx + pat.length]);
+            if (beforeOk && afterOk) break;
+            idx = hay.indexOf(pat, idx + 1);
+          }
+        }
         if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
       }
       if (bestIdx !== -1 && !matched.some((m) => m.label === loc.label)) {
