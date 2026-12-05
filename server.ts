@@ -22,6 +22,25 @@ const PORT = process.env.PORT || 3000;
 app.use(compression());
 app.use(express.json({ limit: '50mb' }));
 
+const RESTRICTED_RU_PATHS = /^\/(?:ru|en)?\/?(?:karta-trevog|grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti)(?:\/|$)/i;
+const RU_CRAWLER_RE = /yandex|mail\.ru_bot|sputnikbot|rambler/i;
+app.use((req, res, next) => {
+  if (RESTRICTED_RU_PATHS.test(req.path)) {
+    const country = String(req.headers['cf-ipcountry'] || '').toUpperCase();
+    const ua = String(req.headers['user-agent'] || '');
+    if (country === 'RU' || RU_CRAWLER_RE.test(ua)) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Vary', 'CF-IPCountry, User-Agent');
+      return res
+        .status(403)
+        .type('html')
+        .send('<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><title>403 Forbidden</title></head><body style="background:#0a0f1d;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;"><div><h1>403 — Доступ обмежено</h1><p>Ця сторінка недоступна у вашому регіоні.</p></div></body></html>');
+    }
+  }
+  next();
+});
+
 // Initialize Gemini SDK with telemetry header
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
