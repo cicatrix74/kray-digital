@@ -557,11 +557,13 @@
       const newThreats = regionThreats.filter((t) => !announcedThreatKeys.has(`${t.oblast}|${t.kind}|${t.label}`));
       regionThreats.forEach((t) => announcedThreatKeys.add(`${t.oblast}|${t.kind}|${t.label}`));
       if (newThreats.length > 0 && Date.now() - lastAlertSpeechAt > 3500) {
-        const priority = { missile: 0, kab: 1, drone: 2, explosion: 3, ppo: 4, recon: 5 };
+        const priority = { ballistic: 0, missile: 1, banderol: 2, kab: 3, drone: 4, explosion: 5, ppo: 6, recon: 7 };
         newThreats.sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
         const top = newThreats[0];
         let threatMsg = '';
-        if (top.kind === 'missile') threatMsg = `Увага! Зафіксовано ракету! ${activeChatRegion}. Пройдіть в укриття!`;
+        if (top.kind === 'ballistic') threatMsg = `Увага! Загроза балістики! ${activeChatRegion}. Негайно в укриття!`;
+        else if (top.kind === 'missile') threatMsg = `Увага! Зафіксовано ракету! ${activeChatRegion}. Пройдіть в укриття!`;
+        else if (top.kind === 'banderol') threatMsg = `Увага! Зафіксовано Бандероль! ${activeChatRegion}. Пройдіть в укриття!`;
         else if (top.kind === 'kab') threatMsg = `Увага! Загроза керованих авіабомб! ${activeChatRegion}.`;
         else if (top.kind === 'drone') threatMsg = `Увага! Ударний безпілотник! ${activeChatRegion}.`;
         else if (top.kind === 'explosion') threatMsg = `Увага! Зафіксовано вибухи! ${activeChatRegion}.`;
@@ -583,6 +585,8 @@
     mergedThreats.forEach((thr, idx) => {
       const from = thr.from;
       const to = thr.to;
+      const isBallistic = thr.kind === 'ballistic';
+      const isBanderol = thr.kind === 'banderol';
       const isMissile = thr.kind === 'missile';
       const isKab = thr.kind === 'kab';
       const isRecon = thr.kind === 'recon';
@@ -627,27 +631,31 @@
         ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(239,68,68,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #ef4444;">💥</div>`
         : isPpo
           ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(14,165,233,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #38bdf8;">🛡️</div>`
-          : isMissile
-            ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
-            : isKab
-              ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
-              : isRecon
-                ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/></svg>`
-                : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
+          : isBallistic
+            ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg);filter:drop-shadow(0 0 6px #ef4444)"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.4"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>`
+            : isBanderol
+              ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.35"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>`
+              : isMissile
+                ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
+                : isKab
+                  ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
+                  : isRecon
+                    ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/></svg>`
+                    : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
 
       const startCoords = isOrbit ? [to[0] + 0.036, to[1]] : from;
       const marker = L.marker(startCoords, {
         zIndexOffset: isStaticEvent ? 950 : 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
-          html: `<div class="threat-marker-wrap ${isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : 'threat-drone'))}"><span class="threat-pulse"></span>${svgHtml}</div>`,
+          html: `<div class="threat-marker-wrap ${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : 'threat-drone'))))}"><span class="threat-pulse"></span>${svgHtml}</div>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
         }),
       }).addTo(threatsLayer);
 
       const timeStr = thr.publishedAt ? new Date(thr.publishedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ ППО / Збиття' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА')))));
+      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ ППО / Збиття' : (isBallistic ? '🔥 Балістика' : (isBanderol ? '⚡ Бандероль' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА')))))));
       const srcLabel = thr.sourceHandle || '@kpszsu / чат тривог';
       marker.bindPopup(`<strong>${kindTitle}: ${thr.label}</strong><br><small>${timeStr} • ${srcLabel}</small><br><span style="font-size:12px;">${thr.text}</span>`);
 
@@ -658,7 +666,7 @@
           to,
           orbit: isOrbit,
           phase: (idx * 0.27) % 1,
-          speed: isOrbit ? 0.012 : (isMissile ? 0.018 : (isKab ? 0.013 : (isRecon ? 0.005 : 0.008))),
+          speed: isOrbit ? 0.012 : (isBallistic ? 0.026 : (isMissile ? 0.018 : (isBanderol ? 0.016 : (isKab ? 0.013 : (isRecon ? 0.005 : 0.008))))),
         });
       }
     });
@@ -1334,7 +1342,9 @@
     }
     const activeThreat = [...latestThreats, ...chatThreats].find((t) => t && t.oblast === region);
     if (activeThreat) {
+      if (activeThreat.kind === 'ballistic') return `Увага! Загроза балістики! ${region}. Негайно в укриття!`;
       if (activeThreat.kind === 'missile') return `Увага! Зафіксовано ракету! ${region}. Пройдіть в укриття!`;
+      if (activeThreat.kind === 'banderol') return `Увага! Зафіксовано Бандероль! ${region}. Пройдіть в укриття!`;
       if (activeThreat.kind === 'kab') return `Увага! Загроза керованих авіабомб! ${region}.`;
       if (activeThreat.kind === 'drone') return `Увага! Ударний безпілотник! ${region}.`;
     }
@@ -1347,7 +1357,9 @@
     if (matching.length > 0) {
       const kinds = new Set(matching.map((t) => t.kind));
       const parts = [];
-      if (kinds.has('missile')) parts.push('Причина: загроза ракетного удару');
+      if (kinds.has('ballistic')) parts.push('Причина: загроза балістичного удару');
+      else if (kinds.has('missile')) parts.push('Причина: загроза ракетного удару');
+      else if (kinds.has('banderol')) parts.push('Причина: загроза удару Бандероль');
       else if (kinds.has('kab')) parts.push('Причина: загроза керованих авіабомб');
       else if (kinds.has('drone')) parts.push('Причина: загроза ударних безпілотників');
       else if (kinds.has('recon')) parts.push('Причина: розвідувальний безпілотник');

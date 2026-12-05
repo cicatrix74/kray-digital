@@ -1329,7 +1329,7 @@ app.get('/api/air-alerts', async (_req, res) => {
 // Approximate Air Threats API (/api/air-threats) parsed from public @kpszsu feed
 interface AirThreatItem {
   id: string;
-  kind: 'missile' | 'kab' | 'drone' | 'ppo' | 'explosion' | 'recon';
+  kind: 'missile' | 'ballistic' | 'banderol' | 'kab' | 'drone' | 'ppo' | 'explosion' | 'recon';
   from: [number, number];
   to: [number, number];
   orbit?: boolean;
@@ -1480,13 +1480,23 @@ function findActiveYellowTargetInOblast(alertsData: any, oblast: string): { labe
 
 function detectThreatKindFromLower(lower: string): AirThreatItem['kind'] | null {
   const isKab = /\bкаб|\bуаб|авіабомб|керован.*бомб/i.test(lower);
-  const isMissile = /ракет|баліст|калібр|кинджал|іскандер|бандерол|х-101|х-59|х-22|х-55/i.test(lower);
+  const isBallistic = /баліст|баллист|іскандер-м|искандер-м|кинджал|кінжал|с-300|s-300|с-400|s-400/i.test(lower);
+  const isBanderol = /бандерол/i.test(lower);
+  const isMissile = /ракет|калібр|іскандер|х-101|х-59|х-22|х-55|х-69|циркон|онікс/i.test(lower);
   const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
   const isDrone = /бпла|шахед|shahed|безпілот|дрон|(?:^|[\s,(])\d+\s*[хx](?=$|[\s.,!])/i.test(lower);
   const isPpo = /працює\s*ппо|робота\s*ппо|збит|збили|сбили|сбито|сбити|знищен|приземлил|відмінусувал|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
   const isExplosion = /вибух|приліт|прильот|гучно|бабах/i.test(lower);
-  if (!isKab && !isMissile && !isRecon && !isDrone && !isPpo && !isExplosion) return null;
-  return isExplosion ? 'explosion' : (isPpo ? 'ppo' : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : 'drone'))));
+  if (!isKab && !isBallistic && !isBanderol && !isMissile && !isRecon && !isDrone && !isPpo && !isExplosion) return null;
+  return isExplosion
+    ? 'explosion'
+    : (isPpo
+      ? 'ppo'
+      : (isBallistic
+        ? 'ballistic'
+        : (isBanderol
+          ? 'banderol'
+          : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : 'drone'))))));
 }
 
 function parseThreatItemsFromText(opts: {
