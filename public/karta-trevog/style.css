@@ -380,11 +380,17 @@ body {
   width: 100%;
 }
 
-.btn-map-fullscreen {
+.map-top-controls {
   position: absolute;
   top: 12px;
   right: 12px;
   z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-map-fullscreen {
   width: 36px;
   height: 36px;
   border-radius: 9px;
@@ -1172,6 +1178,48 @@ body.kray-map-fullscreen .main-content {
 .frontline-analytics-bar[hidden],
 .map-panel.is-fullscreen .frontline-analytics-bar {
   display: none !important;
+}
+
+.btn-siren-toggle {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(8px);
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: all 0.18s ease;
+}
+
+.btn-siren-toggle .siren-icon-on {
+  display: none;
+}
+
+.btn-siren-toggle.is-active .siren-icon-off {
+  display: none;
+}
+
+.btn-siren-toggle.is-active .siren-icon-on {
+  display: block;
+}
+
+.btn-siren-toggle:hover {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.btn-siren-toggle.is-active {
+  background: rgba(127, 29, 29, 0.88);
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #fecaca;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
 }
 
 .fa-title {

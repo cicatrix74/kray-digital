@@ -236,6 +236,9 @@
       attributionControl: false
     });
 
+    const frontlinePane = map.createPane('frontlinePane');
+    frontlinePane.style.zIndex = '460';
+
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19
     }).addTo(map);
@@ -403,6 +406,25 @@
     });
 
     // Stats & Sidebar list
+    if (activeChatRegion && regionsMap[activeChatRegion]) {
+      const regInfo = regionsMap[activeChatRegion];
+      const currSt = regInfo.status || 'green';
+      if (prevMonitoredRegionStatus !== null && alertSirenEnabled) {
+        if (currSt !== 'green' && (prevMonitoredRegionStatus === 'green' || (prevMonitoredRegionStatus === 'yellow' && currSt === 'red'))) {
+          playAirRaidSirenSound(true);
+          const reasonText = getAlertReasonSpeech(activeChatRegion, regInfo);
+          const msg = currSt === 'red'
+            ? `Увага! Повітряна тривога! Червоний рівень! ${activeChatRegion}. Пройдіть в укриття. ${reasonText}`
+            : `Увага! Повітряна тривога! Жовтий рівень! ${activeChatRegion}. ${reasonText}`;
+          setTimeout(() => speakUkrainianAlert(msg), 750);
+        } else if (currSt === 'green' && prevMonitoredRegionStatus !== 'green') {
+          playAllClearSound();
+          setTimeout(() => speakUkrainianAlert(`Відбій повітряної тривоги! ${activeChatRegion}.`), 450);
+        }
+      }
+      prevMonitoredRegionStatus = currSt;
+    }
+
     let countRed = 0, countYellow = 0, countGreen = 0;
     const listItems = [];
 
@@ -661,13 +683,26 @@
 
   async function bootstrap() {
     initMap();
+    const fetchFrontline = async () => {
+      try {
+        const fRes = await fetch('/api/frontline');
+        if (fRes.ok) {
+          const fData = await fRes.json();
+          if (fData && fData.success && Array.isArray(fData.features) && fData.features.length > 0) {
+            liveFrontlineData = { type: 'FeatureCollection', datetime: fData.datetime, features: fData.features };
+            renderFrontlineLine();
+          }
+        }
+      } catch {}
+    };
+
     try {
-      const [geoRes, raionsRes, alertsRes, threatsRes, frontlineRes] = await Promise.all([
+      const frontlinePromise = fetchFrontline();
+      const [geoRes, raionsRes, alertsRes, threatsRes] = await Promise.all([
         fetch('/karta-trevog/ukraine-regions.json'),
         fetch('/karta-trevog/ukraine-raions.json'),
         fetch('/api/air-alerts'),
-        fetch('/api/air-threats'),
-        fetch('/api/frontline')
+        fetch('/api/air-threats')
       ]);
       if (geoRes.ok) geoData = await geoRes.json();
       if (raionsRes.ok) raionsData = await raionsRes.json();
@@ -679,51 +714,33 @@
         const tData = await threatsRes.json();
         if (tData && tData.success) latestThreats = tData.threats || [];
       }
-      if (frontlineRes.ok) {
-        const fData = await frontlineRes.json();
-        if (fData && fData.success && Array.isArray(fData.features)) {
-          liveFrontlineData = { type: 'FeatureCollection', datetime: fData.datetime, features: fData.features };
-        }
-      }
       renderMapAndList();
       renderThreats();
+      renderFrontlineLine();
       renderCombatSimulation();
       loadFrontlineStats();
+      frontlinePromise.then(() => renderFrontlineLine());
     } catch (e) {
       console.error('Failed to bootstrap alerts map:', e);
     }
     setInterval(refreshAlerts, 20000);
-    setInterval(async () => {
-      try {
-        const fRes = await fetch('/api/frontline');
-        if (fRes.ok) {
-          const fData = await fRes.json();
-          if (fData && fData.success && Array.isArray(fData.features)) {
-            liveFrontlineData = { type: 'FeatureCollection', datetime: fData.datetime, features: fData.features };
-            renderCombatSimulation();
-          }
-        }
-      } catch {}
-    }, 300000);
+    setInterval(fetchFrontline, 300000);
   }
 
-  function renderCombatSimulation() {
+  let frontlineLayer = null;
+
+  function renderFrontlineLine() {
     if (!map || typeof L === 'undefined') return;
-    if (!combatSimLayer) combatSimLayer = L.layerGroup().addTo(map);
-    combatSimLayer.clearLayers();
-    activeCombatAnimations = [];
-    if (combatAnimTimer) {
-      clearInterval(combatAnimTimer);
-      combatAnimTimer = null;
-    }
+    if (!frontlineLayer) frontlineLayer = L.layerGroup().addTo(map);
+    frontlineLayer.clearLayers();
     if (!showCombatSim) return;
 
+    let drawnLive = false;
     if (liveFrontlineData && liveFrontlineData.features && liveFrontlineData.features.length) {
       const updatedLabel = liveFrontlineData.datetime
         ? new Date(liveFrontlineData.datetime).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
         : '';
 
-      // Extract ONLY the frontline dividing edge (between occupied and free Ukrainian territory)
       const ptInRing = (lng, lat, ring) => {
         let inside = false;
         for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -774,7 +791,6 @@
           if (len < 1e-6) continue;
           const mx = (p1[0] + p2[0]) * 0.5;
           const my = (p1[1] + p2[1]) * 0.5;
-          // Skip Crimea / Sivash / Azov coast (Mariupol-Berdiansk)
           if (my < 46.3 || (mx > 34.85 && my < 47.32)) {
             if (curRun.length > 1) frontlineSegments.push(curRun);
             curRun = [];
@@ -787,7 +803,6 @@
           let isFront = false;
           if (occA !== occB) {
             const sign = occA ? -1 : 1;
-            // Exclude internal seams and Russian border stubs (check 0.08° and 0.12° into free territory)
             const deepCheckOcc = isOccupiedPt(mx + nx * sign * 0.08, my + ny * sign * 0.08);
             const deepCheckUkr = mx < 34.9 || isUkrainePt(mx + nx * sign * 0.12, my + ny * sign * 0.12);
             if (!deepCheckOcc && deepCheckUkr) {
@@ -814,20 +829,23 @@
       });
 
       if (frontlineSegments.length) {
+        drawnLive = true;
         const dividerLine = L.polyline(frontlineSegments, {
+          pane: 'frontlinePane',
           color: '#000000',
           weight: 5,
           opacity: 0.95,
           lineCap: 'round',
           lineJoin: 'round'
-        }).addTo(combatSimLayer);
+        }).addTo(frontlineLayer);
         dividerLine.bindTooltip(
           `<strong>⚔️ Лінія фронту (DeepStateMap Live)</strong>${updatedLabel ? `<br><small>${updatedLabel}</small>` : ''}`,
           { sticky: true, className: 'alert-tooltip' }
         );
       }
-    } else {
-      // Fallback approximate frontline & occupied territories boundary
+    }
+
+    if (!drawnLive) {
       const frontlineCoords = [
         [47.43, 35.28],
         [47.46, 35.62],
@@ -843,33 +861,31 @@
         [49.38, 38.12],
         [49.84, 37.98]
       ];
-
-      const occupiedPolygonCoords = [
-        ...frontlineCoords,
-        [49.90, 38.95],
-        [49.60, 39.85],
-        [48.65, 40.05],
-        [47.85, 39.20],
-        [47.10, 38.22],
-        [47.06, 37.55],
-        [46.75, 36.78],
-        [46.50, 35.38],
-        [47.02, 34.90],
-        [47.43, 35.28]
-      ];
-
       const frontlineLine = L.polyline(frontlineCoords, {
+        pane: 'frontlinePane',
         color: '#000000',
         weight: 5,
         opacity: 0.95,
         lineCap: 'round',
         lineJoin: 'round'
-      }).addTo(combatSimLayer);
+      }).addTo(frontlineLayer);
       frontlineLine.bindTooltip(
         '<strong>⚔️ Межа тимчасово окупованих територій</strong><br><span style="color:#fda4af;">Запорізька, Донецька та Луганська області</span>',
         { sticky: true, className: 'alert-tooltip' }
       );
     }
+  }
+
+  function renderCombatSimulation() {
+    if (!map || typeof L === 'undefined') return;
+    if (!combatSimLayer) combatSimLayer = L.layerGroup().addTo(map);
+    combatSimLayer.clearLayers();
+    activeCombatAnimations = [];
+    if (combatAnimTimer) {
+      clearInterval(combatAnimTimer);
+      combatAnimTimer = null;
+    }
+    if (!showCombatSim) return;
 
     const calcDeg = (from, to) => {
       const dLat = to[0] - from[0];
@@ -1187,6 +1203,7 @@
   if (toggleCombatEl) {
     toggleCombatEl.addEventListener('change', () => {
       showCombatSim = toggleCombatEl.checked;
+      renderFrontlineLine();
       renderCombatSimulation();
     });
   }
@@ -1260,10 +1277,167 @@
   }
 
   let chatSoundEnabled = true;
+  let alertSirenEnabled = false;
+  let isRegionResolved = false;
+  let prevMonitoredRegionStatus = null;
   let sharedAudioCtx = null;
   const lastKnownPostKeyByRegion = {};
   const seenPostKeysByRegion = {};
   let sessionUnreadCount = 0;
+
+  function getAlertReasonSpeech(region, regInfo) {
+    const allThreats = [...latestThreats, ...chatThreats];
+    const matching = allThreats.filter((t) => t && t.oblast === region);
+    if (matching.length > 0) {
+      const kinds = new Set(matching.map((t) => t.kind));
+      const parts = [];
+      if (kinds.has('missile')) parts.push('Причина: загроза ракетного удару');
+      else if (kinds.has('kab')) parts.push('Причина: загроза керованих авіабомб');
+      else if (kinds.has('drone')) parts.push('Причина: загроза ударних безпілотників');
+      else if (kinds.has('recon')) parts.push('Причина: розвідувальний безпілотник');
+      else if (kinds.has('ppo')) parts.push('Причина: робота протиповітряної оборони');
+      else if (kinds.has('explosion')) parts.push('Причина: зафіксовано вибухи');
+      if (parts.length > 0) return `${parts[0]}.`;
+    }
+    if (regInfo && Array.isArray(regInfo.activeDistricts) && regInfo.activeDistricts.length > 0 && regInfo.status === 'yellow') {
+      return `Причина: небезпека у ${regInfo.activeDistricts.slice(0, 2).join(', ')}.`;
+    }
+    return 'Причина: повітряна небезпека.';
+  }
+
+  const alertSpeechAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+  let alertSpeechTimer = null;
+
+  function stopAlertSpeech() {
+    if (alertSpeechTimer) {
+      clearTimeout(alertSpeechTimer);
+      alertSpeechTimer = null;
+    }
+    if (alertSpeechAudio) {
+      try {
+        alertSpeechAudio.pause();
+        alertSpeechAudio.removeAttribute('src');
+        alertSpeechAudio.load();
+      } catch {}
+    }
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  }
+
+  function unlockAlertSpeechAudio() {
+    if (!alertSpeechAudio) return;
+    try {
+      alertSpeechAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      alertSpeechAudio.volume = 0;
+      const p = alertSpeechAudio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          alertSpeechAudio.pause();
+          alertSpeechAudio.volume = 1;
+        }).catch(() => {
+          alertSpeechAudio.volume = 1;
+        });
+      }
+    } catch {}
+  }
+
+  function speakUkrainianAlertFallback(text) {
+    try {
+      if (!('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'uk-UA';
+      utter.rate = 0.96;
+      utter.pitch = 1.08;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const ukVoices = voices.filter((v) => /^uk/i.test(v.lang || '') || /ukrain/i.test(v.name || ''));
+      const femaleRe = /lesya|olena|natalia|yulia|polina|mariya|female|woman|жіноч|леся|олена|наталія|юлія|поліна|google українська/i;
+      const maleRe = /ostap|maksym|dmytro|andriy|male|man|чоловіч|остап|максим|дмитро/i;
+      const ukVoice =
+        ukVoices.find((v) => femaleRe.test(v.name || '')) ||
+        ukVoices.find((v) => !maleRe.test(v.name || '')) ||
+        ukVoices[0];
+      if (ukVoice) utter.voice = ukVoice;
+      window.speechSynthesis.speak(utter);
+    } catch {}
+  }
+
+  function speakUkrainianAlert(text) {
+    try {
+      if (!text) return;
+      stopAlertSpeech();
+      if (!alertSpeechAudio) {
+        speakUkrainianAlertFallback(text);
+        return;
+      }
+      alertSpeechAudio.volume = 1;
+      alertSpeechAudio.src = `/api/tts-alert?text=${encodeURIComponent(text)}`;
+      const playPromise = alertSpeechAudio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          speakUkrainianAlertFallback(text);
+        });
+      }
+    } catch {
+      speakUkrainianAlertFallback(text);
+    }
+  }
+
+  function playAirRaidSirenSound(shortPreview) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+      const now = sharedAudioCtx.currentTime;
+      const dur = shortPreview ? 0.9 : 2.6;
+      const osc = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      osc.type = 'sawtooth';
+      const filter = sharedAudioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1100, now);
+
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + dur * 0.45);
+      osc.frequency.exponentialRampToValueAtTime(310, now + dur);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.15);
+      gain.gain.setValueAtTime(0.11, now + dur - 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    } catch {}
+  }
+
+  function playAllClearSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+      const now = sharedAudioCtx.currentTime;
+      [660, 520].forEach((freq, i) => {
+        const osc = sharedAudioCtx.createOscillator();
+        const gain = sharedAudioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.16);
+        gain.gain.setValueAtTime(0.001, now + i * 0.16);
+        gain.gain.linearRampToValueAtTime(0.09, now + i * 0.16 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.25);
+        osc.connect(gain);
+        gain.connect(sharedAudioCtx.destination);
+        osc.start(now + i * 0.16);
+        osc.stop(now + i * 0.16 + 0.28);
+      });
+    } catch {}
+  }
 
   function updateRadarUnreadBadge() {
     const unreadEl = document.getElementById('regionChatUnreadBadge');
@@ -1507,44 +1681,95 @@
       .join('');
 
     selectEl.addEventListener('change', () => {
+      isRegionResolved = true;
+      prevMonitoredRegionStatus = latestAlerts && latestAlerts.regions && latestAlerts.regions[selectEl.value]
+        ? latestAlerts.regions[selectEl.value].status
+        : null;
       if (methodEl) methodEl.textContent = 'Регіон обрано вручну';
       loadRegionThreats(selectEl.value);
     });
 
-    if (btnGeo) {
-      btnGeo.addEventListener('click', () => {
-        if (!navigator.geolocation) {
-          if (methodEl) methodEl.textContent = 'Геолокація не підтримується браузером';
-          return;
-        }
+    const triggerBrowserGeo = () => {
+      if (!navigator.geolocation) {
+        if (methodEl) methodEl.textContent = 'Геолокація не підтримується браузером';
+        return;
+      }
+      if (btnGeo) {
         btnGeo.disabled = true;
         btnGeo.textContent = '⏳';
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (btnGeo) {
             btnGeo.disabled = false;
             btnGeo.textContent = '📍';
-            const { latitude, longitude } = pos.coords;
-            let bestOblast = 'Дніпропетровська область';
-            let bestDist = Infinity;
-            OBLAST_CENTERS.forEach((c) => {
-              const dLat = c.coords[0] - latitude;
-              const dLng = c.coords[1] - longitude;
-              const dist = dLat * dLat + dLng * dLng;
-              if (dist < bestDist) {
-                bestDist = dist;
-                bestOblast = CITY_TO_OBLAST[c.ua] || bestOblast;
-              }
-            });
-            if (methodEl) methodEl.textContent = 'Визначено за GPS / геолокацією браузера';
-            loadRegionThreats(bestOblast);
-          },
-          () => {
+          }
+          const { latitude, longitude } = pos.coords;
+          let bestOblast = 'Дніпропетровська область';
+          let bestDist = Infinity;
+          OBLAST_CENTERS.forEach((c) => {
+            const dLat = c.coords[0] - latitude;
+            const dLng = c.coords[1] - longitude;
+            const dist = dLat * dLat + dLng * dLng;
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestOblast = CITY_TO_OBLAST[c.ua] || bestOblast;
+            }
+          });
+          isRegionResolved = true;
+          prevMonitoredRegionStatus = latestAlerts && latestAlerts.regions && latestAlerts.regions[bestOblast]
+            ? latestAlerts.regions[bestOblast].status
+            : null;
+          if (methodEl) methodEl.textContent = 'Визначено за GPS / геолокацією браузера';
+          loadRegionThreats(bestOblast);
+        },
+        () => {
+          if (btnGeo) {
             btnGeo.disabled = false;
             btnGeo.textContent = '📍';
-            if (methodEl) methodEl.textContent = 'Доступ до геолокації відхилено — оберіть регіон вручну';
-          },
-          { timeout: 8000, maximumAge: 300000 }
-        );
+          }
+          if (methodEl) methodEl.textContent = 'Доступ до геолокації відхилено — оберіть регіон вручну';
+        },
+        { timeout: 8000, maximumAge: 300000 }
+      );
+    };
+
+    if (btnGeo) {
+      btnGeo.addEventListener('click', triggerBrowserGeo);
+    }
+
+    const btnSiren = document.getElementById('btnAlertSirenToggle');
+    if (btnSiren) {
+      const updateSirenBtn = () => {
+        const isRu = lang === 'ru';
+        const isEn = lang === 'en';
+        btnSiren.classList.toggle('is-active', alertSirenEnabled);
+        btnSiren.setAttribute('aria-pressed', String(alertSirenEnabled));
+        const label = alertSirenEnabled
+          ? (isEn ? 'Disable voice alert' : (isRu ? 'Выключить голосовое оповещение' : 'Вимкнути голосове оповіщення'))
+          : (isEn ? 'Enable voice alert' : (isRu ? 'Включить голосовое оповещение' : 'Увімкнути голосове оповіщення'));
+        btnSiren.setAttribute('aria-label', label);
+        btnSiren.title = label;
+      };
+      updateSirenBtn();
+      btnSiren.addEventListener('click', () => {
+        unlockChatAudio();
+        unlockAlertSpeechAudio();
+        alertSirenEnabled = !alertSirenEnabled;
+        updateSirenBtn();
+        if (alertSirenEnabled) {
+          if (!isRegionResolved) {
+            triggerBrowserGeo();
+          }
+          playAirRaidSirenSound(true);
+          alertSpeechTimer = setTimeout(() => {
+            alertSpeechTimer = null;
+            if (!alertSirenEnabled) return;
+            speakUkrainianAlert(`Голосове оповіщення тривоги увімкнено. ${activeChatRegion || ''}.`);
+          }, 750);
+        } else {
+          stopAlertSpeech();
+        }
       });
     }
 
@@ -1557,6 +1782,7 @@
         if (geoJson && geoJson.region) {
           detectedRegion = geoJson.region;
           if (geoJson.method === 'cloudflare' || geoJson.method === 'ip') {
+            isRegionResolved = true;
             methodLabel = 'Визначено автоматично за вашою IP-геолокацією';
           }
         }

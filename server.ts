@@ -13,6 +13,7 @@ import { execFile } from 'child_process';
 import ffmpegPath from 'ffmpeg-static';
 import { renderTimerGif } from './server/timerGif';
 import { createShortLink, resolveShortLink, getShortLinkStats } from './server/shortLinks';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 dotenv.config();
 
@@ -1227,6 +1228,49 @@ function fetchLiveAirAlerts(): Promise<any> {
   });
 }
 
+const ttsAudioCache = new Map<string, { buffer: Buffer; ts: number }>();
+const TTS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+app.get('/api/tts-alert', async (req, res) => {
+  const rawText = typeof req.query.text === 'string' ? req.query.text.trim() : '';
+  if (!rawText) {
+    return res.status(400).json({ success: false, error: 'Missing text parameter' });
+  }
+  const text = rawText.slice(0, 350);
+  const now = Date.now();
+  const cached = ttsAudioCache.get(text);
+  if (cached && now - cached.ts < TTS_CACHE_TTL_MS) {
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.send(cached.buffer);
+  }
+
+  try {
+    const tts = new MsEdgeTTS();
+    await tts.setMetadata('uk-UA-PolinaNeural', OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+    const { audioStream } = tts.toStream(text);
+    const chunks: Buffer[] = [];
+    for await (const chunk of audioStream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    const buffer = Buffer.concat(chunks);
+    if (buffer.length === 0) {
+      return res.status(502).json({ success: false, error: 'Empty TTS audio' });
+    }
+    if (ttsAudioCache.size >= 80) {
+      const oldestKey = ttsAudioCache.keys().next().value;
+      if (oldestKey) ttsAudioCache.delete(oldestKey);
+    }
+    ttsAudioCache.set(text, { buffer, ts: now });
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.send(buffer);
+  } catch (err) {
+    console.error('TTS alert error:', err);
+    return res.status(502).json({ success: false, error: 'TTS generation failed' });
+  }
+});
+
 app.get('/api/air-alerts', async (_req, res) => {
   const data = await fetchLiveAirAlerts();
   if (!data || !data.states) {
@@ -1847,6 +1891,7 @@ app.get('/api/frontline', async (_req, res) => {
   try {
     const resp = await fetch('https://deepstatemap.live/api/history/last', {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+      signal: AbortSignal.timeout(10000),
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const json: any = await resp.json();
@@ -1889,16 +1934,25 @@ app.get('/api/frontline', async (_req, res) => {
       })
       .filter(Boolean);
 
-    cachedFrontline = {
-      ts: now,
-      datetime: json?.datetime || new Date().toISOString(),
-      features,
-    };
+    if (features.length > 0) {
+      cachedFrontline = {
+        ts: now,
+        datetime: json?.datetime || new Date().toISOString(),
+        features,
+      };
+    } else if (cachedFrontline && cachedFrontline.features.length > 0) {
+      return res.json({
+        success: true,
+        source: 'DeepStateMap Live (cached)',
+        datetime: cachedFrontline.datetime,
+        features: cachedFrontline.features,
+      });
+    }
 
     res.json({
       success: true,
       source: 'DeepStateMap Live',
-      datetime: cachedFrontline.datetime,
+      datetime: cachedFrontline ? cachedFrontline.datetime : (json?.datetime || new Date().toISOString()),
       features,
     });
   } catch (err) {

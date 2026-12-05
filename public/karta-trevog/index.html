@@ -144,7 +144,20 @@
         <div class="map-panel" id="mapPanel">
           <div class="map-wrap">
             <div id="ukraineAlertsMap" class="alerts-map-view"></div>
-            <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
+            <div class="map-top-controls">
+              <button type="button" id="btnAlertSirenToggle" class="btn-siren-toggle" aria-pressed="false" aria-label="Увімкнути голосове оповіщення тривоги" title="Увімкнути голосове оповіщення тривоги">
+                <svg class="siren-icon-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m3 11 18-5v12L3 14v-3z"/>
+                  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+                  <line x1="2" y1="2" x2="22" y2="22"/>
+                </svg>
+                <svg class="siren-icon-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m3 11 18-5v12L3 14v-3z"/>
+                  <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+                </svg>
+              </button>
+              <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
+            </div>
           </div>
           <div class="map-legend">
             <div class="legend-item"><span class="dot dot-red"></span> <span id="i18nLegRed">Червона — тривога по всій області</span></div>
