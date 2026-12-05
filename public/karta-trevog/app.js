@@ -412,14 +412,19 @@
       if (prevMonitoredRegionStatus !== null && alertSirenEnabled) {
         if (currSt !== 'green' && (prevMonitoredRegionStatus === 'green' || (prevMonitoredRegionStatus === 'yellow' && currSt === 'red'))) {
           playAirRaidSirenSound(true);
-          const reasonText = getAlertReasonSpeech(activeChatRegion, regInfo);
-          const msg = currSt === 'red'
-            ? `Увага! Повітряна тривога! Червоний рівень! ${activeChatRegion}. Пройдіть в укриття. ${reasonText}`
-            : `Увага! Повітряна тривога! Жовтий рівень! ${activeChatRegion}. ${reasonText}`;
-          setTimeout(() => speakUkrainianAlert(msg), 750);
+          const msg = buildRegionAlertMessage(activeChatRegion, regInfo);
+          lastAlertSpeechAt = Date.now();
+          alertSpeechTimer = setTimeout(() => {
+            alertSpeechTimer = null;
+            if (alertSirenEnabled) speakUkrainianAlert(msg);
+          }, 750);
         } else if (currSt === 'green' && prevMonitoredRegionStatus !== 'green') {
           playAllClearSound();
-          setTimeout(() => speakUkrainianAlert(`Відбій повітряної тривоги! ${activeChatRegion}.`), 450);
+          lastAlertSpeechAt = Date.now();
+          alertSpeechTimer = setTimeout(() => {
+            alertSpeechTimer = null;
+            if (alertSirenEnabled) speakUkrainianAlert(`Відбій повітряної тривоги! ${activeChatRegion}.`);
+          }, 450);
         }
       }
       prevMonitoredRegionStatus = currSt;
@@ -546,6 +551,33 @@
       seenThreatKeys.add(key);
       mergedThreats.push(thr);
     });
+
+    if (alertSirenEnabled && activeChatRegion) {
+      const regionThreats = mergedThreats.filter((t) => t && t.oblast === activeChatRegion);
+      const newThreats = regionThreats.filter((t) => !announcedThreatKeys.has(`${t.oblast}|${t.kind}|${t.label}`));
+      regionThreats.forEach((t) => announcedThreatKeys.add(`${t.oblast}|${t.kind}|${t.label}`));
+      if (newThreats.length > 0 && Date.now() - lastAlertSpeechAt > 3500) {
+        const priority = { missile: 0, kab: 1, drone: 2, explosion: 3, ppo: 4, recon: 5 };
+        newThreats.sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
+        const top = newThreats[0];
+        let threatMsg = '';
+        if (top.kind === 'missile') threatMsg = `Увага! Зафіксовано ракету! ${activeChatRegion}. Пройдіть в укриття!`;
+        else if (top.kind === 'kab') threatMsg = `Увага! Загроза керованих авіабомб! ${activeChatRegion}.`;
+        else if (top.kind === 'drone') threatMsg = `Увага! Ударний безпілотник! ${activeChatRegion}.`;
+        else if (top.kind === 'explosion') threatMsg = `Увага! Зафіксовано вибухи! ${activeChatRegion}.`;
+        else if (top.kind === 'ppo') threatMsg = `Увага! Працює протиповітряна оборона! ${activeChatRegion}.`;
+        else if (top.kind === 'recon') threatMsg = `Увага! Розвідувальний безпілотник! ${activeChatRegion}.`;
+        if (threatMsg) {
+          lastAlertSpeechAt = Date.now();
+          playAirRaidSirenSound(true);
+          alertSpeechTimer = setTimeout(() => {
+            alertSpeechTimer = null;
+            if (alertSirenEnabled) speakUkrainianAlert(threatMsg);
+          }, 750);
+        }
+      }
+    }
+
     if (!showThreats || !mergedThreats.length) return;
 
     mergedThreats.forEach((thr, idx) => {
@@ -1285,6 +1317,28 @@
   const seenPostKeysByRegion = {};
   let sessionUnreadCount = 0;
 
+  const announcedThreatKeys = new Set();
+  let lastAlertSpeechAt = 0;
+
+  function buildRegionAlertMessage(region, regInfo) {
+    if (!region) return 'Голосове оповіщення тривоги увімкнено.';
+    const st = regInfo && regInfo.status ? regInfo.status : 'green';
+    const reasonText = getAlertReasonSpeech(region, regInfo);
+    if (st === 'red') {
+      return `Увага! Повітряна тривога! Червоний рівень! ${region}. Пройдіть в укриття. ${reasonText}`;
+    }
+    if (st === 'yellow') {
+      return `Увага! Повітряна тривога! Жовтий рівень! ${region}. ${reasonText}`;
+    }
+    const activeThreat = [...latestThreats, ...chatThreats].find((t) => t && t.oblast === region);
+    if (activeThreat) {
+      if (activeThreat.kind === 'missile') return `Увага! Зафіксовано ракету! ${region}. Пройдіть в укриття!`;
+      if (activeThreat.kind === 'kab') return `Увага! Загроза керованих авіабомб! ${region}.`;
+      if (activeThreat.kind === 'drone') return `Увага! Ударний безпілотник! ${region}.`;
+    }
+    return `Голосове оповіщення тривоги увімкнено. ${region}. Тривоги немає.`;
+  }
+
   function getAlertReasonSpeech(region, regInfo) {
     const allThreats = [...latestThreats, ...chatThreats];
     const matching = allThreats.filter((t) => t && t.oblast === region);
@@ -1761,11 +1815,21 @@
           if (!isRegionResolved) {
             triggerBrowserGeo();
           }
+          [...latestThreats, ...chatThreats].forEach((t) => {
+            if (t && t.oblast === activeChatRegion) {
+              announcedThreatKeys.add(`${t.oblast}|${t.kind}|${t.label}`);
+            }
+          });
           playAirRaidSirenSound(true);
+          lastAlertSpeechAt = Date.now();
+          const regInfo = latestAlerts && latestAlerts.regions && activeChatRegion
+            ? latestAlerts.regions[activeChatRegion]
+            : null;
+          const initialMsg = buildRegionAlertMessage(activeChatRegion, regInfo);
           alertSpeechTimer = setTimeout(() => {
             alertSpeechTimer = null;
             if (!alertSirenEnabled) return;
-            speakUkrainianAlert(`Голосове оповіщення тривоги увімкнено. ${activeChatRegion || ''}.`);
+            speakUkrainianAlert(initialMsg);
           }, 750);
         } else {
           stopAlertSpeech();
