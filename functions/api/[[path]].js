@@ -88,6 +88,185 @@ let lastAirThreatsFetch = 0;
 const regionFeedCacheCF = {};
 let cachedFrontlineCF = null;
 let cachedFrontlineStatsCF = null;
+const cachedTtsCF = new Map();
+
+const EDGE_TRUSTED_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
+const EDGE_COPYRIGHT = 'Copyright (C) Microsoft Corporation. All rights reserved.';
+const EDGE_SWAP_1 = { swappedWord: 0xEF0569FB, swappedSum: 0x76F50F34, swappedProduct: 0xC3EFEA97 };
+const EDGE_SWAP_2 = { swappedWord: 0xC31713DB, swappedSum: 0x1881CE3C, swappedProduct: 0x35BD1EC9 };
+const EDGE_MIX_1 = [0xCF98B111, 0x87085B9F, 0x12CEB96D, 0x257E1D83];
+const EDGE_MIX_2 = [0xA27416F5, 0xD38396FF, 0x7C932B89, 0xBFA49F69];
+
+function edgeSwapHalves(v) {
+  return ((v << 16) | (v >>> 16)) >>> 0;
+}
+
+function edgeSwapTerm(word, key, m) {
+  const sum = Math.imul(word, key) + Math.imul(edgeSwapHalves(word), m.swappedWord);
+  const prod = Math.imul(edgeSwapHalves(sum), m.swappedSum) >>> 0;
+  return (Math.imul(edgeSwapHalves(prod), m.swappedProduct) + prod) >>> 0;
+}
+
+function edgeSwapAndMul(val, mults) {
+  for (const m of mults) {
+    val = Math.imul(edgeSwapHalves(val), m) >>> 0;
+  }
+  return val;
+}
+
+function edgeCs64(message, digest) {
+  const dv = new DataView(digest.buffer, digest.byteOffset, digest.byteLength);
+  const k1 = (dv.getUint32(0, true) | 1) >>> 0;
+  const k2 = (dv.getUint32(4, true) | 1) >>> 0;
+  const padded = new Uint8Array(Math.ceil(message.length / 8) * 8);
+  padded.set(message);
+  const words = new DataView(padded.buffer);
+  let swapSum = 0, lastSwap = 0, mix = 0, mixSum = 0;
+  for (let off = 0; off < padded.length; off += 8) {
+    const w1 = words.getUint32(off, true);
+    const w2 = words.getUint32(off + 4, true);
+    const s1 = edgeSwapTerm(w1, k1, EDGE_SWAP_1);
+    lastSwap = edgeSwapTerm(w2, k2, EDGE_SWAP_2);
+    swapSum = (swapSum + s1 + lastSwap) >>> 0;
+    mix = edgeSwapAndMul(Math.imul(mix + w1, k1), EDGE_MIX_1);
+    mixSum = (mixSum + mix) >>> 0;
+    mix = edgeSwapAndMul(Math.imul(mix + w2, k2), EDGE_MIX_2);
+    mixSum = (mixSum + mix) >>> 0;
+  }
+  const out = new Uint8Array(8);
+  const ov = new DataView(out.buffer);
+  ov.setUint32(0, lastSwap ^ mix, true);
+  ov.setUint32(4, swapSum ^ mixSum, true);
+  return out;
+}
+
+function toUpperHexCF(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+async function generateSecMsGecCF() {
+  const ticks = Math.floor(Date.now() / 1000) + 11644473600;
+  const rounded = ticks - (ticks % 300);
+  const winTicks = rounded * 10000000;
+  const msg = new TextEncoder().encode(EDGE_COPYRIGHT + `${winTicks}${EDGE_TRUSTED_TOKEN}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', msg));
+  return `${toUpperHexCF(edgeCs64(msg, digest))}-${toUpperHexCF(digest)}`;
+}
+
+function escapeXmlCF(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function findBytesIndexCF(haystack, needle) {
+  outer: for (let i = 0; i <= haystack.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) {
+      if (haystack[i + j] !== needle[j]) continue outer;
+    }
+    return i;
+  }
+  return -1;
+}
+
+async function synthesizeEdgeTtsCF(text) {
+  const connId = crypto.randomUUID().replace(/-/g, '');
+  const reqId = crypto.randomUUID().replace(/-/g, '');
+  const secMsGec = await generateSecMsGecCF();
+  const wssUrl = `https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=${EDGE_TRUSTED_TOKEN}&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=2-143.0.3650.96&ConnectionId=${connId}`;
+
+  const resp = await fetch(wssUrl, {
+    headers: {
+      Upgrade: 'websocket',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
+      Origin: 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold'
+    }
+  });
+  const ws = resp.webSocket;
+  if (!ws) throw new Error('WebSocket upgrade failed');
+  ws.accept();
+
+  const audioDelim = new TextEncoder().encode('Path:audio\r\n');
+  const chunks = [];
+
+  return await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      try { ws.close(); } catch {}
+      reject(new Error('Edge TTS timeout'));
+    }, 9000);
+
+    ws.addEventListener('message', (ev) => {
+      if (typeof ev.data === 'string') {
+        if (ev.data.includes('Path:turn.end')) {
+          clearTimeout(timer);
+          try { ws.close(); } catch {}
+          const total = chunks.reduce((a, b) => a + b.length, 0);
+          const merged = new Uint8Array(total);
+          let off = 0;
+          for (const c of chunks) {
+            merged.set(c, off);
+            off += c.length;
+          }
+          if (merged.length > 0) resolve(merged);
+          else reject(new Error('Empty Edge TTS audio'));
+        }
+        return;
+      }
+      const bytes = new Uint8Array(ev.data);
+      const idx = findBytesIndexCF(bytes, audioDelim);
+      if (idx !== -1) {
+        const audioPart = bytes.subarray(idx + audioDelim.length);
+        if (audioPart.length > 0) chunks.push(audioPart);
+      }
+    });
+
+    ws.addEventListener('error', () => {
+      clearTimeout(timer);
+      reject(new Error('Edge TTS WebSocket error'));
+    });
+
+    const ts = new Date().toISOString();
+    ws.send(
+      `X-Timestamp:${ts}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
+      `{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}`
+    );
+    const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='uk-UA'><voice name='uk-UA-PolinaNeural'><prosody rate='0%' pitch='0%'>${escapeXmlCF(text)}</prosody></voice></speak>`;
+    ws.send(
+      `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${ts}\r\nPath:ssml\r\n\r\n${ssml}`
+    );
+  });
+}
+
+async function synthesizeGoogleTtsCF(text) {
+  const parts = [];
+  let rem = text.trim();
+  while (rem.length > 0) {
+    if (rem.length <= 180) {
+      parts.push(rem);
+      break;
+    }
+    let cut = rem.lastIndexOf('.', 180);
+    if (cut < 40) cut = rem.lastIndexOf(' ', 180);
+    if (cut < 40) cut = 180;
+    parts.push(rem.slice(0, cut + 1).trim());
+    rem = rem.slice(cut + 1).trim();
+  }
+  const buffers = [];
+  for (const part of parts) {
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=uk&client=tw-ob&q=${encodeURIComponent(part)}`;
+    const r = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+    });
+    if (!r.ok) throw new Error(`Google TTS HTTP ${r.status}`);
+    buffers.push(new Uint8Array(await r.arrayBuffer()));
+  }
+  const total = buffers.reduce((a, b) => a + b.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const b of buffers) {
+    out.set(b, off);
+    off += b.length;
+  }
+  return out;
+}
 
 function decodeHtmlEntitiesCF(str) {
   return String(str || '')
@@ -1158,6 +1337,59 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     return new Response(JSON.stringify({ success: true, results: matches.slice(0, 10) }), { headers: corsHeaders });
   }
 
+  if (pathname.endsWith('/tts-alert')) {
+    const rawText = String(url.searchParams.get('text') || '').trim();
+    if (!rawText) {
+      return new Response(JSON.stringify({ success: false, error: 'Missing text parameter' }), {
+        status: 400,
+        headers: corsHeaders
+      });
+    }
+    const text = rawText.slice(0, 350);
+    const now = Date.now();
+    const cached = cachedTtsCF.get(text);
+    if (cached && now - cached.ts < 86400000) {
+      return new Response(cached.buffer, {
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'public, max-age=3600',
+          'Access-Control-Allow-Origin': '*'
+        }
+      });
+    }
+    try {
+      let audioBytes;
+      try {
+        audioBytes = await synthesizeEdgeTtsCF(text);
+      } catch {
+        audioBytes = await synthesizeGoogleTtsCF(text);
+      }
+      if (!audioBytes || audioBytes.length === 0) {
+        return new Response(JSON.stringify({ success: false, error: 'Empty TTS audio' }), {
+          status: 502,
+          headers: corsHeaders
+        });
+      }
+      if (cachedTtsCF.size >= 80) {
+        const firstKey = cachedTtsCF.keys().next().value;
+        if (firstKey) cachedTtsCF.delete(firstKey);
+      }
+      cachedTtsCF.set(text, { buffer: audioBytes, ts: now });
+      return new Response(audioBytes, {
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'public, max-age=3600',
+          'Access-Control-Allow-Origin': '*'
+        }
+      });
+    } catch {
+      return new Response(JSON.stringify({ success: false, error: 'TTS generation failed' }), {
+        status: 502,
+        headers: corsHeaders
+      });
+    }
+  }
+
   if (pathname.endsWith('/air-alerts')) {
     const data = await fetchLiveAirAlerts();
     if (!data || !data.states) {
@@ -1606,11 +1838,20 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         })
         .filter(Boolean);
 
-      cachedFrontlineCF = { ts: now, datetime: (json && json.datetime) || new Date().toISOString(), features };
+      if (features.length > 0) {
+        cachedFrontlineCF = { ts: now, datetime: (json && json.datetime) || new Date().toISOString(), features };
+      } else if (cachedFrontlineCF && cachedFrontlineCF.features.length > 0) {
+        return new Response(JSON.stringify({
+          success: true,
+          source: 'DeepStateMap Live (cached)',
+          datetime: cachedFrontlineCF.datetime,
+          features: cachedFrontlineCF.features
+        }), { headers: corsHeaders });
+      }
       return new Response(JSON.stringify({
         success: true,
         source: 'DeepStateMap Live',
-        datetime: cachedFrontlineCF.datetime,
+        datetime: cachedFrontlineCF ? cachedFrontlineCF.datetime : ((json && json.datetime) || new Date().toISOString()),
         features
       }), { headers: corsHeaders });
     } catch {
