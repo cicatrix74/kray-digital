@@ -1509,9 +1509,10 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const matched = [];
       const maskedLower = lower
         .replace(/дніпропетровщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
-        .replace(/харківщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length));
+        .replace(/харківщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/київщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length));
       for (const loc of THREAT_LOCATIONS_CF) {
-        const hay = (loc.label === 'Дніпро' || loc.label === 'Харків') ? maskedLower : lower;
+        const hay = (loc.label === 'Дніпро' || loc.label === 'Харків' || loc.label === 'Київ') ? maskedLower : lower;
         let bestIdx = -1;
         for (const pat of loc.patterns) {
           let idx = hay.indexOf(pat);
