@@ -84,6 +84,11 @@ let lastAirAlertsFetch = 0;
 
 let cachedAirThreats = [];
 let lastAirThreatsFetch = 0;
+let dailyThreatStatsCF = {
+  date: '',
+  seenKeys: new Set(),
+  counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+};
 
 const regionFeedCacheCF = {};
 let cachedFrontlineCF = null;
@@ -1733,9 +1738,35 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
   if (pathname.endsWith('/air-threats')) {
     const now = Date.now();
     const { dateStr, startOfDayUtcMs } = getKyivDayInfoCF(now);
-    const buildDailyStats = (items) => {
-      const seen = new Set();
-      const counts = { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 };
+    const resetDailyStatsIfNeeded = () => {
+      if (dailyThreatStatsCF.date !== dateStr) {
+        dailyThreatStatsCF = {
+          date: dateStr,
+          seenKeys: new Set(),
+          counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+        };
+      }
+    };
+    const loadDailyFromCache = async () => {
+      resetDailyStatsIfNeeded();
+      if (dailyThreatStatsCF.seenKeys.size > 0 || typeof caches === 'undefined' || !caches.default) return;
+      try {
+        const hit = await caches.default.match(`https://internal.kray-digital.cache/daily-stats-${dateStr}`);
+        if (hit) {
+          const saved = await hit.json();
+          if (saved && saved.date === dateStr && Array.isArray(saved.seenKeys) && saved.counts) {
+            dailyThreatStatsCF = {
+              date: dateStr,
+              seenKeys: new Set(saved.seenKeys),
+              counts: saved.counts,
+            };
+          }
+        }
+      } catch {}
+    };
+    const recordDailyItemsCF = async (items) => {
+      resetDailyStatsIfNeeded();
+      let changed = false;
       for (const item of items) {
         const pubMs = Date.parse(item.publishedAt) || now;
         if (getKyivDayInfoCF(pubMs).dateStr !== dateStr) continue;
@@ -1744,15 +1775,33 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
           : item.label;
         const bucket = Math.floor(pubMs / (15 * 60 * 1000));
         const key = `${item.kind}|${toKey}|${bucket}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        counts[item.kind] = (counts[item.kind] || 0) + 1;
+        if (dailyThreatStatsCF.seenKeys.has(key)) continue;
+        dailyThreatStatsCF.seenKeys.add(key);
+        dailyThreatStatsCF.counts[item.kind] = (dailyThreatStatsCF.counts[item.kind] || 0) + 1;
+        changed = true;
       }
-      const total = counts.drone + counts.jet_drone + counts.missile + counts.banderol + counts.ballistic + counts.kab + counts.recon;
-      return { date: dateStr, total, counts };
+      if (changed && typeof caches !== 'undefined' && caches.default) {
+        try {
+          await caches.default.put(
+            `https://internal.kray-digital.cache/daily-stats-${dateStr}`,
+            new Response(JSON.stringify({
+              date: dailyThreatStatsCF.date,
+              seenKeys: Array.from(dailyThreatStatsCF.seenKeys),
+              counts: dailyThreatStatsCF.counts,
+            }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } })
+          );
+        } catch {}
+      }
     };
+    const getDailyPayloadCF = () => {
+      resetDailyStatsIfNeeded();
+      const c = dailyThreatStatsCF.counts;
+      const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
+      return { date: dailyThreatStatsCF.date, total, counts: { ...c } };
+    };
+    await loadDailyFromCache();
     if (now - lastAirThreatsFetch < 45000 && lastAirThreatsFetch > 0) {
-      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: buildDailyStats(cachedAirThreats) }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF() }), { headers: corsHeaders });
     }
     try {
       const threatSources = [
@@ -1778,10 +1827,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const seenKeys = new Set();
       const dailySeenKeys = new Set();
 
-      threatSources.forEach((src, srcIdx) => {
-        const html = htmlResponses[srcIdx];
-        if (!html) return;
-        const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
+      const processBlocks = (src, blocks, allowActive) => {
         for (let i = 0; i < blocks.length; i++) {
           const block = blocks[i];
           const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
@@ -1809,7 +1855,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
             skipAlertFilter: true
           });
           if (dayItems.length) dailyItems.push(...dayItems);
-          if (i < 12) {
+          if (allowActive && i < 12) {
             const items = parseThreatItemsFromTextCF({
               cleanText,
               publishedAt,
@@ -1825,12 +1871,41 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
             if (items.length) parsed.push(...items);
           }
         }
+      };
+
+      const backfillPromises = [];
+      threatSources.forEach((src, srcIdx) => {
+        const html = htmlResponses[srcIdx];
+        if (!html) return;
+        const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
+        processBlocks(src, blocks, true);
+        // If cold stats and oldest post on page 1 is still from today, fetch 1 older page (?before=<id>)
+        if (dailyThreatStatsCF.seenKeys.size === 0 && blocks.length >= 15) {
+          const oldestBlock = blocks[blocks.length - 1];
+          const oldTimeMatch = oldestBlock && oldestBlock.match(/<time[^>]*datetime="([^"]+)"/i);
+          const oldMs = oldTimeMatch ? Date.parse(oldTimeMatch[1]) : 0;
+          const postAttrMatch = oldestBlock && oldestBlock.match(/data-post="[^/]+\/(\d+)"/i);
+          if (oldMs >= startOfDayUtcMs && postAttrMatch) {
+            backfillPromises.push(
+              fetch(`https://t.me/s/${src.handle}?before=${postAttrMatch[1]}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } })
+                .then((r) => (r.ok ? r.text() : ''))
+                .then((olderHtml) => {
+                  if (!olderHtml) return;
+                  const olderBlocks = olderHtml.split('tgme_widget_message_wrap').slice(-20).reverse();
+                  processBlocks(src, olderBlocks, false);
+                })
+                .catch(() => {})
+            );
+          }
+        }
       });
+      if (backfillPromises.length) await Promise.all(backfillPromises);
+      await recordDailyItemsCF(dailyItems);
       cachedAirThreats = parsed;
       lastAirThreatsFetch = now;
-      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: buildDailyStats(dailyItems) }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyPayloadCF() }), { headers: corsHeaders });
     } catch {
-      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: buildDailyStats(cachedAirThreats) }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF() }), { headers: corsHeaders });
     }
   }
 
