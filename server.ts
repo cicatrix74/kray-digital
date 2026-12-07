@@ -2977,7 +2977,13 @@ async function startServer() {
     });
 
     app.use('/assets', express.static('dist/assets', { maxAge: '1y', immutable: true }));
-    app.use(express.static('dist'));
+    app.use(express.static('dist', {
+      setHeaders: (res, filePath) => {
+        if (/\.(json|js|css|jpg|jpeg|png|webp|svg|woff2)$/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=604800');
+        }
+      },
+    }));
 
     app.use((req, res) => {
       const lang = detectAcceptLang(req.headers['accept-language']);

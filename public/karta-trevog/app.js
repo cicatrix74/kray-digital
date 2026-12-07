@@ -1091,14 +1091,19 @@
     ];
   }
 
-  function renderDailyStatsHtml() {
-    if (!latestDailyStats || typeof latestDailyStats.total !== 'number') return '';
+  function renderDailyStatsBar() {
+    const dailyEl = document.getElementById('threatsDailyHud');
+    if (!dailyEl) return;
+    if (!showThreats || !latestDailyStats || typeof latestDailyStats.total !== 'number') {
+      dailyEl.hidden = true;
+      return;
+    }
     const isRu = lang === 'ru';
     const isEn = lang === 'en';
     const c = latestDailyStats.counts || {};
     const label = isEn
-      ? `today (00:00–23:59): ${latestDailyStats.total}`
-      : (isRu ? `за сутки (00:00–23:59): ${latestDailyStats.total}` : `за добу (00:00–23:59): ${latestDailyStats.total}`);
+      ? `Today (00:00–23:59): ${latestDailyStats.total}`
+      : (isRu ? `За сутки (00:00–23:59): ${latestDailyStats.total}` : `За добу (00:00–23:59): ${latestDailyStats.total}`);
     const iconsHtml = getThreatHudMeta()
       .filter((m) => (c[m.key] || 0) > 0)
       .map((m) => `<button type="button" class="threats-hud-daily-item" data-threat-kind="${m.key}" title="${escapeHtml(m.title)}">${m.svg}<span>${c[m.key]}</span></button>`)
@@ -1108,8 +1113,9 @@
     const shotDownBadge = (shotDown > 0 || latestDailyStats.total > 0)
       ? `<span class="threats-hud-daily-item is-shotdown" title="${escapeHtml(shotDownTitle)}"><span aria-hidden="true">🛡️</span><span>${shotDown}</span></span>`
       : '';
-    const breakdown = (iconsHtml || shotDownBadge) ? `<div class="threats-hud-daily-sub">${iconsHtml}${shotDownBadge}</div>` : '';
-    return `<div class="threats-hud-daily" id="threatsDailyHud"><div>${label}</div>${breakdown}</div>`;
+    dailyEl.innerHTML = `<span class="threats-daily-label">${label}</span><div class="threats-hud-daily-sub">${iconsHtml}${shotDownBadge}</div>`;
+    bindHudSpecClicks(dailyEl);
+    dailyEl.hidden = false;
   }
 
   function bindHudSpecClicks(hudEl) {
@@ -1131,12 +1137,12 @@
         } else {
           const isRu = lang === 'ru';
           const isEn = lang === 'en';
-          const clearText = isEn ? 'Clear sky • 0 targets on map' : (isRu ? 'Чистое небо • 0 целей на карте' : 'Небо чисте • 0 цілей на карті');
-          hudEl.innerHTML = `<div class="threats-hud-total">${clearText}</div>${renderDailyStatsHtml()}`;
-          bindHudSpecClicks(hudEl);
+          const clearText = isEn ? 'Clear sky • 0' : (isRu ? 'Чистое небо • 0' : 'Небо чисте • 0');
+          hudEl.innerHTML = `<div class="threats-hud-row"><span class="threats-hud-total">${clearText}</span></div>`;
           hudEl.hidden = false;
         }
       }
+      renderDailyStatsBar();
       return;
     }
 
@@ -1156,19 +1162,19 @@
 
       const totalActive = items.reduce((acc, item) => acc + item.count, 0);
       if (totalActive === 0) {
-        const clearText = isEn ? 'Clear sky • 0 targets on map' : (isRu ? 'Чистое небо • 0 целей на карте' : 'Небо чисте • 0 цілей на карті');
-        hudEl.innerHTML = `<div class="threats-hud-total">${clearText}</div>${renderDailyStatsHtml()}`;
-        bindHudSpecClicks(hudEl);
+        const clearText = isEn ? 'Clear sky • 0' : (isRu ? 'Чистое небо • 0' : 'Небо чисте • 0');
+        hudEl.innerHTML = `<div class="threats-hud-row"><span class="threats-hud-total">${clearText}</span></div>`;
       } else {
         const chipsHtml = items.map((item) =>
           `<button type="button" class="threats-hud-chip" data-threat-kind="${item.key}" title="${escapeHtml(item.title)}">${item.svg}<span>${item.count}</span></button>`
         ).join('');
         const totalLabel = isEn ? `on map: ${totalActive}` : (isRu ? `на карте: ${totalActive}` : `на карті: ${totalActive}`);
-        hudEl.innerHTML = `<div class="threats-hud-row">${chipsHtml}</div><div class="threats-hud-total">${totalLabel}</div>${renderDailyStatsHtml()}`;
+        hudEl.innerHTML = `<div class="threats-hud-row">${chipsHtml}<span class="threats-hud-total">${totalLabel}</span></div>`;
         bindHudSpecClicks(hudEl);
       }
       hudEl.hidden = false;
     }
+    renderDailyStatsBar();
 
     const coordSlotCount = new Map();
 
@@ -1447,29 +1453,35 @@
 
     try {
       const frontlinePromise = fetchFrontline();
-      const [geoRes, raionsRes, alertsRes, threatsRes] = await Promise.all([
+      const raionsPromise = fetch('/karta-trevog/ukraine-raions.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
+      const threatsPromise = fetch('/api/air-threats').then(r => (r.ok ? r.json() : null)).catch(() => null);
+
+      const [geoRes, alertsRes] = await Promise.all([
         fetch('/karta-trevog/ukraine-regions.json'),
-        fetch('/karta-trevog/ukraine-raions.json'),
-        fetch('/api/air-alerts'),
-        fetch('/api/air-threats')
+        fetch('/api/air-alerts')
       ]);
       if (geoRes.ok) geoData = await geoRes.json();
-      if (raionsRes.ok) raionsData = await raionsRes.json();
       if (alertsRes.ok) {
         const data = await alertsRes.json();
         if (data && data.success) latestAlerts = data;
       }
-      if (threatsRes.ok) {
-        const tData = await threatsRes.json();
+      renderMapAndList();
+      loadFrontlineStats();
+
+      raionsPromise.then((rData) => {
+        if (rData) {
+          raionsData = rData;
+          renderMapAndList();
+        }
+      });
+      threatsPromise.then((tData) => {
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
           if (tData.dailyStats) latestDailyStats = tData.dailyStats;
+          renderMapAndList();
+          renderThreats();
         }
-      }
-      renderMapAndList();
-      renderThreats();
-      renderFrontlineLine();
-      loadFrontlineStats();
+      });
       frontlinePromise.then(() => { renderFrontlineLine(); renderThreats(); });
     } catch (e) {
       console.error('Failed to bootstrap alerts map:', e);

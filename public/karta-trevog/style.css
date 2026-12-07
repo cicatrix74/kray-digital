@@ -642,27 +642,33 @@ nav[aria-label*="breadcrumb" i] {
   font-weight: 600;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
-.threats-hud-daily {
+.threats-daily-bar {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: flex-start;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.82);
-  backdrop-filter: blur(8px);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.16);
-  color: #94a3b8;
-  font-size: 11px;
-  font-weight: 600;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+.threats-daily-bar[hidden],
+.map-panel.is-fullscreen .threats-daily-bar {
+  display: none !important;
+}
+.threats-daily-label {
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
 }
 .threats-hud-daily-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 2px;
+  gap: 6px;
 }
 .threats-hud-daily-item {
   display: inline-flex;

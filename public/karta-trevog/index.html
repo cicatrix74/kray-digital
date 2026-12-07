@@ -10,12 +10,21 @@
   <meta name="theme-color" content="#0c111d">
   <link rel="canonical" href="https://kray-digital.pp.ua/karta-trevog/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DXN3LJEFFF"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-DXN3LJEFFF');
+    function loadGtag(){
+      if(window._gtagLoaded)return;window._gtagLoaded=true;
+      var s=document.createElement('script');s.async=true;
+      s.src='https://www.googletagmanager.com/gtag/js?id=G-DXN3LJEFFF';
+      document.head.appendChild(s);
+    }
+    ['scroll','touchstart','pointerdown','click','keydown'].forEach(function(e){
+      window.addEventListener(e,loadGtag,{once:true,passive:true});
+    });
+    setTimeout(loadGtag,10000);
   </script>
 
   <!-- Open Graph -->
@@ -68,7 +77,12 @@
   </script>
 
   <!-- Performance Preloads & Non-blocking Styles -->
-  <link rel="preload" as="fetch" href="./ukraine-regions.json" crossorigin>
+  <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin>
+  <link rel="preload" as="script" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js">
+  <link rel="preload" as="script" href="./app.js?v=1.7">
+  <link rel="preconnect" href="https://a.tile.openstreetmap.org" crossorigin>
+  <link rel="preconnect" href="https://b.tile.openstreetmap.org" crossorigin>
+  <link rel="preconnect" href="https://c.tile.openstreetmap.org" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" media="print" onload="this.media='all'">
@@ -77,7 +91,7 @@
   <link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=1.7">
+  <link rel="stylesheet" href="./style.css?v=1.8">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -176,6 +190,7 @@
             </div>
           </div>
           <div class="frontline-analytics-bar" id="frontlineAnalyticsBar" hidden></div>
+          <div class="threats-daily-bar" id="threatsDailyHud" hidden></div>
         </div>
 
         <aside class="regions-panel">
@@ -269,9 +284,9 @@
     </div>
   </section>
 
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=1.6"></script>
+  <script defer src="./app.js?v=1.7"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>
