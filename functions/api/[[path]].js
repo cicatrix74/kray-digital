@@ -1557,7 +1557,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
             : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : (isJetDrone ? 'jet_drone' : 'drone')))))));
   };
 
-  const parseThreatItemsFromTextCF = ({ cleanText, publishedAt, url: itemUrl, id, sourceHandle, dniproOnly, alertsData, seenKeys, cutoffMs, now }) => {
+  const parseThreatItemsFromTextCF = ({ cleanText, publishedAt, url: itemUrl, id, sourceHandle, dniproOnly, alertsData, seenKeys, cutoffMs, now, skipAlertFilter }) => {
     const pubMs = Date.parse(publishedAt);
     if (Number.isFinite(pubMs) && pubMs < cutoffMs) return [];
 
@@ -1642,7 +1642,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       }
 
       if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
-      if (!isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion)) return;
+      if (!skipAlertFilter && !isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion)) return;
 
       if (!targetLoc.raion) {
         const yellowSub = findActiveYellowTargetCF(alertsData, targetLoc.oblast);
@@ -1805,7 +1805,8 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
             alertsData,
             seenKeys: dailySeenKeys,
             cutoffMs: startOfDayUtcMs,
-            now
+            now,
+            skipAlertFilter: true
           });
           if (dayItems.length) dailyItems.push(...dayItems);
           if (i < 12) {

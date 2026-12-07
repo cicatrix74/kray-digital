@@ -193,7 +193,15 @@ body {
   padding: 24px 0 48px;
 }
 
+.breadcrumbs,
+.kray-breadcrumbs,
+.breadcrumb,
+nav[aria-label*="breadcrumb" i] {
+  display: none !important;
+}
+
 .hero-card {
+  display: none !important;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -295,7 +303,7 @@ body {
 /* Map Layout */
 .map-layout {
   display: grid;
-  grid-template-columns: 1.9fr 1fr;
+  grid-template-columns: 1fr;
   gap: 20px;
   margin-bottom: 20px;
 }
@@ -309,7 +317,7 @@ body {
 
 .alerts-map-view {
   width: 100%;
-  height: 540px;
+  height: 600px;
   border-radius: var(--radius-md);
   background: #0b111e;
   overflow: hidden;
@@ -740,7 +748,7 @@ body.kray-map-fullscreen .main-content {
 
 /* Sidebar Regions List */
 .regions-panel {
-  display: flex;
+  display: none !important;
   flex-direction: column;
   max-height: 615px;
 }

@@ -1573,8 +1573,9 @@ function parseThreatItemsFromText(opts: {
   seenKeys: Set<string>;
   cutoffMs: number;
   now: number;
+  skipAlertFilter?: boolean;
 }): AirThreatItem[] {
-  const { cleanText, publishedAt, url, id, sourceHandle, dniproOnly, alertsData, seenKeys, cutoffMs, now } = opts;
+  const { cleanText, publishedAt, url, id, sourceHandle, dniproOnly, alertsData, seenKeys, cutoffMs, now, skipAlertFilter } = opts;
   const pubMs = Date.parse(publishedAt);
   if (Number.isFinite(pubMs) && pubMs < cutoffMs) return [];
 
@@ -1661,7 +1662,7 @@ function parseThreatItemsFromText(opts: {
     }
 
     if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
-    if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion)) return;
+    if (!skipAlertFilter && !isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion)) return;
 
     // If a generic oblast marker was matched (no raion) and the oblast is only yellow in specific districts, aim at an active yellow district
     if (!targetLoc.raion) {
@@ -1731,6 +1732,8 @@ function parseThreatItemsFromText(opts: {
   return results;
 }
 
+const DAILY_STATS_FILE = path.join(process.cwd(), '.cache', 'daily-threat-stats.json');
+
 let dailyThreatStats: {
   date: string;
   seenKeys: Set<string>;
@@ -1740,6 +1743,19 @@ let dailyThreatStats: {
   seenKeys: new Set(),
   counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
 };
+
+try {
+  if (fs.existsSync(DAILY_STATS_FILE)) {
+    const saved = JSON.parse(fs.readFileSync(DAILY_STATS_FILE, 'utf-8'));
+    if (saved && saved.date && Array.isArray(saved.seenKeys) && saved.counts) {
+      dailyThreatStats = {
+        date: String(saved.date),
+        seenKeys: new Set(saved.seenKeys),
+        counts: saved.counts,
+      };
+    }
+  }
+} catch { /* ignore */ }
 
 function getKyivDayInfo(ms = Date.now()): { dateStr: string; startOfDayUtcMs: number } {
   const fmt = new Intl.DateTimeFormat('en-CA', {
@@ -1783,6 +1799,14 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number) {
     dailyThreatStats.seenKeys.add(key);
     dailyThreatStats.counts[item.kind] = (dailyThreatStats.counts[item.kind] || 0) + 1;
   }
+  try {
+    fs.mkdirSync(path.dirname(DAILY_STATS_FILE), { recursive: true });
+    fs.writeFileSync(DAILY_STATS_FILE, JSON.stringify({
+      date: dailyThreatStats.date,
+      seenKeys: Array.from(dailyThreatStats.seenKeys),
+      counts: dailyThreatStats.counts,
+    }));
+  } catch { /* ignore */ }
 }
 
 function getDailyStatsPayload() {
@@ -1850,6 +1874,7 @@ app.get('/api/air-threats', async (_req, res) => {
           seenKeys: dailySeenKeys,
           cutoffMs: startOfDayUtcMs,
           now,
+          skipAlertFilter: true,
         });
         if (dayItems.length) dailyItems.push(...dayItems);
         if (i < 12) {
