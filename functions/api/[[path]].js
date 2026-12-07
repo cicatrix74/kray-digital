@@ -228,7 +228,7 @@ async function synthesizeEdgeTtsCF(text) {
       `X-Timestamp:${ts}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
       `{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}`
     );
-    const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='uk-UA'><voice name='uk-UA-PolinaNeural'><prosody rate='0%' pitch='0%'>${escapeXmlCF(text)}</prosody></voice></speak>`;
+    const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='uk-UA'><voice name='uk-UA-PolinaNeural'><prosody rate='-2%' pitch='+4%'>${escapeXmlCF(text)}</prosody></voice></speak>`;
     ws.send(
       `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${ts}\r\nPath:ssml\r\n\r\n${ssml}`
     );
@@ -359,7 +359,10 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['херсон', 'берислав', 'кахов', 'скадов'], label: 'Херсон', oblast: 'Херсонська область', coords: [46.635, 32.617] },
   { patterns: ['кропивниц', 'кіровоград', 'олександрі', 'знам\'ян', 'світловод'], label: 'Кропивницький', oblast: 'Кіровоградська область', coords: [48.508, 32.262] },
   { patterns: ['вінниц', 'жмерин', 'могилів-поділь', 'гайсин', 'лажиж', 'тульчин'], label: 'Вінниця', oblast: 'Вінницька область', coords: [49.233, 28.468] },
-  { patterns: ['житомир', 'бердич', 'коростень', 'звягел', 'озерн'], label: 'Житомир', oblast: 'Житомирська область', coords: [50.255, 28.659] },
+  { patterns: ['коростень', 'коростен'], label: 'Коростень', oblast: 'Житомирська область', raion: 'Коростенський', coords: [50.953, 28.646] },
+  { patterns: ['бердич'], label: 'Бердичів', oblast: 'Житомирська область', raion: 'Бердичівський', coords: [49.892, 28.602] },
+  { patterns: ['звягел', 'новоград'], label: 'Звягель', oblast: 'Житомирська область', raion: 'Звягельський', coords: [50.583, 27.620] },
+  { patterns: ['житомир', 'житомирщ', 'озерн'], label: 'Житомир', oblast: 'Житомирська область', coords: [50.255, 28.659] },
   { patterns: ['хмельниц', 'старокост', 'кам\'янец', 'шепетів'], label: 'Хмельницький', oblast: 'Хмельницька область', coords: [49.423, 26.987] },
   { patterns: ['рівн', 'сарно', 'дубно', 'вараш'], label: 'Рівне', oblast: 'Рівненська область', coords: [50.620, 26.252] },
   { patterns: ['луцьк', 'волин', 'ковель', 'володимир'], label: 'Луцьк', oblast: 'Волинська область', coords: [50.747, 25.325] },
@@ -369,7 +372,41 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['чернів', 'буковин'], label: 'Чернівці', oblast: 'Чернівецька область', coords: [48.292, 25.935] },
   { patterns: ['ужгород', 'закарпат', 'мукач'], label: 'Ужгород', oblast: 'Закарпатська область', coords: [48.621, 22.288] },
   { patterns: ['краматор', 'слов\'ян'], label: 'Краматорськ / Слов\'янськ', oblast: 'Донецька область', raion: 'Краматорський', coords: [48.738, 37.584] },
+  { patterns: ['костянтинів'], label: 'Костянтинівка', oblast: 'Донецька область', raion: 'Краматорський', coords: [48.526, 37.707] },
+  { patterns: ['дружків'], label: 'Дружківка', oblast: 'Донецька область', raion: 'Краматорський', coords: [48.617, 37.528] },
+  { patterns: ['лиман'], label: 'Лиман', oblast: 'Донецька область', raion: 'Краматорський', coords: [48.987, 37.803] },
   { patterns: ['покровс', 'добропіл'], label: 'Покровськ', oblast: 'Донецька область', raion: 'Покровський', coords: [48.282, 37.175] },
+  { patterns: ['куп\'янс', 'купянс'], label: 'Куп\'янськ', oblast: 'Харківська область', raion: 'Куп\'янський', coords: [49.713, 37.615] },
+  { patterns: ['вовчанс'], label: 'Вовчанськ', oblast: 'Харківська область', raion: 'Чугуївський', coords: [50.288, 36.941] },
+  { patterns: ['ізюм'], label: 'Ізюм', oblast: 'Харківська область', raion: 'Ізюмський', coords: [49.212, 37.257] },
+  { patterns: ['боров'], label: 'Борова', oblast: 'Харківська область', raion: 'Ізюмський', coords: [49.383, 37.619] },
+  { patterns: ['золочів', 'липц'], label: 'Золочів / Липці', oblast: 'Харківська область', raion: 'Харківський', coords: [50.245, 36.201] },
+  { patterns: ['великий бурлук', 'бурлук'], label: 'Великий Бурлук', oblast: 'Харківська область', raion: 'Куп\'янський', coords: [50.062, 37.386] },
+  { patterns: ['лозов'], label: 'Лозова', oblast: 'Харківська область', raion: 'Лозівський', coords: [48.889, 36.317] },
+  { patterns: ['хтз', 'горизонт'], label: 'Харків (ХТЗ / Горизонт)', oblast: 'Харківська область', raion: 'Харківський', coords: [49.946, 36.379] },
+  { patterns: ['безлюд'], label: 'Безлюдівка', oblast: 'Харківська область', raion: 'Харківський', coords: [49.869, 36.271] },
+  { patterns: ['введенк'], label: 'Введенка', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.811, 36.494] },
+  { patterns: ['дергач'], label: 'Дергачі', oblast: 'Харківська область', raion: 'Харківський', coords: [50.114, 36.119] },
+  { patterns: ['кегичів'], label: 'Кегичівка', oblast: 'Харківська область', raion: 'Берестинський', coords: [49.286, 35.764] },
+  { patterns: ['берестин', 'красноград'], label: 'Берестин', oblast: 'Харківська область', raion: 'Берестинський', coords: [49.372, 35.457] },
+  { patterns: ['краснопіл'], label: 'Краснопілля', oblast: 'Сумська область', raion: 'Сумський', coords: [50.774, 35.258] },
+  { patterns: ['білопіл'], label: 'Білопілля', oblast: 'Сумська область', raion: 'Сумський', coords: [51.148, 34.303] },
+  { patterns: ['глухів'], label: 'Глухів', oblast: 'Сумська область', raion: 'Шосткинський', coords: [51.678, 33.916] },
+  { patterns: ['шостк'], label: 'Шостка', oblast: 'Сумська область', raion: 'Шосткинський', coords: [51.863, 33.475] },
+  { patterns: ['охтир'], label: 'Охтирка', oblast: 'Сумська область', raion: 'Охтирський', coords: [50.310, 34.899] },
+  { patterns: ['конотоп'], label: 'Конотоп', oblast: 'Сумська область', raion: 'Конотопський', coords: [51.240, 33.203] },
+  { patterns: ['оріхів', 'орехов'], label: 'Оріхів', oblast: 'Запорізька область', raion: 'Пологівський', coords: [47.567, 35.786] },
+  { patterns: ['гуляйпол'], label: 'Гуляйполе', oblast: 'Запорізька область', raion: 'Пологівський', coords: [47.661, 36.256] },
+  { patterns: ['комишувах'], label: 'Комишуваха', oblast: 'Запорізька область', raion: 'Запорізький', coords: [47.716, 35.519] },
+  { patterns: ['степногір'], label: 'Степногірськ', oblast: 'Запорізька область', raion: 'Василівський', coords: [47.589, 35.360] },
+  { patterns: ['вільнянс'], label: 'Вільнянськ', oblast: 'Запорізька область', raion: 'Запорізький', coords: [47.943, 35.432] },
+  { patterns: ['корюків'], label: 'Корюківка', oblast: 'Чернігівська область', raion: 'Корюківський', coords: [51.773, 32.253] },
+  { patterns: ['мен[аиіу]', 'на мену'], label: 'Мена', oblast: 'Чернігівська область', raion: 'Корюківський', coords: [51.522, 32.215] },
+  { patterns: ['семенів'], label: 'Семенівка', oblast: 'Чернігівська область', raion: 'Новгород-Сіверський', coords: [52.177, 32.581] },
+  { patterns: ['новгород-сівер'], label: 'Новгород-Сіверський', oblast: 'Чернігівська область', raion: 'Новгород-Сіверський', coords: [52.008, 33.274] },
+  { patterns: ['ніжин'], label: 'Ніжин', oblast: 'Чернігівська область', raion: 'Ніжинський', coords: [51.043, 31.886] },
+  { patterns: ['прилук'], label: 'Прилуки', oblast: 'Чернігівська область', raion: 'Прилуцький', coords: [50.593, 32.388] },
+  { patterns: ['бахмач'], label: 'Бахмач', oblast: 'Чернігівська область', raion: 'Ніжинський', coords: [51.181, 32.828] },
   { patterns: ['донец'], label: 'Донецьк', oblast: 'Донецька область', coords: [48.016, 37.803] },
   { patterns: ['луган'], label: 'Луганськ', oblast: 'Луганська область', coords: [48.574, 39.308] },
   { patterns: ['сімферопол'], label: 'Сімферополь', oblast: 'АР Крим', coords: [44.952, 34.102] },
@@ -1438,6 +1475,13 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     }), { headers: corsHeaders });
   }
 
+  const getRaionAliasesCF = (raion) => {
+    const r = String(raion || '').toLowerCase();
+    if (r === 'самарівський' || r === 'новомосковський') return ['самарівський', 'новомосковський'];
+    if (r === 'звягельський' || r === 'новоград-волинський') return ['звягельський', 'новоград'];
+    return [r];
+  };
+
   const isOblastActiveCF = (alertsData, oblast, raion) => {
     if (!alertsData || !alertsData.states) return true;
     const info = alertsData.states[oblast];
@@ -1445,9 +1489,10 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     if (info.enabled) return true;
     const districts = info.districts || {};
     if (raion) {
-      const rLower = raion.toLowerCase();
+      const aliases = getRaionAliasesCF(raion);
       for (const [dName, dv] of Object.entries(districts)) {
-        if (dName.toLowerCase().includes(rLower)) {
+        const dn = dName.toLowerCase();
+        if (aliases.some((a) => dn.includes(a))) {
           return Boolean(dv && dv.enabled);
         }
       }
@@ -1465,8 +1510,8 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     if (!activeDistNames.length) return null;
     for (const loc of THREAT_LOCATIONS_CF) {
       if (loc.oblast !== oblast || !loc.raion) continue;
-      const rLower = loc.raion.toLowerCase();
-      if (activeDistNames.some((dn) => dn.includes(rLower))) {
+      const aliases = getRaionAliasesCF(loc.raion);
+      if (activeDistNames.some((dn) => aliases.some((a) => dn.includes(a)))) {
         return { label: loc.label, coords: loc.coords };
       }
     }
@@ -1474,15 +1519,16 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
   };
 
   const detectThreatKindCF = (lower) => {
-    const isKab = /\bкаб|\bуаб|авіабомб|керован.*бомб/i.test(lower);
+    const isKab = /(?:^|[^а-яіїєґa-z])(?:каб[иі]?|уаб[иі]?)(?=[^а-яіїєґa-z]|$)|авіабомб|керован.*бомб/i.test(lower);
     const isBallistic = /баліст|баллист|іскандер-м|искандер-м|кинджал|кінжал|с-300|s-300|с-400|s-400/i.test(lower);
     const isBanderol = /бандерол/i.test(lower);
     const isMissile = /ракет|калібр|іскандер|х-101|х-59|х-22|х-55|х-69|циркон|онікс/i.test(lower);
     const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
+    const isJetDrone = (/реактивн/i.test(lower) && /бпла|шахед|shahed|безпілот|дрон/i.test(lower)) || /(?:^|[^а-яіїєґ])турб[ао](?:$|[^а-яіїєґ])/i.test(lower);
     const isDrone = /бпла|шахед|shahed|безпілот|дрон|(?:^|[\s,(])\d+\s*[хx](?=$|[\s.,!])/i.test(lower);
     const isPpo = /працює\s*ппо|робота\s*ппо|збит|збили|сбили|сбито|сбити|знищен|приземлил|відмінусувал|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
     const isExplosion = /вибух|приліт|прильот|гучно|бабах/i.test(lower);
-    if (!isKab && !isBallistic && !isBanderol && !isMissile && !isRecon && !isDrone && !isPpo && !isExplosion) return null;
+    if (!isKab && !isBallistic && !isBanderol && !isMissile && !isRecon && !isJetDrone && !isDrone && !isPpo && !isExplosion) return null;
     return isExplosion
       ? 'explosion'
       : (isPpo
@@ -1491,7 +1537,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
           ? 'ballistic'
           : (isBanderol
             ? 'banderol'
-            : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : 'drone'))))));
+            : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : (isJetDrone ? 'jet_drone' : 'drone')))))));
   };
 
   const parseThreatItemsFromTextCF = ({ cleanText, publishedAt, url: itemUrl, id, sourceHandle, dniproOnly, alertsData, seenKeys, cutoffMs, now }) => {
@@ -1611,10 +1657,10 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         to = targetLoc.coords;
         labelText = targetLoc.label;
         let dLat = 0.55, dLng = 0.95;
-        if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+захід(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = 0.08; dLng = 0.95; }
-        else if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+схід(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = 0.08; dLng = -0.95; }
-        else if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+південь(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = 0.85; dLng = 0.15; }
-        else if (/(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+північ(?:$|[^а-яіїєґ])/i.test(lower)) { dLat = -0.85; dLng = 0.15; }
+        if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+захід(?:$|[^а-яіїєґ])|(?:західн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+західн))/i.test(lower)) { dLat = 0.08; dLng = 0.95; }
+        else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+схід(?:$|[^а-яіїєґ])|(?:східн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+східн))/i.test(lower)) { dLat = 0.08; dLng = -0.95; }
+        else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+південь(?:$|[^а-яіїєґ])|(?:південн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+південн))/i.test(lower)) { dLat = 0.85; dLng = 0.15; }
+        else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+північ(?:$|[^а-яіїєґ])|(?:північн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+північн))/i.test(lower)) { dLat = -0.85; dLng = 0.15; }
         else if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
         else if (lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
         else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -0.95; }
@@ -1651,6 +1697,9 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     try {
       const threatSources = [
         { handle: 'kpszsu', dniproOnly: false },
+        { handle: 'tlknewsua', dniproOnly: false },
+        { handle: 'vanek_nikolaev', dniproOnly: false },
+        { handle: 'war_monitor', dniproOnly: false },
         { handle: 'timofii_kucher', dniproOnly: true },
         { handle: 'zliyEkran', dniproOnly: true },
         { handle: 'dnipro_alerts', dniproOnly: true },
@@ -1915,7 +1964,9 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const features = Array.isArray(fc && fc.features) ? fc.features : [];
       for (const f of features) {
         const n = String((f && f.properties && f.properties.name) || '');
-        if (!n.startsWith('Окуповано') && !n.startsWith('ОРДЛО') && !n.startsWith('Окупований Крим')) continue;
+        const fill = String((f && f.properties && f.properties.fill) || '');
+        const isOccFill = fill === '#a52714' || fill === '#880e4f' || fill === '#ff5252';
+        if (!isOccFill && !n.startsWith('Окуповано') && !n.startsWith('ОРДЛО') && !n.startsWith('Окупований Крим')) continue;
         const g = f && f.geometry;
         if (!g) continue;
         const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
@@ -1938,28 +1989,78 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const prev24h = list[list.length - 2];
       const windowSnaps = list.slice(-8);
 
+      const latestMs = Date.parse(latest.createdAt || '') || Date.now();
+      const pickSeries = (days, steps) => {
+        const out = [];
+        for (let k = steps; k >= 0; k--) {
+          const targetMs = latestMs - ((days * k) / steps) * 86400000;
+          let best = list[0];
+          let bestDiff = Infinity;
+          for (const s of list) {
+            const ms = Date.parse(s.createdAt || '');
+            if (!Number.isFinite(ms)) continue;
+            const diff = Math.abs(ms - targetMs);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              best = s;
+            }
+          }
+          if (!out.length || out[out.length - 1].id !== best.id) out.push(best);
+        }
+        return out;
+      };
+      const monthSnaps = pickSeries(30, 6);
+      const yearSnaps = pickSeries(365, 10);
+      const allDays = Math.max(1, Math.round((latestMs - (Date.parse(list[0].createdAt || '') || latestMs)) / 86400000));
+      const allSnaps = pickSeries(allDays, 12);
+
+      const uniqueIds = Array.from(
+        new Set([
+          ...windowSnaps.map((s) => s.id),
+          ...monthSnaps.map((s) => s.id),
+          ...yearSnaps.map((s) => s.id),
+          ...allSnaps.map((s) => s.id)
+        ])
+      );
+
       const fetchGeo = (id) =>
         fetch(`https://deepstatemap.live/api/history/${id}/geojson`, {
           headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
         }).then((r) => (r.ok ? r.json() : null));
 
-      const windowGeos = await Promise.all(windowSnaps.map((s) => fetchGeo(s.id)));
-      const currGeo = windowGeos[windowGeos.length - 1];
-      const prev24Geo = windowGeos[windowGeos.length - 2];
-      if (!currGeo || !prev24Geo) throw new Error('GeoJSON fetch failed');
+      const areaById = new Map();
+      await Promise.all(
+        uniqueIds.map(async (id) => {
+          const g = await fetchGeo(id);
+          areaById.set(id, g ? calcOccupiedAreaKm2CF(g) : null);
+        })
+      );
 
-      const areas = windowGeos.map((g) => (g ? calcOccupiedAreaKm2CF(g) : null));
-      const currKm2 = areas[areas.length - 1];
-      const prev24Km2 = areas[areas.length - 2];
+      const currKm2 = areaById.get(latest.id);
+      const prev24Km2 = areaById.get(prev24h.id);
+      if (currKm2 === null || currKm2 === undefined || prev24Km2 === null || prev24Km2 === undefined) throw new Error('GeoJSON fetch failed');
 
-      let liberated7dKm2 = 0;
-      let occupied7dKm2 = 0;
-      for (let i = 1; i < areas.length; i++) {
-        if (areas[i] === null || areas[i - 1] === null) continue;
-        const stepDiff = areas[i] - areas[i - 1];
-        if (stepDiff < 0) liberated7dKm2 += -stepDiff;
-        else if (stepDiff > 0) occupied7dKm2 += stepDiff;
-      }
+      const sumSeries = (snaps) => {
+        let liberatedKm2 = 0;
+        let occupiedKm2 = 0;
+        for (let i = 1; i < snaps.length; i++) {
+          const a1 = areaById.get(snaps[i - 1].id);
+          const a2 = areaById.get(snaps[i].id);
+          if (a1 === null || a1 === undefined || a2 === null || a2 === undefined) continue;
+          const stepDiff = a2 - a1;
+          if (Math.abs(stepDiff) > 15000) continue;
+          if (stepDiff < 0) liberatedKm2 += -stepDiff;
+          else if (stepDiff > 0) occupiedKm2 += stepDiff;
+        }
+        return {
+          liberatedKm2: Number(liberatedKm2.toFixed(2)),
+          occupiedKm2: Number(occupiedKm2.toFixed(2))
+        };
+      };
+
+      const weekStats = sumSeries(windowSnaps);
+      const liberated7dKm2 = weekStats.liberatedKm2;
+      const occupied7dKm2 = weekStats.occupiedKm2;
 
       const delta24hKm2 = Number((currKm2 - prev24Km2).toFixed(2));
       const delta7dKm2 = Number((occupied7dKm2 - liberated7dKm2).toFixed(2));
@@ -1972,9 +2073,19 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         delta24hKm2,
         liberated24hKm2: delta24hKm2 < 0 ? Number(Math.abs(delta24hKm2).toFixed(2)) : 0,
         occupied24hKm2: delta24hKm2 > 0 ? Number(delta24hKm2.toFixed(2)) : 0,
-        liberated7dKm2: Number(liberated7dKm2.toFixed(2)),
-        occupied7dKm2: Number(occupied7dKm2.toFixed(2)),
+        liberated7dKm2,
+        occupied7dKm2,
         delta7dKm2,
+        periods: {
+          day: {
+            liberatedKm2: delta24hKm2 < 0 ? Number(Math.abs(delta24hKm2).toFixed(2)) : 0,
+            occupiedKm2: delta24hKm2 > 0 ? Number(delta24hKm2.toFixed(2)) : 0
+          },
+          week: weekStats,
+          month: sumSeries(monthSnaps),
+          year: sumSeries(yearSnaps),
+          all: sumSeries(allSnaps)
+        },
         latestDatetime: latest.datetime || '',
         latestDescription: stripHtml(latest.description),
         latestDescriptionEn: stripHtml(latest.descriptionEn || latest.description),

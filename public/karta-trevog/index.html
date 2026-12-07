@@ -158,6 +158,8 @@
               </button>
               <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
             </div>
+            <div id="threatsSummaryHud" class="threats-summary-hud" hidden></div>
+            <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" hidden></div>
           </div>
           <div class="map-legend">
             <div class="legend-item"><span class="dot dot-red"></span> <span id="i18nLegRed">Червона — тривога по всій області</span></div>
@@ -168,11 +170,10 @@
               <span class="dot dot-threat"></span>
               <span id="i18nLegThreats">🚀 Ракети / 🛸 БПЛА (орієнтовно @kpszsu)</span>
             </label>
-            <label class="legend-item legend-toggle">
-              <input type="checkbox" id="toggleCombatSim" checked>
+            <div class="legend-item">
               <span class="dot dot-combat"></span>
-              <span>⚔️ Фронт, ТОТ і бойові дії (симуляція)</span>
-            </label>
+              <span>⚔️ Лінія фронту (DeepStateMap Live)</span>
+            </div>
           </div>
           <div class="frontline-analytics-bar" id="frontlineAnalyticsBar" hidden></div>
         </div>

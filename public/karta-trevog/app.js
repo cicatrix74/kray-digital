@@ -16,7 +16,7 @@
       listTitle: 'Регіони зараз',
       listHint: 'Натисніть на область',
       noteTitle: 'Офіційні джерела та можливості карти:',
-      noteText: 'Карта відображає порайонні статуси тривог у реальному часі, орієнтовні напрямки ракет і БПЛА за зведеннями Повітряних Сил ЗСУ (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>), актуальну лінію фронту DeepStateMap та живий регіональний чат тривог за вашою геолокацією (кнопка-радар праворуч унизу).',
+      noteText: 'Карта відображає порайонні статуси тривог у реальному часі, орієнтовні напрямки ракет і БПЛА за зведеннями Повітряних Сил ЗСУ, актуальну лінію фронту DeepStateMap та живий регіональний чат тривог за вашою геолокацією (кнопка-радар праворуч унизу).',
       footerOutages: 'Графіки відключень світла',
       statusRed: 'Тривога',
       statusYellow: 'Часткова',
@@ -51,7 +51,7 @@
       listTitle: 'Регионы сейчас',
       listHint: 'Нажмите на область',
       noteTitle: 'Официальные источники и возможности карты:',
-      noteText: 'Карта отображает порайонные статусы тревог в реальном времени, ориентировочные направления ракет и БПЛА по сводкам Воздушных Сил ВСУ (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>), актуальную линию фронта DeepStateMap и живой региональный чат тревог по вашей геолокации (кнопка-радар справа внизу).',
+      noteText: 'Карта отображает порайонные статусы тревог в реальном времени, ориентировочные направления ракет и БПЛА по сводкам Воздушных Сил ВСУ, актуальную линию фронта DeepStateMap и живой региональный чат тревог по вашей геолокации (кнопка-радар справа внизу).',
       footerOutages: 'Графики отключений света',
       statusRed: 'Тревога',
       statusYellow: 'Частичная',
@@ -86,7 +86,7 @@
       listTitle: 'Regions Status',
       listHint: 'Click any region',
       noteTitle: 'Official Sources & Map Features:',
-      noteText: 'Shows real-time district-level air raid alerts, approximate missile & drone directions from the Ukrainian Air Force (<a href="https://t.me/kpszsu" target="_blank" rel="noopener noreferrer">@kpszsu</a>), the live DeepStateMap frontline, and a geolocation-based regional alert chat (bottom-right radar widget).',
+      noteText: 'Shows real-time district-level air raid alerts, approximate missile & drone directions from the Ukrainian Air Force, the live DeepStateMap frontline, and a geolocation-based regional alert chat (bottom-right radar widget).',
       footerOutages: 'Power Outage Schedules',
       statusRed: 'Alert',
       statusYellow: 'Partial',
@@ -189,6 +189,7 @@
   let map = null;
   let geoLayer = null;
   let raionsLayer = null;
+  let outsideMaskLayer = null;
   let kyivMarker = null;
   let geoData = null;
   let raionsData = null;
@@ -196,13 +197,11 @@
   let latestThreats = [];
   let chatThreats = [];
   let threatsLayer = null;
+  let threatEffectsLayer = null;
   let threatAnimTimer = null;
   let activeThreatAnimations = [];
+  let renderedThreatSnapshots = new Map();
   let showThreats = true;
-  let combatSimLayer = null;
-  let combatAnimTimer = null;
-  let activeCombatAnimations = [];
-  let showCombatSim = true;
   let liveFrontlineData = null;
   const featureLayersByUkName = {};
 
@@ -223,6 +222,155 @@
     });
   }
 
+  const SETTLEMENT_LABELS = [
+    // Tier 1 (zoom >= 7) — великі міста та ключові вузли
+    { ua: 'Кривий Ріг', ru: 'Кривой Рог', en: 'Kryvyi Rih', coords: [47.910, 33.392], minZoom: 7 },
+    { ua: 'Кам\'янське', ru: 'Каменское', en: 'Kamianske', coords: [48.516, 34.613], minZoom: 7 },
+    { ua: 'Павлоград', ru: 'Павлоград', en: 'Pavlohrad', coords: [48.534, 35.871], minZoom: 7 },
+    { ua: 'Нікополь', ru: 'Никополь', en: 'Nikopol', coords: [47.577, 34.396], minZoom: 7 },
+    { ua: 'Кременчук', ru: 'Кременчуг', en: 'Kremenchuk', coords: [49.068, 33.420], minZoom: 7 },
+    { ua: 'Біла Церква', ru: 'Белая Церковь', en: 'Bila Tserkva', coords: [49.796, 30.115], minZoom: 7 },
+    { ua: 'Умань', ru: 'Умань', en: 'Uman', coords: [48.748, 30.221], minZoom: 7 },
+    { ua: 'Конотоп', ru: 'Конотоп', en: 'Konotop', coords: [51.240, 33.203], minZoom: 7 },
+    { ua: 'Шостка', ru: 'Шостка', en: 'Shostka', coords: [51.863, 33.470], minZoom: 7 },
+    { ua: 'Ніжин', ru: 'Нежин', en: 'Nizhyn', coords: [51.048, 31.886], minZoom: 7 },
+    { ua: 'Ізюм', ru: 'Изюм', en: 'Izium', coords: [49.212, 37.256], minZoom: 7 },
+    { ua: 'Лозова', ru: 'Лозовая', en: 'Lozova', coords: [48.889, 36.316], minZoom: 7 },
+    { ua: 'Куп\'янськ', ru: 'Купянск', en: 'Kupiansk', coords: [49.713, 37.615], minZoom: 7 },
+    { ua: 'Ізмаїл', ru: 'Измаил', en: 'Izmail', coords: [45.350, 28.836], minZoom: 7 },
+    { ua: 'Первомайськ', ru: 'Первомайск', en: 'Pervomaisk', coords: [48.044, 30.850], minZoom: 7 },
+    { ua: 'Краматорськ', ru: 'Краматорск', en: 'Kramatorsk', coords: [48.738, 37.584], minZoom: 7 },
+    { ua: 'Слов\'янськ', ru: 'Славянск', en: 'Sloviansk', coords: [48.853, 37.625], minZoom: 7 },
+    { ua: 'Маріуполь', ru: 'Мариуполь', en: 'Mariupol', coords: [47.097, 37.543], minZoom: 7 },
+    { ua: 'Мелітополь', ru: 'Мелитополь', en: 'Melitopol', coords: [46.849, 35.365], minZoom: 7 },
+    { ua: 'Бердянськ', ru: 'Бердянск', en: 'Berdiansk', coords: [46.756, 36.789], minZoom: 7 },
+    { ua: 'Севастополь', ru: 'Севастополь', en: 'Sevastopol', coords: [44.616, 33.525], minZoom: 7 },
+    { ua: 'Керч', ru: 'Керчь', en: 'Kerch', coords: [45.357, 36.467], minZoom: 7 },
+    { ua: 'Кам\'янець-Подільський', ru: 'Каменец-Подольский', en: 'Kamianets-Podilskyi', coords: [48.683, 26.583], minZoom: 7 },
+    { ua: 'Мукачево', ru: 'Мукачево', en: 'Mukachevo', coords: [48.441, 22.718], minZoom: 7 },
+    // Tier 2 (zoom >= 8) — райцентри та менші міста
+    { ua: 'Самар', ru: 'Самар', en: 'Samar', coords: [48.638, 35.258], minZoom: 8 },
+    { ua: 'Синельникове', ru: 'Синельниково', en: 'Synelnykove', coords: [48.318, 35.512], minZoom: 8 },
+    { ua: 'Марганець', ru: 'Марганец', en: 'Marhanets', coords: [47.646, 34.627], minZoom: 8 },
+    { ua: 'Покров', ru: 'Покров', en: 'Pokrov', coords: [47.654, 34.084], minZoom: 8 },
+    { ua: 'Жовті Води', ru: 'Жёлтые Воды', en: 'Zhovti Vody', coords: [48.347, 33.503], minZoom: 8 },
+    { ua: 'Вільногірськ', ru: 'Вольногорск', en: 'Vilnohirsk', coords: [48.478, 34.027], minZoom: 8 },
+    { ua: 'П\'ятихатки', ru: 'Пятихатки', en: 'Piatykhatky', coords: [48.414, 33.704], minZoom: 8 },
+    { ua: 'Верхньодніпровськ', ru: 'Верхнеднепровск', en: 'Verkhnodniprovsk', coords: [48.645, 34.337], minZoom: 8 },
+    { ua: 'Апостолове', ru: 'Апостолово', en: 'Apostolove', coords: [47.661, 33.714], minZoom: 8 },
+    { ua: 'Тернівка', ru: 'Терновка', en: 'Ternivka', coords: [48.523, 36.082], minZoom: 8 },
+    { ua: 'Перещепине', ru: 'Перещепино', en: 'Pereshchepyne', coords: [49.018, 35.367], minZoom: 8 },
+    { ua: 'Бориспіль', ru: 'Борисполь', en: 'Boryspil', coords: [50.351, 30.955], minZoom: 8 },
+    { ua: 'Бровари', ru: 'Бровары', en: 'Brovary', coords: [50.511, 30.790], minZoom: 8 },
+    { ua: 'Ірпінь', ru: 'Ирпень', en: 'Irpin', coords: [50.521, 30.240], minZoom: 8 },
+    { ua: 'Вишгород', ru: 'Вышгород', en: 'Vyshhorod', coords: [50.583, 30.486], minZoom: 8 },
+    { ua: 'Фастів', ru: 'Фастов', en: 'Fastiv', coords: [50.075, 29.918], minZoom: 8 },
+    { ua: 'Обухів', ru: 'Обухов', en: 'Obukhiv', coords: [50.110, 30.625], minZoom: 8 },
+    { ua: 'Чорнобиль', ru: 'Чернобыль', en: 'Chornobyl', coords: [51.276, 30.222], minZoom: 8 },
+    { ua: 'Чугуїв', ru: 'Чугуев', en: 'Chuhuiv', coords: [49.835, 36.685], minZoom: 8 },
+    { ua: 'Балаклія', ru: 'Балаклея', en: 'Balakliia', coords: [49.462, 36.862], minZoom: 8 },
+    { ua: 'Златопіль', ru: 'Златополь', en: 'Zlatopil', coords: [49.389, 36.212], minZoom: 8 },
+    { ua: 'Чорноморськ', ru: 'Черноморск', en: 'Chornomorsk', coords: [46.301, 30.656], minZoom: 8 },
+    { ua: 'Білгород-Дністровський', ru: 'Белгород-Днестровский', en: 'Bilhorod-Dnistrovskyi', coords: [46.191, 30.348], minZoom: 8 },
+    { ua: 'Охтирка', ru: 'Ахтырка', en: 'Okhtyrka', coords: [50.310, 34.899], minZoom: 8 },
+    { ua: 'Ромни', ru: 'Ромны', en: 'Romny', coords: [50.743, 33.480], minZoom: 8 },
+    { ua: 'Прилуки', ru: 'Прилуки', en: 'Pryluky', coords: [50.593, 32.388], minZoom: 8 },
+    { ua: 'Сміла', ru: 'Смела', en: 'Smila', coords: [49.226, 31.868], minZoom: 8 },
+    { ua: 'Олександрія', ru: 'Александрия', en: 'Oleksandriia', coords: [48.669, 33.116], minZoom: 8 },
+    { ua: 'Вознесенськ', ru: 'Вознесенск', en: 'Voznesensk', coords: [47.565, 31.335], minZoom: 8 },
+    { ua: 'Очаків', ru: 'Очаков', en: 'Ochakiv', coords: [46.619, 31.539], minZoom: 8 },
+    { ua: 'Нова Каховка', ru: 'Новая Каховка', en: 'Nova Kakhovka', coords: [46.754, 33.360], minZoom: 8 },
+    { ua: 'Токмак', ru: 'Токмак', en: 'Tokmak', coords: [47.253, 35.706], minZoom: 8 },
+    { ua: 'Енергодар', ru: 'Энергодар', en: 'Enerhodar', coords: [47.499, 34.658], minZoom: 8 },
+    { ua: 'Покровськ', ru: 'Покровск', en: 'Pokrovsk', coords: [48.282, 37.175], minZoom: 8 },
+    { ua: 'Бахмут', ru: 'Бахмут', en: 'Bakhmut', coords: [48.595, 37.999], minZoom: 8 },
+    { ua: 'Лисичанськ', ru: 'Лисичанск', en: 'Lysychansk', coords: [48.905, 38.431], minZoom: 8 },
+    { ua: 'Сєвєродонецьк', ru: 'Северодонецк', en: 'Sievierodonetsk', coords: [48.948, 38.493], minZoom: 8 },
+    { ua: 'Дрогобич', ru: 'Дрогобыч', en: 'Drohobych', coords: [49.354, 23.506], minZoom: 8 },
+    { ua: 'Стрий', ru: 'Стрый', en: 'Stryi', coords: [49.262, 23.851], minZoom: 8 },
+    { ua: 'Коломия', ru: 'Коломыя', en: 'Kolomyia', coords: [48.526, 25.040], minZoom: 8 },
+    { ua: 'Ковель', ru: 'Ковель', en: 'Kovel', coords: [51.213, 24.710], minZoom: 8 },
+    { ua: 'Бердичів', ru: 'Бердичев', en: 'Berdychiv', coords: [49.892, 28.602], minZoom: 8 },
+    { ua: 'Коростень', ru: 'Коростень', en: 'Korosten', coords: [50.953, 28.646], minZoom: 8 },
+    { ua: 'Ялта', ru: 'Ялта', en: 'Yalta', coords: [44.495, 34.166], minZoom: 8 },
+    { ua: 'Бобринець', ru: 'Бобринец', en: 'Bobrynets', coords: [48.057, 32.160], minZoom: 8 },
+    { ua: 'Долинська', ru: 'Долинская', en: 'Dolynska', coords: [48.111, 32.765], minZoom: 8 },
+    { ua: 'Знам\'янка', ru: 'Знаменка', en: 'Znamianka', coords: [48.713, 32.673], minZoom: 8 },
+    { ua: 'Світловодськ', ru: 'Светловодск', en: 'Svitlovodsk', coords: [49.052, 33.205], minZoom: 8 },
+    { ua: 'Новоукраїнка', ru: 'Новоукраинка', en: 'Novoukrainka', coords: [48.316, 31.527], minZoom: 8 },
+    { ua: 'Гайворон', ru: 'Гайворон', en: 'Haivoron', coords: [48.342, 29.866], minZoom: 8 },
+    { ua: 'Жмеринка', ru: 'Жмеринка', en: 'Zhmerynka', coords: [49.037, 28.112], minZoom: 8 },
+    { ua: 'Могилів-Подільський', ru: 'Могилёв-Подольский', en: 'Mohyliv-Podilskyi', coords: [48.445, 27.798], minZoom: 8 },
+    { ua: 'Гайсин', ru: 'Гайсин', en: 'Haisyn', coords: [48.810, 29.384], minZoom: 8 },
+    { ua: 'Козятин', ru: 'Казатин', en: 'Koziatyn', coords: [49.717, 28.833], minZoom: 8 },
+    { ua: 'Тульчин', ru: 'Тульчин', en: 'Tulchyn', coords: [48.674, 28.850], minZoom: 8 },
+    { ua: 'Шепетівка', ru: 'Шепетовка', en: 'Shepetivka', coords: [50.183, 27.067], minZoom: 8 },
+    { ua: 'Старокостянтинів', ru: 'Староконстантинов', en: 'Starokostiantyniv', coords: [49.756, 27.221], minZoom: 8 },
+    { ua: 'Дубно', ru: 'Дубно', en: 'Dubno', coords: [50.417, 25.734], minZoom: 8 },
+    { ua: 'Сарни', ru: 'Сарны', en: 'Sarny', coords: [51.338, 26.602], minZoom: 8 },
+    { ua: 'Вараш', ru: 'Вараш', en: 'Varash', coords: [51.345, 25.851], minZoom: 8 },
+    { ua: 'Володимир', ru: 'Владимир', en: 'Volodymyr', coords: [50.848, 24.322], minZoom: 8 },
+    { ua: 'Нововолинськ', ru: 'Нововолынск', en: 'Novovolynsk', coords: [50.727, 24.165], minZoom: 8 },
+    { ua: 'Шептицький', ru: 'Шептицкий', en: 'Sheptytskyi', coords: [50.386, 24.229], minZoom: 8 },
+    { ua: 'Самбір', ru: 'Самбор', en: 'Sambir', coords: [49.518, 23.197], minZoom: 8 },
+    { ua: 'Калуш', ru: 'Калуш', en: 'Kalush', coords: [49.012, 24.373], minZoom: 8 },
+    { ua: 'Чортків', ru: 'Чортков', en: 'Chortkiv', coords: [49.017, 25.798], minZoom: 8 },
+    { ua: 'Кременець', ru: 'Кременец', en: 'Kremenets', coords: [50.108, 25.727], minZoom: 8 },
+    { ua: 'Хуст', ru: 'Хуст', en: 'Khust', coords: [48.174, 23.298], minZoom: 8 },
+    { ua: 'Берегове', ru: 'Берегово', en: 'Berehove', coords: [48.206, 22.644], minZoom: 8 },
+    { ua: 'Звягель', ru: 'Звягель', en: 'Zviahel', coords: [50.583, 27.620], minZoom: 8 },
+    { ua: 'Малин', ru: 'Малин', en: 'Malyn', coords: [50.769, 29.270], minZoom: 8 },
+    { ua: 'Глухів', ru: 'Глухов', en: 'Hlukhiv', coords: [51.678, 33.916], minZoom: 8 },
+    { ua: 'Бахмач', ru: 'Бахмач', en: 'Bakhmach', coords: [51.181, 32.827], minZoom: 8 },
+    { ua: 'Новгород-Сіверський', ru: 'Новгород-Северский', en: 'Novhorod-Siverskyi', coords: [52.008, 33.273], minZoom: 8 },
+    { ua: 'Золотоноша', ru: 'Золотоноша', en: 'Zolotonosha', coords: [49.669, 32.041], minZoom: 8 },
+    { ua: 'Канів', ru: 'Канев', en: 'Kaniv', coords: [49.744, 31.460], minZoom: 8 },
+    { ua: 'Миргород', ru: 'Миргород', en: 'Myrhorod', coords: [49.966, 33.611], minZoom: 8 },
+    { ua: 'Лубни', ru: 'Лубны', en: 'Lubny', coords: [50.016, 32.989], minZoom: 8 },
+    { ua: 'Гадяч', ru: 'Гадяч', en: 'Hadiach', coords: [50.367, 33.989], minZoom: 8 },
+    { ua: 'Южноукраїнськ', ru: 'Южноукраинск', en: 'Yuzhnoukrainsk', coords: [47.822, 31.175], minZoom: 8 },
+    { ua: 'Баштанка', ru: 'Баштанка', en: 'Bashtanka', coords: [47.405, 32.437], minZoom: 8 },
+    { ua: 'Берислав', ru: 'Берислав', en: 'Beryslav', coords: [46.841, 33.428], minZoom: 8 },
+    { ua: 'Генічеськ', ru: 'Геническ', en: 'Henichesk', coords: [46.176, 34.805], minZoom: 8 },
+    { ua: 'Скадовськ', ru: 'Скадовск', en: 'Skadovsk', coords: [46.115, 32.911], minZoom: 8 },
+    { ua: 'Оріхів', ru: 'Орехов', en: 'Orikhiv', coords: [47.567, 35.788], minZoom: 8 },
+    { ua: 'Гуляйполе', ru: 'Гуляйполе', en: 'Huliaipole', coords: [47.660, 36.265], minZoom: 8 },
+    { ua: 'Костянтинівка', ru: 'Константиновка', en: 'Kostiantynivka', coords: [48.526, 37.707], minZoom: 8 },
+    { ua: 'Добропілля', ru: 'Доброполье', en: 'Dobropillia', coords: [48.469, 37.083], minZoom: 8 },
+    { ua: 'Волноваха', ru: 'Волноваха', en: 'Volnovakha', coords: [47.596, 37.498], minZoom: 8 },
+    { ua: 'Сватове', ru: 'Сватово', en: 'Svatove', coords: [49.409, 38.162], minZoom: 8 },
+    { ua: 'Старобільськ', ru: 'Старобельск', en: 'Starobilsk', coords: [49.277, 38.911], minZoom: 8 },
+    { ua: 'Євпаторія', ru: 'Евпатория', en: 'Yevpatoriia', coords: [45.191, 33.367], minZoom: 8 },
+    { ua: 'Феодосія', ru: 'Феодосия', en: 'Feodosiia', coords: [45.031, 35.382], minZoom: 8 },
+    { ua: 'Джанкой', ru: 'Джанкой', en: 'Dzhankoi', coords: [45.709, 34.393], minZoom: 8 }
+  ];
+
+  let settlementLabelsLayer = null;
+
+  function renderSettlementLabels() {
+    if (!map || typeof L === 'undefined') return;
+    if (!settlementLabelsLayer) settlementLabelsLayer = L.layerGroup().addTo(map);
+    settlementLabelsLayer.clearLayers();
+    const zoom = map.getZoom();
+    const container = map.getContainer();
+    if (container) container.classList.toggle('is-zoomed-in', zoom >= 8);
+    if (zoom < 7) return;
+    SETTLEMENT_LABELS.forEach((s) => {
+      if (zoom < s.minZoom) return;
+      const label = s[lang] || s.ua;
+      const cls = s.minZoom >= 8 ? 'settlement-label-inner is-tier2' : 'settlement-label-inner';
+      L.marker(s.coords, {
+        interactive: false,
+        zIndexOffset: 420,
+        icon: L.divIcon({
+          className: 'oblast-center-label',
+          html: `<span class="${cls}">${label}</span>`,
+          iconSize: [0, 0]
+        })
+      }).addTo(settlementLabelsLayer);
+    });
+  }
+
   function initMap() {
     const el = document.getElementById('ukraineAlertsMap');
     if (!el || typeof L === 'undefined') return;
@@ -231,10 +379,14 @@
       center: [48.55, 31.3],
       zoom: 6,
       minZoom: 5,
-      maxZoom: 10,
+      maxZoom: 14,
       zoomControl: true,
       attributionControl: false
     });
+
+    const outsideMaskPane = map.createPane('outsideMaskPane');
+    outsideMaskPane.style.zIndex = '350';
+    outsideMaskPane.style.pointerEvents = 'none';
 
     const frontlinePane = map.createPane('frontlinePane');
     frontlinePane.style.zIndex = '460';
@@ -244,6 +396,8 @@
     }).addTo(map);
 
     renderCenterLabels();
+    renderSettlementLabels();
+    map.on('zoomend', renderSettlementLabels);
   }
 
   function getDisplayName(props) {
@@ -275,8 +429,47 @@
     `;
   }
 
+  function renderOutsideMask() {
+    if (!map || !geoData || !Array.isArray(geoData.features) || outsideMaskLayer) return;
+    const holes = [];
+    geoData.features.forEach((f) => {
+      const g = f && f.geometry;
+      if (!g || !Array.isArray(g.coordinates)) return;
+      if (g.type === 'Polygon' && g.coordinates[0]) {
+        holes.push(g.coordinates[0]);
+      } else if (g.type === 'MultiPolygon') {
+        g.coordinates.forEach((poly) => {
+          if (poly && poly[0]) holes.push(poly[0]);
+        });
+      }
+    });
+    if (!holes.length) return;
+    const maskFeature = {
+      type: 'Feature',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]],
+          ...holes
+        ]
+      }
+    };
+    outsideMaskLayer = L.geoJSON(maskFeature, {
+      pane: 'outsideMaskPane',
+      interactive: false,
+      style: {
+        stroke: false,
+        fillColor: '#050811',
+        fillOpacity: 0.88,
+        fillRule: 'evenodd'
+      }
+    }).addTo(map);
+  }
+
   function renderMapAndList() {
     if (!geoData || !latestAlerts || !map) return;
+
+    renderOutsideMask();
 
     const regionsMap = latestAlerts.regions || {};
 
@@ -288,6 +481,13 @@
       .map((t) => (t && t.raion ? String(t.raion).toLowerCase() : ''))
       .filter(Boolean);
 
+    const RAION_GEOJSON_ALIASES = {
+      'Самарівський район': 'Новомосковський район',
+      'Звягельський район': 'Новоград-Волинський район',
+      'Шептицький район': 'Червоноградський район',
+      'Берестинський район': 'Красноградський район'
+    };
+
     const activeRaionFill = {};
     const activeRaionTooltip = {};
     for (const info of Object.values(regionsMap)) {
@@ -297,8 +497,11 @@
         const hasDirectThreat = threatenedRaions.some((r) => dnLower.includes(r));
         const st = hasDirectThreat ? 'red' : (info.status === 'yellow' ? 'yellow' : 'red');
         activeRaionTooltip[dn] = st;
+        const geoAlias = RAION_GEOJSON_ALIASES[dn];
+        if (geoAlias) activeRaionTooltip[geoAlias] = st;
         if (info.status === 'yellow') {
           activeRaionFill[dn] = st;
+          if (geoAlias) activeRaionFill[geoAlias] = st;
         }
       }
     }
@@ -519,7 +722,7 @@
       if (data && data.success) {
         latestAlerts = data;
         renderMapAndList();
-        renderCombatSimulation();
+        renderThreats();
       }
       if (threatsRes.ok) {
         const tData = await threatsRes.json();
@@ -533,6 +736,221 @@
     }
   }
 
+  const THREAT_SPECS = {
+    drone: {
+      photo: '/karta-trevog/media/threats/drone.jpg',
+      title: { uk: 'Шахед (Shahed-136 / Герань-2)', ru: 'Шахед (Shahed-136 / Герань-2)', en: 'Shahed-136 / Geran-2' },
+      sub: { uk: 'Ударний БПЛА з поршневим двигуном', ru: 'Ударный БПЛА с поршневым двигателем', en: 'Piston-engine loitering munition' },
+      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 8L158 84L148 92L108 78L98 94H82L72 78L32 92L22 84L90 8Z" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.2"/><path d="M90 12V88" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="4 3"/><circle cx="90" cy="93" r="4" fill="#94a3b8"/><path d="M77 95L103 95" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/><path d="M26 82L26 68M154 82L154 68" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`,
+      rows: [
+        [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$20 000–50 000'],
+        [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '~200 кг'],
+        [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '40–90 кг'],
+        [{ uk: 'Розмах / довжина', ru: 'Размах / длина', en: 'Wingspan / Length' }, '2.5 м / 3.5 м'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '180–185 км/год'],
+        [{ uk: 'Дальність / стеля', ru: 'Дальность / потолок', en: 'Range / Ceiling' }, 'до 2 000 км / 4 км'],
+        [{ uk: 'Двигун', ru: 'Двигатель', en: 'Engine' }, 'MD-550 (поршневий, 50 к.с.)']
+      ],
+      note: {
+        uk: 'Характерний гучний звук поршневого двигуна («мопед»). Летить на низькій висоті та маневрує.',
+        ru: 'Характерный громкий звук поршневого двигателя («мопед»). Летит на малой высоте и маневрирует.',
+        en: 'Distinctive loud piston-engine sound. Flies at low altitude and maneuvers along waypoints.'
+      }
+    },
+    jet_drone: {
+      photo: '/karta-trevog/media/threats/jet_drone.jpg',
+      title: { uk: 'Реактивний Шахед (Shahed-238 / Герань-4, Герань-5)', ru: 'Реактивный Шахед (Shahed-238 / Герань-4, Герань-5)', en: 'Jet Shahed-238 / Geran-4, Geran-5' },
+      sub: { uk: 'Реактивний ударний БПЛА', ru: 'Реактивный ударный БПЛА', en: 'Turbojet loitering munition' },
+      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 8L158 82L144 90L106 76L98 88H82L74 76L36 90L22 82L90 8Z" fill="#1e293b" stroke="#fb923c" stroke-width="2.2"/><path d="M84 88L90 103L96 88Z" fill="#f97316"/><path d="M87 88L90 98L93 88Z" fill="#fef08a"/><circle cx="90" cy="40" r="6" fill="#0f172a" stroke="#fb923c" stroke-width="1.5"/></svg>`,
+      rows: [
+        [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$150 000–300 000'],
+        [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '~250–300 кг'],
+        [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '40–50 кг'],
+        [{ uk: 'Розмах / довжина', ru: 'Размах / длина', en: 'Wingspan / Length' }, '3.0 м / 3.5 м'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '450–600 км/год'],
+        [{ uk: 'Дальність / стеля', ru: 'Дальность / потолок', en: 'Range / Ceiling' }, '1 000–1 500 км / 9 км'],
+        [{ uk: 'Двигун', ru: 'Двигатель', en: 'Engine' }, 'Турбореактивний (Tolou-10)']
+      ],
+      note: {
+        uk: 'Втричі швидший за звичайний Шахед — значно менше часу на реагування.',
+        ru: 'Втрое быстрее обычного Шахеда — значительно меньше времени на реагирование.',
+        en: 'Three times faster than piston Shahed, leaving much less reaction time.'
+      }
+    },
+    banderol: {
+      photo: '/karta-trevog/media/threats/banderol.jpg',
+      title: { uk: '«Бандероль» (S8000)', ru: '«Бандероль» (S8000)', en: 'Banderol (S8000)' },
+      sub: { uk: 'Реактивна міні-ракета / баражуючий боєприпас', ru: 'Реактивная мини-ракета / барражирующий боеприпас', en: 'Jet-powered mini cruise munition' },
+      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 6L99 28V80L90 98L81 80V28L90 6Z" fill="#1e293b" stroke="#f59e0b" stroke-width="2.2"/><path d="M81 48L36 72L81 66ZM99 48L144 72L99 66Z" fill="#f59e0b"/><path d="M85 92L90 103L95 92Z" fill="#fbbf24"/></svg>`,
+      rows: [
+        [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$100 000–200 000'],
+        [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '~300 кг'],
+        [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '115–150 кг (ОФБЧ-150)'],
+        [{ uk: 'Розмах / довжина', ru: 'Размах / длина', en: 'Wingspan / Length' }, '2.2 м / 5.0 м'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '500–650 км/год'],
+        [{ uk: 'Дальність', ru: 'Дальность', en: 'Range' }, 'до 500 км'],
+        [{ uk: 'Двигун', ru: 'Двигатель', en: 'Engine' }, 'Турбореактивний SW800Pro']
+      ],
+      note: {
+        uk: 'Малопомітний швидкісний реактивний боєприпас зі значною осколково-фугасною БЧ.',
+        ru: 'Малозаметный скоростной реактивный боеприпас с мощной осколочно-фугасной БЧ.',
+        en: 'Low-observable high-speed jet munition carrying a heavy HE-frag warhead.'
+      }
+    },
+    missile: {
+      photo: '/karta-trevog/media/threats/missile.jpg',
+      title: { uk: 'Крилата ракета (Х-101 / Калібр / Х-59)', ru: 'Крылатая ракета (Х-101 / Калибр / Х-59)', en: 'Cruise Missile (Kh-101 / Kalibr)' },
+      sub: { uk: 'Дозвукова керована ракета', ru: 'Дозвуковая крылатая ракета', en: 'Subsonic guided cruise missile' },
+      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 6L101 26V78L114 94L90 86L66 94L79 78V26L90 6Z" fill="#1e293b" stroke="#f8fafc" stroke-width="2.2"/><path d="M79 45L32 58L79 56ZM101 45L148 58L101 56Z" fill="#38bdf8"/></svg>`,
+      rows: [
+        [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '$1.5M–$13M'],
+        [{ uk: 'Стартова вага', ru: 'Стартовый вес', en: 'Launch weight' }, '1 770–2 400 кг'],
+        [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '400–450 кг'],
+        [{ uk: 'Розмах / довжина', ru: 'Размах / длина', en: 'Wingspan / Length' }, '3.0 м / 6.2–7.4 м'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '700–900 км/год'],
+        [{ uk: 'Дальність', ru: 'Дальность', en: 'Range' }, '1 500–5 500 км'],
+        [{ uk: 'Носій', ru: 'Носитель', en: 'Carrier' }, 'Ту-95МС / флот РФ']
+      ],
+      note: {
+        uk: 'Може різко змінювати курс та висоту польоту. При загрозі негайно пройдіть в укриття.',
+        ru: 'Может резко менять курс и высоту полёта. При угрозе немедленно пройдите в укрытие.',
+        en: 'Can change course and altitude sharply. Seek shelter immediately.'
+      }
+    },
+    ballistic: {
+      photo: '/karta-trevog/media/threats/ballistic.jpg',
+      title: { uk: 'Балістична ракета (Іскандер-М / Кинджал)', ru: 'Баллистическая ракета (Искандер-М / Кинжал)', en: 'Ballistic Missile (Iskander-M / Kinzhal)' },
+      sub: { uk: 'Надзвукова / гіперзвукова загроза', ru: 'Сверхзвуковая / гиперзвуковая угроза', en: 'High-speed ballistic threat' },
+      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 4L102 30V76L114 90L90 82L66 90L78 76V30L90 4Z" fill="#991b1b" stroke="#fecaca" stroke-width="2.2"/><path d="M82 84L90 104L98 84Z" fill="#f97316"/><path d="M86 84L90 97L94 84Z" fill="#fef08a"/></svg>`,
+      rows: [
+        [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '$3M–$10M'],
+        [{ uk: 'Стартова вага', ru: 'Стартовый вес', en: 'Launch weight' }, '3 800–4 300 кг'],
+        [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '480–700 кг'],
+        [{ uk: 'Діаметр / довжина', ru: 'Диаметр / длина', en: 'Diameter / Length' }, '0.92 м / 7.3 м'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '2 100–2 600 м/с (6–10 М)'],
+        [{ uk: 'Час підльоту', ru: 'Время подлёта', en: 'Flight time' }, '1–4 хв'],
+        [{ uk: 'Дальність', ru: 'Дальность', en: 'Range' }, '500–2 000 км']
+      ],
+      note: {
+        uk: 'Критично малий час підльоту! Негайно перейдіть до укриття або за дві стіни.',
+        ru: 'Критически малое время подлёта! Немедленно перейдите в укрытие или за две стены.',
+        en: 'Critically short flight time! Move to shelter immediately.'
+      }
+    },
+    kab: {
+      photo: '/karta-trevog/media/threats/kab.jpg',
+      title: { uk: 'КАБ (УМПК 250 / 500 / 1500)', ru: 'КАБ (УМПК 250 / 500 / 1500)', en: 'Guided Aerial Bomb (KAB)' },
+      sub: { uk: 'Керована авіаційна бомба з крилами', ru: 'Корректируемая авиационная бомба', en: 'Gliding guided bomb' },
+      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 10L104 38L100 84L90 96L80 84L76 38L90 10Z" fill="#1e293b" stroke="#f8fafc" stroke-width="2.2"/><path d="M78 46L30 62L78 60ZM102 46L150 62L102 60Z" fill="#94a3b8"/></svg>`,
+      rows: [
+        [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$20 000–35 000'],
+        [{ uk: 'Загальна вага', ru: 'Общий вес', en: 'Total weight' }, '500–1 550 кг'],
+        [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '250–1 500 кг'],
+        [{ uk: 'Розмах крил', ru: 'Размах крыльев', en: 'Wingspan' }, '~2.0 м (УМПК)'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '600–900 км/год'],
+        [{ uk: 'Дальність', ru: 'Дальность', en: 'Range' }, '40–80 км'],
+        [{ uk: 'Носій', ru: 'Носитель', en: 'Carrier' }, 'Су-34 / Су-35']
+      ],
+      note: {
+        uk: 'Велика маса вибухівки. Загроза передусім для прифронтових та прикордонних громад.',
+        ru: 'Большая масса взрывчатки. Угроза прежде всего для прифронтовых и приграничных громад.',
+        en: 'Heavy explosive payload targeting frontline and border communities.'
+      }
+    },
+    recon: {
+      photo: '/karta-trevog/media/threats/recon.jpg',
+      title: { uk: 'Розвідувальний БПЛА (Орлан-10 / ZALA / Supercam)', ru: 'Разведывательный БПЛА (Орлан-10 / ZALA / Supercam)', en: 'Recon UAV (Orlan-10 / ZALA / Supercam)' },
+      sub: { uk: 'Коригування вогню та оптична розвідка', ru: 'Корректировка огня и разведка', en: 'Optical recon & targeting UAV' },
+      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 10L97 38L164 48V58L97 53L95 82L116 94V100L90 93L64 100V94L85 82L83 53L16 58V48L83 38L90 10Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/></svg>`,
+      rows: [
+        [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$80 000–120 000'],
+        [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '12–18 кг'],
+        [{ uk: 'Розмах / довжина', ru: 'Размах / длина', en: 'Wingspan / Length' }, '3.1–3.5 м / 1.8 м'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '90–130 км/год'],
+        [{ uk: 'Висота', ru: 'Высота', en: 'Altitude' }, '1 000–5 000 м'],
+        [{ uk: 'Тривалість', ru: 'Время в воздухе', en: 'Endurance' }, '4–16 год'],
+        [{ uk: 'Завдання', ru: 'Задача', en: 'Role' }, 'Розвідка / наведення']
+      ],
+      note: {
+        uk: 'Часто передує ракетному або дроновому удару — працює ППО та перехоплювачі.',
+        ru: 'Часто предшествует ракетному или дроновому удару — работает ПВО и перехватчики.',
+        en: 'Often precedes missile or drone strikes; air defense intercepts at altitude.'
+      }
+    }
+  };
+
+  function openThreatSpecsModal(kind) {
+    const modalEl = document.getElementById('threatSpecsModal');
+    const spec = THREAT_SPECS[kind];
+    if (!modalEl || !spec) return;
+    const l = lang === 'ru' ? 'ru' : (lang === 'en' ? 'en' : 'uk');
+    const rowsHtml = spec.rows.map(([kObj, v]) =>
+      `<div class="threat-specs-row"><span class="threat-specs-k">${escapeHtml(kObj[l])}</span><span class="threat-specs-v">${escapeHtml(v)}</span></div>`
+    ).join('');
+    modalEl.innerHTML = `
+      <div class="threat-specs-card">
+        <div class="threat-specs-head">
+          <div>
+            <div class="threat-specs-title">${escapeHtml(spec.title[l])}</div>
+            <div class="threat-specs-sub">${escapeHtml(spec.sub[l])}</div>
+          </div>
+          <button type="button" class="threat-specs-close" aria-label="Close">✕</button>
+        </div>
+        <div class="threat-specs-art">
+          ${spec.photo ? `<img class="threat-specs-photo" src="${spec.photo}" alt="${escapeHtml(spec.title[l])}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">` : ''}
+          <div class="threat-specs-fallback" style="display:${spec.photo ? 'none' : 'flex'}">${spec.svg}</div>
+        </div>
+        <div class="threat-specs-body">
+          ${rowsHtml}
+          <div class="threat-specs-note">${escapeHtml(spec.note[l])}</div>
+        </div>
+      </div>
+    `;
+    modalEl.hidden = false;
+    const close = () => { modalEl.hidden = true; };
+    const closeBtn = modalEl.querySelector('.threat-specs-close');
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    modalEl.onclick = (e) => { if (e.target === modalEl) close(); };
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modalEl = document.getElementById('threatSpecsModal');
+      if (modalEl && !modalEl.hidden) modalEl.hidden = true;
+    }
+  });
+
+  function isThreatInActiveAlertZone(thr) {
+    if (!thr || !latestAlerts || !latestAlerts.regions) return true;
+    if (thr.kind === 'explosion' || thr.kind === 'ppo') return true;
+    const regInfo = thr.oblast ? latestAlerts.regions[thr.oblast] : null;
+    if (!regInfo) return true;
+    if (regInfo.status === 'green') return false;
+    if (regInfo.status === 'yellow' && Array.isArray(regInfo.activeDistricts) && regInfo.activeDistricts.length > 0 && thr.raion) {
+      const rLower = String(thr.raion).toLowerCase();
+      return regInfo.activeDistricts.some((d) => String(d).toLowerCase().includes(rLower));
+    }
+    return true;
+  }
+
+  function spawnThreatVanishExplosion(coords) {
+    if (!map || typeof L === 'undefined' || !Array.isArray(coords) || coords.length < 2) return;
+    if (!threatEffectsLayer) threatEffectsLayer = L.layerGroup().addTo(map);
+    const burst = L.marker(coords, {
+      zIndexOffset: 980,
+      interactive: false,
+      icon: L.divIcon({
+        className: 'threat-icon-box',
+        html: '<div class="threat-vanish-burst"><span class="threat-vanish-smoke"></span><span class="threat-vanish-wave"></span><span class="threat-vanish-core"></span></div>',
+        iconSize: [48, 48],
+        iconAnchor: [24, 24]
+      })
+    }).addTo(threatEffectsLayer);
+    setTimeout(() => {
+      if (threatEffectsLayer) threatEffectsLayer.removeLayer(burst);
+    }, 1250);
+  }
+
   function renderThreats() {
     if (!map || typeof L === 'undefined') return;
     if (!threatsLayer) threatsLayer = L.layerGroup().addTo(map);
@@ -544,20 +962,38 @@
     }
     const mergedThreats = [];
     const seenThreatKeys = new Set();
+    const nextThreatSnapshots = new Map();
     [...latestThreats, ...chatThreats].forEach((thr) => {
       if (!thr) return;
-      const key = `${thr.kind}|${thr.label}`;
+      if (!isThreatInActiveAlertZone(thr)) return;
+      const toKey = Array.isArray(thr.to) && thr.to.length >= 2
+        ? `${Number(thr.to[0]).toFixed(3)},${Number(thr.to[1]).toFixed(3)}`
+        : (thr.label || '');
+      const key = `${thr.kind}|${toKey}`;
       if (seenThreatKeys.has(key)) return;
       seenThreatKeys.add(key);
+      thr._renderKey = key;
       mergedThreats.push(thr);
+      nextThreatSnapshots.set(key, {
+        to: thr.to,
+        isStaticEvent: thr.kind === 'explosion' || thr.kind === 'ppo'
+      });
     });
+
+    if (showThreats && renderedThreatSnapshots.size > 0) {
+      renderedThreatSnapshots.forEach((prevSnap, prevKey) => {
+        if (!nextThreatSnapshots.has(prevKey) && !prevSnap.isStaticEvent) {
+          spawnThreatVanishExplosion(prevSnap.to);
+        }
+      });
+    }
 
     if (alertSirenEnabled && activeChatRegion) {
       const regionThreats = mergedThreats.filter((t) => t && t.oblast === activeChatRegion);
       const newThreats = regionThreats.filter((t) => !announcedThreatKeys.has(`${t.oblast}|${t.kind}|${t.label}`));
       regionThreats.forEach((t) => announcedThreatKeys.add(`${t.oblast}|${t.kind}|${t.label}`));
       if (newThreats.length > 0 && Date.now() - lastAlertSpeechAt > 3500) {
-        const priority = { ballistic: 0, missile: 1, banderol: 2, kab: 3, drone: 4, explosion: 5, ppo: 6, recon: 7 };
+        const priority = { ballistic: 0, missile: 1, banderol: 2, kab: 3, jet_drone: 4, drone: 5, explosion: 6, ppo: 7, recon: 8 };
         newThreats.sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
         const top = newThreats[0];
         let threatMsg = '';
@@ -565,6 +1001,7 @@
         else if (top.kind === 'missile') threatMsg = `Увага! Зафіксовано ракету! ${activeChatRegion}. Пройдіть в укриття!`;
         else if (top.kind === 'banderol') threatMsg = `Увага! Зафіксовано Бандероль! ${activeChatRegion}. Пройдіть в укриття!`;
         else if (top.kind === 'kab') threatMsg = `Увага! Загроза керованих авіабомб! ${activeChatRegion}.`;
+        else if (top.kind === 'jet_drone') threatMsg = `Увага! Реактивний безпілотник! ${activeChatRegion}.`;
         else if (top.kind === 'drone') threatMsg = `Увага! Ударний безпілотник! ${activeChatRegion}.`;
         else if (top.kind === 'explosion') threatMsg = `Увага! Зафіксовано вибухи! ${activeChatRegion}.`;
         else if (top.kind === 'ppo') threatMsg = `Увага! Працює протиповітряна оборона! ${activeChatRegion}.`;
@@ -580,7 +1017,97 @@
       }
     }
 
-    if (!showThreats || !mergedThreats.length) return;
+    if (!showThreats || !mergedThreats.length) {
+      renderedThreatSnapshots = showThreats ? nextThreatSnapshots : new Map();
+      const hudEl = document.getElementById('threatsSummaryHud');
+      if (hudEl) {
+        if (!showThreats) {
+          hudEl.hidden = true;
+        } else {
+          const isRu = lang === 'ru';
+          const isEn = lang === 'en';
+          const clearText = isEn ? 'Clear sky • 0 targets on map' : (isRu ? 'Чистое небо • 0 целей на карте' : 'Небо чисте • 0 цілей на карті');
+          hudEl.innerHTML = `<div class="threats-hud-total">${clearText}</div>`;
+          hudEl.hidden = false;
+        }
+      }
+      return;
+    }
+
+    const hudEl = document.getElementById('threatsSummaryHud');
+    if (hudEl) {
+      const counts = { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0 };
+      mergedThreats.forEach((t) => {
+        if (t && Object.prototype.hasOwnProperty.call(counts, t.kind)) {
+          counts[t.kind] += 1;
+        }
+      });
+      const isRu = lang === 'ru';
+      const isEn = lang === 'en';
+      const items = [
+        {
+          key: 'drone',
+          count: counts.drone,
+          title: isEn ? 'Shahed / UAV' : (isRu ? 'БПЛА / Шахеды' : 'БПЛА / Шахеди'),
+          svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+        },
+        {
+          key: 'jet_drone',
+          count: counts.jet_drone,
+          title: isEn ? 'Jet Shahed' : (isRu ? 'Реактивный Шахед' : 'Реактивний Шахед'),
+          svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.6"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>'
+        },
+        {
+          key: 'missile',
+          count: counts.missile,
+          title: isEn ? 'Missiles' : (isRu ? 'Ракеты' : 'Ракети'),
+          svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+        },
+        {
+          key: 'banderol',
+          count: counts.banderol,
+          title: 'Бандероль',
+          svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.5"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>'
+        },
+        {
+          key: 'ballistic',
+          count: counts.ballistic,
+          title: isEn ? 'Ballistic' : (isRu ? 'Баллистика' : 'Балістика'),
+          svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.5"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>'
+        },
+        {
+          key: 'kab',
+          count: counts.kab,
+          title: isEn ? 'KAB' : (isRu ? 'КАБ' : 'КАБ'),
+          svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+        },
+        {
+          key: 'recon',
+          count: counts.recon,
+          title: isEn ? 'Recon UAV' : (isRu ? 'Разведчики' : 'Розвідники'),
+          svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/></svg>'
+        }
+      ].filter((item) => item.count > 0);
+
+      const totalActive = items.reduce((acc, item) => acc + item.count, 0);
+      if (totalActive === 0) {
+        const clearText = isEn ? 'Clear sky • 0 targets on map' : (isRu ? 'Чистое небо • 0 целей на карте' : 'Небо чисте • 0 цілей на карті');
+        hudEl.innerHTML = `<div class="threats-hud-total">${clearText}</div>`;
+      } else {
+        const chipsHtml = items.map((item) =>
+          `<button type="button" class="threats-hud-chip" data-threat-kind="${item.key}" title="${escapeHtml(item.title)}">${item.svg}<span>${item.count}</span></button>`
+        ).join('');
+        const totalLabel = isEn ? `on map: ${totalActive}` : (isRu ? `на карте: ${totalActive}` : `на карті: ${totalActive}`);
+        hudEl.innerHTML = `<div class="threats-hud-row">${chipsHtml}</div><div class="threats-hud-total">${totalLabel}</div>`;
+        hudEl.querySelectorAll('.threats-hud-chip').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openThreatSpecsModal(btn.getAttribute('data-threat-kind'));
+          });
+        });
+      }
+      hudEl.hidden = false;
+    }
 
     mergedThreats.forEach((thr, idx) => {
       const from = thr.from;
@@ -590,6 +1117,7 @@
       const isMissile = thr.kind === 'missile';
       const isKab = thr.kind === 'kab';
       const isRecon = thr.kind === 'recon';
+      const isJetDrone = thr.kind === 'jet_drone';
       const isExplosion = thr.kind === 'explosion';
       const isPpo = thr.kind === 'ppo';
       const isStaticEvent = isExplosion || isPpo;
@@ -641,76 +1169,177 @@
                   ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
                   : isRecon
                     ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/></svg>`
-                    : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
+                    : isJetDrone
+                      ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg);filter:drop-shadow(0 0 5px #f97316)"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.4"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>`
+                      : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
 
-      const startCoords = isOrbit ? [to[0] + 0.036, to[1]] : from;
+      const isEntering = !renderedThreatSnapshots.has(thr._renderKey) && !isStaticEvent && !isOrbit && Array.isArray(from) && Array.isArray(to);
+      const approachFrom = isEntering
+        ? [from[0] + (to[0] - from[0]) * 0.35, from[1] + (to[1] - from[1]) * 0.35]
+        : to;
+      const startCoords = isOrbit ? [to[0] + 0.024, to[1]] : approachFrom;
       const marker = L.marker(startCoords, {
         zIndexOffset: isStaticEvent ? 950 : 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
-          html: `<div class="threat-marker-wrap ${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : 'threat-drone'))))}"><span class="threat-pulse"></span>${svgHtml}</div>`,
+          html: `<div class="threat-marker-wrap ${isEntering ? 'is-entering ' : ''}${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : (isJetDrone ? 'threat-jet-drone' : 'threat-drone')))))}"><span class="threat-pulse"></span>${svgHtml}</div>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
         }),
       }).addTo(threatsLayer);
 
       const timeStr = thr.publishedAt ? new Date(thr.publishedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ ППО / Збиття' : (isBallistic ? '🔥 Балістика' : (isBanderol ? '⚡ Бандероль' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА')))))));
-      const srcLabel = thr.sourceHandle || '@kpszsu / чат тривог';
-      marker.bindPopup(`<strong>${kindTitle}: ${thr.label}</strong><br><small>${timeStr} • ${srcLabel}</small><br><span style="font-size:12px;">${thr.text}</span>`);
+      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ ППО / Збиття' : (isBallistic ? '🔥 Балістика' : (isBanderol ? '⚡ Бандероль' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isJetDrone ? '🔥 Реактивний БПЛА' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА'))))))));
+      const cleanPopupText = sanitizeChatText(thr.text || '');
+      marker.bindPopup(`<strong>${kindTitle}: ${escapeHtml(thr.label || '')}</strong>${timeStr ? `<br><small>${timeStr}</small>` : ''}${cleanPopupText ? `<br><span style="font-size:12px;">${escapeHtml(cleanPopupText)}</span>` : ''}`);
 
-      if (!isStaticEvent) {
+      if (!isStaticEvent && isOrbit) {
         activeThreatAnimations.push({
           marker,
           from,
           to,
-          orbit: isOrbit,
+          orbit: true,
           phase: (idx * 0.27) % 1,
-          speed: isOrbit ? 0.012 : (isBallistic ? 0.026 : (isMissile ? 0.018 : (isBanderol ? 0.016 : (isKab ? 0.013 : (isRecon ? 0.005 : 0.008))))),
+          speed: 0.012,
+        });
+      } else if (isEntering) {
+        activeThreatAnimations.push({
+          marker,
+          from: approachFrom,
+          to,
+          entering: true,
+          enterStart: performance.now(),
+          enterDuration: 1350,
         });
       }
     });
 
+    renderedThreatSnapshots = nextThreatSnapshots;
+
     if (activeThreatAnimations.length) {
       threatAnimTimer = setInterval(() => {
+        const nowMs = performance.now();
+        let hasActive = false;
         activeThreatAnimations.forEach((item) => {
-          item.phase = (item.phase + item.speed) % 1;
           if (item.orbit) {
+            hasActive = true;
+            item.phase = (item.phase + item.speed) % 1;
             const angle = item.phase * Math.PI * 2;
-            const lat = item.to[0] + Math.cos(angle) * 0.036;
-            const lng = item.to[1] + Math.sin(angle) * 0.054;
+            const lat = item.to[0] + Math.cos(angle) * 0.024;
+            const lng = item.to[1] + Math.sin(angle) * 0.036;
             item.marker.setLatLng([lat, lng]);
             const el = item.marker.getElement();
             const svg = el ? el.querySelector('svg') : null;
             if (svg) svg.style.transform = `rotate(${((item.phase * 360) + 90).toFixed(1)}deg)`;
-          } else {
-            const lat = item.from[0] + (item.to[0] - item.from[0]) * item.phase;
-            const lng = item.from[1] + (item.to[1] - item.from[1]) * item.phase;
+          } else if (item.entering) {
+            const t = Math.min(1, (nowMs - item.enterStart) / item.enterDuration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            const lat = item.from[0] + (item.to[0] - item.from[0]) * eased;
+            const lng = item.from[1] + (item.to[1] - item.from[1]) * eased;
             item.marker.setLatLng([lat, lng]);
+            if (t >= 1) {
+              item.entering = false;
+            } else {
+              hasActive = true;
+            }
           }
         });
-      }, 60);
+        if (!hasActive && threatAnimTimer) {
+          clearInterval(threatAnimTimer);
+          threatAnimTimer = null;
+        }
+      }, 28);
     }
   }
+
+  let frontlineStatsPeriod = 'week';
+  let latestFrontlineStats = null;
+  document.addEventListener('click', (e) => {
+    const barEl = document.getElementById('frontlineAnalyticsBar');
+    if (!barEl) return;
+    const ddMenu = barEl.querySelector('.fa-dropdown-menu');
+    const ddBtn = barEl.querySelector('.fa-dropdown-btn');
+    if (ddMenu && ddBtn && !ddMenu.hidden && (!e.target || !e.target.closest || !e.target.closest('.fa-dropdown'))) {
+      ddMenu.hidden = true;
+      ddBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
 
   function renderFrontlineStats(stats) {
     const barEl = document.getElementById('frontlineAnalyticsBar');
     if (!barEl || !stats || !stats.success) return;
+    latestFrontlineStats = stats;
     const isRu = lang === 'ru';
     const isEn = lang === 'en';
-    const lib7 = Number(stats.liberated7dKm2 || 0);
-    const occ7 = Number(stats.occupied7dKm2 || 0);
-    const title = isEn ? '⚔️ DeepStateMap (weekly):' : (isRu ? '⚔️ DeepStateMap (за неделю):' : '⚔️ DeepStateMap (за тиждень):');
+    const periodMap = {
+      day: {
+        uk: 'за день', ru: 'за день', en: 'day',
+        data: (stats.periods && stats.periods.day) || { liberatedKm2: stats.liberated24hKm2 || 0, occupiedKm2: stats.occupied24hKm2 || 0 }
+      },
+      week: {
+        uk: 'за тиждень', ru: 'за неделю', en: 'week',
+        data: (stats.periods && stats.periods.week) || { liberatedKm2: stats.liberated7dKm2 || 0, occupiedKm2: stats.occupied7dKm2 || 0 }
+      },
+      month: {
+        uk: 'за місяць', ru: 'за месяц', en: 'month',
+        data: (stats.periods && stats.periods.month) || { liberatedKm2: 0, occupiedKm2: 0 }
+      },
+      year: {
+        uk: 'за рік', ru: 'за год', en: 'year',
+        data: (stats.periods && stats.periods.year) || { liberatedKm2: 0, occupiedKm2: 0 }
+      },
+      all: {
+        uk: 'за весь час', ru: 'за всё время', en: 'all time',
+        data: (stats.periods && stats.periods.all) || { liberatedKm2: 0, occupiedKm2: 0 }
+      }
+    };
+    const activePeriod = periodMap[frontlineStatsPeriod] || periodMap.week;
+    const libKm2 = Number((activePeriod.data && activePeriod.data.liberatedKm2) || 0);
+    const occKm2 = Number((activePeriod.data && activePeriod.data.occupiedKm2) || 0);
     const libLabel = isEn ? 'liberated' : (isRu ? 'освобождено' : 'звільнено');
     const occLabel = isEn ? 'captured' : (isRu ? 'захвачено' : 'захоплено');
     const desc = isEn ? (stats.latestDescriptionEn || stats.latestDescription) : stats.latestDescription;
 
+    const activePeriodLabel = isEn ? activePeriod.en : (isRu ? activePeriod.ru : activePeriod.uk);
+    const periodItemsHtml = Object.entries(periodMap).map(([key, item]) => {
+      const label = isEn ? item.en : (isRu ? item.ru : item.uk);
+      const isActive = key === frontlineStatsPeriod;
+      return `<button type="button" class="fa-dropdown-item${isActive ? ' is-active' : ''}" data-period="${key}" role="option" aria-selected="${isActive}">${label}</button>`;
+    }).join('');
+
     barEl.innerHTML = `
-      <span class="fa-title">${title}</span>
-      <span class="fa-pill ${lib7 > 0 ? 'fa-green' : 'fa-neutral'}">+${lib7.toFixed(2)} км² ${libLabel}</span>
-      <span class="fa-pill ${occ7 > 0 ? 'fa-red' : 'fa-neutral'}">-${occ7.toFixed(2)} км² ${occLabel}</span>
+      <span class="fa-title">⚔️ DeepStateMap</span>
+      <span class="fa-dropdown">
+        <button type="button" class="fa-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">(${activePeriodLabel}) ▾</button>
+        <div class="fa-dropdown-menu" role="listbox" hidden>${periodItemsHtml}</div>
+      </span>
+      <span class="fa-title">:</span>
+      <span class="fa-pill ${libKm2 > 0 ? 'fa-green' : 'fa-neutral'}">+${libKm2.toFixed(2)} км² ${libLabel}</span>
+      <span class="fa-pill ${occKm2 > 0 ? 'fa-red' : 'fa-neutral'}">-${occKm2.toFixed(2)} км² ${occLabel}</span>
       ${desc ? `<span class="fa-note">(${escapeHtml(stats.latestDatetime || '')}: ${escapeHtml(desc)})</span>` : ''}
     `;
+    const ddBtn = barEl.querySelector('.fa-dropdown-btn');
+    const ddMenu = barEl.querySelector('.fa-dropdown-menu');
+    if (ddBtn && ddMenu) {
+      ddBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !ddMenu.hidden;
+        ddMenu.hidden = isOpen;
+        ddBtn.setAttribute('aria-expanded', String(!isOpen));
+      });
+    }
+    barEl.querySelectorAll('.fa-dropdown-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextPeriod = btn.getAttribute('data-period');
+        if (nextPeriod && nextPeriod !== frontlineStatsPeriod) {
+          frontlineStatsPeriod = nextPeriod;
+          renderFrontlineStats(latestFrontlineStats);
+        } else if (ddMenu && ddBtn) {
+          ddMenu.hidden = true;
+          ddBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
     barEl.hidden = false;
   }
 
@@ -759,7 +1388,6 @@
       renderMapAndList();
       renderThreats();
       renderFrontlineLine();
-      renderCombatSimulation();
       loadFrontlineStats();
       frontlinePromise.then(() => renderFrontlineLine());
     } catch (e) {
@@ -775,7 +1403,6 @@
     if (!map || typeof L === 'undefined') return;
     if (!frontlineLayer) frontlineLayer = L.layerGroup().addTo(map);
     frontlineLayer.clearLayers();
-    if (!showCombatSim) return;
 
     let drawnLive = false;
     if (liveFrontlineData && liveFrontlineData.features && liveFrontlineData.features.length) {
@@ -1241,15 +1868,6 @@
     });
   }
 
-  const toggleCombatEl = document.getElementById('toggleCombatSim');
-  if (toggleCombatEl) {
-    toggleCombatEl.addEventListener('change', () => {
-      showCombatSim = toggleCombatEl.checked;
-      renderFrontlineLine();
-      renderCombatSimulation();
-    });
-  }
-
   const mapPanelEl = document.getElementById('mapPanel');
   const btnFullscreen = document.getElementById('btnMapFullscreen');
   const setMapFullscreen = (on) => {
@@ -1346,6 +1964,7 @@
       if (activeThreat.kind === 'missile') return `Увага! Зафіксовано ракету! ${region}. Пройдіть в укриття!`;
       if (activeThreat.kind === 'banderol') return `Увага! Зафіксовано Бандероль! ${region}. Пройдіть в укриття!`;
       if (activeThreat.kind === 'kab') return `Увага! Загроза керованих авіабомб! ${region}.`;
+      if (activeThreat.kind === 'jet_drone') return `Увага! Реактивний безпілотник! ${region}.`;
       if (activeThreat.kind === 'drone') return `Увага! Ударний безпілотник! ${region}.`;
     }
     return `Голосове оповіщення тривоги увімкнено. ${region}. Тривоги немає.`;
@@ -1361,6 +1980,7 @@
       else if (kinds.has('missile')) parts.push('Причина: загроза ракетного удару');
       else if (kinds.has('banderol')) parts.push('Причина: загроза удару Бандероль');
       else if (kinds.has('kab')) parts.push('Причина: загроза керованих авіабомб');
+      else if (kinds.has('jet_drone')) parts.push('Причина: загроза реактивних безпілотників');
       else if (kinds.has('drone')) parts.push('Причина: загроза ударних безпілотників');
       else if (kinds.has('recon')) parts.push('Причина: розвідувальний безпілотник');
       else if (kinds.has('ppo')) parts.push('Причина: робота протиповітряної оборони');
@@ -1417,7 +2037,7 @@
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'uk-UA';
       utter.rate = 0.96;
-      utter.pitch = 1.08;
+      utter.pitch = 1.06;
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       const ukVoices = voices.filter((v) => /^uk/i.test(v.lang || '') || /ukrain/i.test(v.name || ''));
       const femaleRe = /lesya|olena|natalia|yulia|polina|mariya|female|woman|жіноч|леся|олена|наталія|юлія|поліна|google українська/i;
@@ -1440,7 +2060,7 @@
         return;
       }
       alertSpeechAudio.volume = 1;
-      alertSpeechAudio.src = `/api/tts-alert?text=${encodeURIComponent(text)}`;
+      alertSpeechAudio.src = `/api/tts-alert?text=${encodeURIComponent(text)}&voice=natural`;
       const playPromise = alertSpeechAudio.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
@@ -1595,6 +2215,25 @@
     }
   }
 
+  function sanitizeChatText(raw) {
+    if (!raw) return '';
+    const lines = String(raw)
+      .split(/\r?\n/)
+      .map((line) => {
+        const s = line
+          .replace(/https?:\/\/(?:t\.me|telegram\.me)\/[^\s)]+/gi, '')
+          .replace(/(?:^|\s)(?:t\.me|telegram\.me)\/[^\s)]+/gi, '')
+          .replace(/@[A-Za-z0-9_]{3,}/g, '')
+          .replace(/[•|·\-—–→ℹ️🤙✈️📲📢🔗]*\s*(?:Alerts\s*Live|Зворотн[іи]й\s*зв[’'`]?язок|Обратная\s*связь|Підписатис[яь]|Подписаться|Надіслати\s*новин[уи]|Прислать\s*новост[ьи]|Є\s*інформація\s*\/\s*фото\s*\/\s*відео[^.!?\n]*|пишіть\s*:?)\s*/gi, ' ')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        if (!/[\p{L}\p{N}]/u.test(s)) return '';
+        return s;
+      })
+      .filter(Boolean);
+    return lines.join('\n').trim();
+  }
+
   async function loadRegionThreats(region) {
     const channelsEl = document.getElementById('regionChatChannels');
     const feedEl = document.getElementById('regionChatFeed');
@@ -1612,35 +2251,23 @@
       const resp = await fetch(`/api/region-threats?region=${encodeURIComponent(region)}`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      const channels = Array.isArray(data.channels) ? data.channels : [];
-      const posts = Array.isArray(data.posts) ? data.posts : [];
+      const rawPosts = Array.isArray(data.posts) ? data.posts : [];
+      const posts = rawPosts
+        .map((p) => ({ ...p, cleanText: sanitizeChatText(p && p.text) }))
+        .filter((p) => p.cleanText.length > 0);
       chatThreats = Array.isArray(data.threats) ? data.threats : [];
       renderMapAndList();
       renderThreats();
 
-      const renderChannelIcon = (avatar, label, title, cls) => {
-        const cleanLabel = String(label || '').replace(/^@/, '');
-        const initials = (cleanLabel.slice(0, 2) || 'TG').toUpperCase();
-        const tip = escapeHtml(title && title !== label ? `${title} (${label})` : label);
-        if (avatar) {
-          return `<span class="region-ch-avatar-wrap ${cls}" title="${tip}"><img class="region-ch-avatar-img" src="${escapeHtml(avatar)}" alt="${escapeHtml(label)}" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><span class="region-ch-avatar-fallback" style="display:none;">${escapeHtml(initials)}</span></span>`;
-        }
-        return `<span class="region-ch-avatar-wrap ${cls}" title="${tip}"><span class="region-ch-avatar-fallback">${escapeHtml(initials)}</span></span>`;
-      };
-
-      channelsEl.innerHTML = channels
-        .map(
-          (ch) =>
-            `<a class="region-channel-icon-link" href="https://t.me/${encodeURIComponent(ch.handle)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml((ch.title || ch.label) + ' (' + ch.label + ')')}" aria-label="${escapeHtml(ch.label)}">${renderChannelIcon(ch.avatar, ch.label || '@' + ch.handle, ch.title, 'is-header-icon')}</a>`
-        )
-        .join('');
+      channelsEl.innerHTML = '';
+      channelsEl.hidden = true;
 
       if (!posts.length) {
-        feedEl.innerHTML = '<div class="loading-placeholder">Наразі немає свіжих повідомлень у каналах цього регіону.</div>';
+        feedEl.innerHTML = '<div class="loading-placeholder">Наразі немає свіжих повідомлень у цьому регіоні.</div>';
         return;
       }
 
-      const makePostKey = (p) => `${p.publishedAt || ''}|${p.url || ''}|${(p.text || '').slice(0, 40)}`;
+      const makePostKey = (p) => `${p.publishedAt || ''}|${p.cleanText.slice(0, 60)}`;
       const newestKey = makePostKey(posts[0]);
       const prevKey = lastKnownPostKeyByRegion[region];
       const knownSet = seenPostKeysByRegion[region];
@@ -1674,12 +2301,9 @@
           (p) => `
           <article class="region-chat-post">
             <div class="region-chat-post-meta">
-              <a class="region-chat-post-channel" href="${escapeHtml(p.url || '#')}" target="_blank" rel="noopener noreferrer" title="${escapeHtml((p.title || p.handle || '') + ' (' + (p.handle || '') + ')')}" aria-label="${escapeHtml(p.handle || '')}">
-                ${renderChannelIcon(p.avatar, p.handle, p.title, 'is-post-icon')}
-              </a>
               <span class="region-chat-post-time">${escapeHtml(formatChatTime(p.publishedAt))}</span>
             </div>
-            <div class="region-chat-post-text">${escapeHtml(p.text || '')}</div>
+            <div class="region-chat-post-text">${escapeHtml(p.cleanText)}</div>
           </article>`
         )
         .join('');
