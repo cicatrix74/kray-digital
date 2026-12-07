@@ -24,6 +24,13 @@
   --radius-lg: 20px;
 }
 
+.breadcrumbs,
+.kray-breadcrumbs,
+.breadcrumb,
+nav[aria-label*="breadcrumb" i] {
+  display: none !important;
+}
+
 * {
   margin: 0;
   padding: 0;

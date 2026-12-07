@@ -1103,7 +1103,12 @@
       .filter((m) => (c[m.key] || 0) > 0)
       .map((m) => `<button type="button" class="threats-hud-daily-item" data-threat-kind="${m.key}" title="${escapeHtml(m.title)}">${m.svg}<span>${c[m.key]}</span></button>`)
       .join('');
-    const breakdown = iconsHtml ? `<div class="threats-hud-daily-sub">${iconsHtml}</div>` : '';
+    const shotDown = Number(latestDailyStats.shotDown) || 0;
+    const shotDownTitle = isEn ? 'Shot down today (Air Force + AD)' : (isRu ? 'Сбито за сутки (ВС ВСУ + ПВО)' : 'Збито за добу (ПС ЗСУ + ППО)');
+    const shotDownBadge = (shotDown > 0 || latestDailyStats.total > 0)
+      ? `<span class="threats-hud-daily-item is-shotdown" title="${escapeHtml(shotDownTitle)}"><span aria-hidden="true">🛡️</span><span>${shotDown}</span></span>`
+      : '';
+    const breakdown = (iconsHtml || shotDownBadge) ? `<div class="threats-hud-daily-sub">${iconsHtml}${shotDownBadge}</div>` : '';
     return `<div class="threats-hud-daily" id="threatsDailyHud"><div>${label}</div>${breakdown}</div>`;
   }
 

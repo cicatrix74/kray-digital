@@ -1738,10 +1738,12 @@ let dailyThreatStats: {
   date: string;
   seenKeys: Set<string>;
   counts: Record<string, number>;
+  officialShotDown: number;
 } = {
   date: '',
   seenKeys: new Set(),
   counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+  officialShotDown: 0,
 };
 
 try {
@@ -1752,10 +1754,24 @@ try {
         date: String(saved.date),
         seenKeys: new Set(saved.seenKeys),
         counts: saved.counts,
+        officialShotDown: Number(saved.officialShotDown) || 0,
       };
     }
   }
 } catch { /* ignore */ }
+
+function parseOfficialShotDownFromText(text: string): number {
+  const lower = String(text || '').toLowerCase();
+  if (!/(збит[оі]|подавлен[оі]|знищен[оі])/i.test(lower)) return 0;
+  let sum = 0;
+  const re1 = /(?:збит[оі]|подавлен[оі]|знищен[оі])[^0-9\n]{0,30}?(\d{1,4})\s*(?:із|из|\/|\s)*(?:\d{1,4}\s*)?(?:ворож|ударн|бпла|безпілот|шахед|ракет|ціл)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re1.exec(lower)) !== null) {
+    const n = Number(m[1]);
+    if (Number.isFinite(n) && n > 0 && n < 2000) sum += n;
+  }
+  return sum;
+}
 
 function getKyivDayInfo(ms = Date.now()): { dateStr: string; startOfDayUtcMs: number } {
   const fmt = new Intl.DateTimeFormat('en-CA', {
@@ -1778,14 +1794,23 @@ function getKyivDayInfo(ms = Date.now()): { dateStr: string; startOfDayUtcMs: nu
   return { dateStr, startOfDayUtcMs };
 }
 
-function recordDailyThreatItems(items: AirThreatItem[], nowMs: number) {
+function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialSummaries: { url: string; publishedAt: string; count: number }[] = []) {
   const { dateStr } = getKyivDayInfo(nowMs);
   if (dailyThreatStats.date !== dateStr) {
     dailyThreatStats = {
       date: dateStr,
       seenKeys: new Set(),
       counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+      officialShotDown: 0,
     };
+  }
+  for (const os of officialSummaries) {
+    const pubMs = Date.parse(os.publishedAt) || nowMs;
+    if (getKyivDayInfo(pubMs).dateStr !== dateStr || os.count <= 0) continue;
+    const oKey = `official|${os.url}`;
+    if (dailyThreatStats.seenKeys.has(oKey)) continue;
+    dailyThreatStats.seenKeys.add(oKey);
+    dailyThreatStats.officialShotDown = (dailyThreatStats.officialShotDown || 0) + os.count;
   }
   for (const item of items) {
     const pubMs = Date.parse(item.publishedAt) || nowMs;
@@ -1805,6 +1830,7 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number) {
       date: dailyThreatStats.date,
       seenKeys: Array.from(dailyThreatStats.seenKeys),
       counts: dailyThreatStats.counts,
+      officialShotDown: dailyThreatStats.officialShotDown || 0,
     }));
   } catch { /* ignore */ }
 }
@@ -1812,7 +1838,8 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number) {
 function getDailyStatsPayload() {
   const c = dailyThreatStats.counts;
   const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
-  return { date: dailyThreatStats.date, total, counts: { ...c } };
+  const shotDown = (dailyThreatStats.officialShotDown || 0) + (c.ppo || 0);
+  return { date: dailyThreatStats.date, total, shotDown, counts: { ...c } };
 }
 
 app.get('/api/air-threats', async (_req, res) => {
@@ -1843,6 +1870,7 @@ app.get('/api/air-threats', async (_req, res) => {
     const { startOfDayUtcMs } = getKyivDayInfo(now);
     const parsed: AirThreatItem[] = [];
     const dailyItems: AirThreatItem[] = [];
+    const officialSummaries: { url: string; publishedAt: string; count: number }[] = [];
     const seenKeys = new Set<string>();
     const dailySeenKeys = new Set<string>();
 
@@ -1863,6 +1891,10 @@ app.get('/api/air-threats', async (_req, res) => {
         const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
         const pubMs = Date.parse(publishedAt);
         const itemUrl = linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`;
+        if (src.handle === 'kpszsu') {
+          const officialCount = parseOfficialShotDownFromText(cleanText);
+          if (officialCount > 0) officialSummaries.push({ url: itemUrl, publishedAt, count: officialCount });
+        }
         const dayItems = parseThreatItemsFromText({
           cleanText,
           publishedAt,
@@ -1895,7 +1927,7 @@ app.get('/api/air-threats', async (_req, res) => {
       }
     });
 
-    recordDailyThreatItems(dailyItems, now);
+    recordDailyThreatItems(dailyItems, now, officialSummaries);
     cachedAirThreats = parsed;
     lastAirThreatsFetch = now;
     res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyStatsPayload() });

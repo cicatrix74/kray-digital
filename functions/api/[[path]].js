@@ -88,6 +88,7 @@ let dailyThreatStatsCF = {
   date: '',
   seenKeys: new Set(),
   counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+  officialShotDown: 0,
 };
 
 const regionFeedCacheCF = {};
@@ -1744,8 +1745,21 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
           date: dateStr,
           seenKeys: new Set(),
           counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+          officialShotDown: 0,
         };
       }
+    };
+    const parseOfficialShotDownCF = (text) => {
+      const lower = String(text || '').toLowerCase();
+      if (!/(збит[оі]|подавлен[оі]|знищен[оі])/i.test(lower)) return 0;
+      let sum = 0;
+      const re1 = /(?:збит[оі]|подавлен[оі]|знищен[оі])[^0-9\n]{0,30}?(\d{1,4})\s*(?:із|из|\/|\s)*(?:\d{1,4}\s*)?(?:ворож|ударн|бпла|безпілот|шахед|ракет|ціл)/gi;
+      let m;
+      while ((m = re1.exec(lower)) !== null) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n > 0 && n < 2000) sum += n;
+      }
+      return sum;
     };
     const loadDailyFromCache = async () => {
       resetDailyStatsIfNeeded();
@@ -1759,14 +1773,24 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
               date: dateStr,
               seenKeys: new Set(saved.seenKeys),
               counts: saved.counts,
+              officialShotDown: Number(saved.officialShotDown) || 0,
             };
           }
         }
       } catch {}
     };
-    const recordDailyItemsCF = async (items) => {
+    const recordDailyItemsCF = async (items, officialSummaries = []) => {
       resetDailyStatsIfNeeded();
       let changed = false;
+      for (const os of officialSummaries) {
+        const pubMs = Date.parse(os.publishedAt) || now;
+        if (getKyivDayInfoCF(pubMs).dateStr !== dateStr || os.count <= 0) continue;
+        const oKey = `official|${os.url}`;
+        if (dailyThreatStatsCF.seenKeys.has(oKey)) continue;
+        dailyThreatStatsCF.seenKeys.add(oKey);
+        dailyThreatStatsCF.officialShotDown = (dailyThreatStatsCF.officialShotDown || 0) + os.count;
+        changed = true;
+      }
       for (const item of items) {
         const pubMs = Date.parse(item.publishedAt) || now;
         if (getKyivDayInfoCF(pubMs).dateStr !== dateStr) continue;
@@ -1788,6 +1812,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
               date: dailyThreatStatsCF.date,
               seenKeys: Array.from(dailyThreatStatsCF.seenKeys),
               counts: dailyThreatStatsCF.counts,
+              officialShotDown: dailyThreatStatsCF.officialShotDown || 0,
             }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } })
           );
         } catch {}
@@ -1797,7 +1822,8 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       resetDailyStatsIfNeeded();
       const c = dailyThreatStatsCF.counts;
       const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
-      return { date: dailyThreatStatsCF.date, total, counts: { ...c } };
+      const shotDown = (dailyThreatStatsCF.officialShotDown || 0) + (c.ppo || 0);
+      return { date: dailyThreatStatsCF.date, total, shotDown, counts: { ...c } };
     };
     await loadDailyFromCache();
     if (now - lastAirThreatsFetch < 45000 && lastAirThreatsFetch > 0) {
@@ -1824,6 +1850,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const cutoffMs = now - 25 * 60 * 1000;
       const parsed = [];
       const dailyItems = [];
+      const officialSummaries = [];
       const seenKeys = new Set();
       const dailySeenKeys = new Set();
 
@@ -1841,6 +1868,10 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
           const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
           const pubMs = Date.parse(publishedAt);
           const itemUrl = linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`;
+          if (src.handle === 'kpszsu') {
+            const officialCount = parseOfficialShotDownCF(cleanText);
+            if (officialCount > 0) officialSummaries.push({ url: itemUrl, publishedAt, count: officialCount });
+          }
           const dayItems = parseThreatItemsFromTextCF({
             cleanText,
             publishedAt,
@@ -1900,7 +1931,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         }
       });
       if (backfillPromises.length) await Promise.all(backfillPromises);
-      await recordDailyItemsCF(dailyItems);
+      await recordDailyItemsCF(dailyItems, officialSummaries);
       cachedAirThreats = parsed;
       lastAirThreatsFetch = now;
       return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyPayloadCF() }), { headers: corsHeaders });

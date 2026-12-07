@@ -682,6 +682,12 @@ nav[aria-label*="breadcrumb" i] {
   background: rgba(51, 65, 85, 0.9);
   border-color: rgba(56, 189, 248, 0.45);
 }
+.threats-hud-daily-item.is-shotdown {
+  cursor: default;
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(6, 78, 59, 0.45);
+  color: #6ee7b7;
+}
 
 .btn-map-fullscreen {
   width: 36px;
