@@ -1472,7 +1472,24 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['прилук'], label: 'Прилуки', oblast: 'Чернігівська область', raion: 'Прилуцький', coords: [50.593, 32.388] },
   { patterns: ['бахмач'], label: 'Бахмач', oblast: 'Чернігівська область', raion: 'Ніжинський', coords: [51.181, 32.828] },
   { patterns: ['донец'], label: 'Донецьк', oblast: 'Донецька область', coords: [48.016, 37.803] },
+  { patterns: ['маріупол'], label: 'Маріуполь', oblast: 'Донецька область', raion: 'Маріупольський', coords: [47.097, 37.543] },
+  { patterns: ['горлівк'], label: 'Горлівка', oblast: 'Донецька область', raion: 'Горлівський', coords: [48.307, 38.030] },
+  { patterns: ['волновах'], label: 'Волноваха', oblast: 'Донецька область', raion: 'Волноваський', coords: [47.596, 37.498] },
   { patterns: ['луган'], label: 'Луганськ', oblast: 'Луганська область', coords: [48.574, 39.308] },
+  { patterns: ['сіверськодонец', 'сєвєродонец'], label: 'Сіверськодонецьк', oblast: 'Луганська область', raion: 'Сіверськодонецький', coords: [48.948, 38.493] },
+  { patterns: ['мелітопол'], label: 'Мелітополь', oblast: 'Запорізька область', raion: 'Мелітопольський', coords: [46.848, 35.367] },
+  { patterns: ['бердянс'], label: 'Бердянськ', oblast: 'Запорізька область', raion: 'Бердянський', coords: [46.759, 36.798] },
+  { patterns: ['токмак'], label: 'Токмак', oblast: 'Запорізька область', raion: 'Пологівський', coords: [47.252, 35.706] },
+  { patterns: ['енергодар'], label: 'Енергодар', oblast: 'Запорізька область', raion: 'Василівський', coords: [47.499, 34.658] },
+  { patterns: ['нова каховка', 'каховк'], label: 'Нова Каховка', oblast: 'Херсонська область', raion: 'Каховський', coords: [46.751, 33.348] },
+  { patterns: ['олешк'], label: 'Олешки', oblast: 'Херсонська область', raion: 'Херсонський', coords: [46.620, 32.724] },
+  { patterns: ['скадовс'], label: 'Скадовськ', oblast: 'Херсонська область', raion: 'Скадовський', coords: [46.115, 32.911] },
+  { patterns: ['генічес'], label: 'Генічеськ', oblast: 'Херсонська область', raion: 'Генічеський', coords: [46.175, 34.805] },
+  { patterns: ['джанко'], label: 'Джанкой', oblast: 'АР Крим', coords: [45.709, 34.393] },
+  { patterns: ['севастопол'], label: 'Севастополь', oblast: 'м. Севастополь', coords: [44.616, 33.525] },
+  { patterns: ['керч'], label: 'Керч', oblast: 'АР Крим', coords: [45.356, 36.467] },
+  { patterns: ['феодос', 'чауд'], label: 'Феодосія / мис Чауда', oblast: 'АР Крим', coords: [45.031, 35.382] },
+  { patterns: ['євпатор'], label: 'Євпаторія', oblast: 'АР Крим', coords: [45.191, 33.367] },
   { patterns: ['сімферопол'], label: 'Сімферополь', oblast: 'АР Крим', coords: [44.952, 34.102] },
   { patterns: ['крим', 'чорне мор', 'чорного мор', 'чорному мор', 'акватор', 'азовськ'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] },
 ];
@@ -1712,10 +1729,70 @@ function parseThreatItemsFromText(opts: {
   return results;
 }
 
+let dailyThreatStats: {
+  date: string;
+  seenKeys: Set<string>;
+  counts: Record<string, number>;
+} = {
+  date: '',
+  seenKeys: new Set(),
+  counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+};
+
+function getKyivDayInfo(ms = Date.now()): { dateStr: string; startOfDayUtcMs: number } {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Kyiv',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  const parts: Record<string, string> = {};
+  fmt.formatToParts(new Date(ms)).forEach((p) => { parts[p.type] = p.value; });
+  const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+  const hr = parts.hour === '24' ? 0 : Number(parts.hour);
+  const localAsUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), hr, Number(parts.minute), Number(parts.second));
+  const offsetMs = localAsUtc - ms;
+  const startOfDayUtcMs = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), 0, 0, 0) - offsetMs;
+  return { dateStr, startOfDayUtcMs };
+}
+
+function recordDailyThreatItems(items: AirThreatItem[], nowMs: number) {
+  const { dateStr } = getKyivDayInfo(nowMs);
+  if (dailyThreatStats.date !== dateStr) {
+    dailyThreatStats = {
+      date: dateStr,
+      seenKeys: new Set(),
+      counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+    };
+  }
+  for (const item of items) {
+    const pubMs = Date.parse(item.publishedAt) || nowMs;
+    if (getKyivDayInfo(pubMs).dateStr !== dateStr) continue;
+    const toKey = Array.isArray(item.to) && item.to.length >= 2
+      ? `${Number(item.to[0]).toFixed(2)},${Number(item.to[1]).toFixed(2)}`
+      : item.label;
+    const bucket = Math.floor(pubMs / (15 * 60 * 1000));
+    const key = `${item.kind}|${toKey}|${bucket}`;
+    if (dailyThreatStats.seenKeys.has(key)) continue;
+    dailyThreatStats.seenKeys.add(key);
+    dailyThreatStats.counts[item.kind] = (dailyThreatStats.counts[item.kind] || 0) + 1;
+  }
+}
+
+function getDailyStatsPayload() {
+  const c = dailyThreatStats.counts;
+  const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
+  return { date: dailyThreatStats.date, total, counts: { ...c } };
+}
+
 app.get('/api/air-threats', async (_req, res) => {
   const now = Date.now();
   if (now - lastAirThreatsFetch < 45000 && cachedAirThreats.length >= 0 && lastAirThreatsFetch > 0) {
-    return res.json({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats });
+    return res.json({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: getDailyStatsPayload() });
   }
 
   try {
@@ -1737,13 +1814,16 @@ app.get('/api/air-threats', async (_req, res) => {
       ),
     ]);
     const cutoffMs = now - 25 * 60 * 1000;
+    const { startOfDayUtcMs } = getKyivDayInfo(now);
     const parsed: AirThreatItem[] = [];
+    const dailyItems: AirThreatItem[] = [];
     const seenKeys = new Set<string>();
+    const dailySeenKeys = new Set<string>();
 
     threatSources.forEach((src, srcIdx) => {
       const html = htmlResponses[srcIdx];
       if (!html) return;
-      const blocks = html.split('tgme_widget_message_wrap').slice(-12).reverse();
+      const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
       for (let i = 0; i < blocks.length; i++) {
         const block = blocks[i];
         const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
@@ -1756,27 +1836,44 @@ app.get('/api/air-threats', async (_req, res) => {
         const publishedAt = timeMatch ? timeMatch[1] : new Date().toISOString();
         const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
         const pubMs = Date.parse(publishedAt);
-        const items = parseThreatItemsFromText({
+        const itemUrl = linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`;
+        const dayItems = parseThreatItemsFromText({
           cleanText,
           publishedAt,
-          url: linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`,
+          url: itemUrl,
           id: `thr_${src.handle}_${i}_${pubMs || now}`,
           sourceHandle: `@${src.handle}`,
           dniproOnly: src.dniproOnly,
           alertsData,
-          seenKeys,
-          cutoffMs,
+          seenKeys: dailySeenKeys,
+          cutoffMs: startOfDayUtcMs,
           now,
         });
-        if (items.length) parsed.push(...items);
+        if (dayItems.length) dailyItems.push(...dayItems);
+        if (i < 12) {
+          const items = parseThreatItemsFromText({
+            cleanText,
+            publishedAt,
+            url: itemUrl,
+            id: `thr_${src.handle}_${i}_${pubMs || now}`,
+            sourceHandle: `@${src.handle}`,
+            dniproOnly: src.dniproOnly,
+            alertsData,
+            seenKeys,
+            cutoffMs,
+            now,
+          });
+          if (items.length) parsed.push(...items);
+        }
       }
     });
 
+    recordDailyThreatItems(dailyItems, now);
     cachedAirThreats = parsed;
     lastAirThreatsFetch = now;
-    res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed });
+    res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyStatsPayload() });
   } catch {
-    res.json({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats });
+    res.json({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyStatsPayload() });
   }
 });
 
