@@ -345,7 +345,7 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['харків'], label: 'Харків', oblast: 'Харківська область', raion: 'Харківський', coords: [49.993, 36.230] },
   { patterns: ['татарбунар', 'ізмаїл', 'білгород-дніст', 'заток', 'кілі', 'вилкове'], label: 'Південь Одещини', oblast: 'Одеська область', raion: 'Ізмаїльський', coords: [45.84, 29.61] },
   { patterns: ['одес', 'чорноморськ', 'південне'], label: 'Одеса', oblast: 'Одеська область', raion: 'Одеський', coords: [46.482, 30.723] },
-  { patterns: ['запоріж', 'мелітопол', 'бердян', 'орех', 'гуляйп'], label: 'Запоріжжя', oblast: 'Запорізька область', coords: [47.839, 35.140] },
+  { patterns: ['запоріж', 'мелітопол', 'бердян', 'орех', 'гуляйп'], label: 'Запоріжжя', oblast: 'Запорізька область', raion: 'Запорізький', coords: [47.839, 35.140] },
   { patterns: ['кобеляк', 'кобеляц'], label: 'Кобеляки', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.146, 34.200] },
   { patterns: ['кременч'], label: 'Кременчук', oblast: 'Полтавська область', raion: 'Кременчуцький', coords: [49.068, 33.420] },
   { patterns: ['полтав', 'миргород', 'лубн', 'гадяч'], label: 'Полтава', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.588, 34.551] },
@@ -575,7 +575,7 @@ async function checkEmergencyStatus() {
         });
         if (res.ok) {
           const html = await res.text();
-          const blocks = html.split('tgme_widget_message_wrap').slice(-6).reverse();
+          const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
           for (const block of blocks) {
             const dtMatch = block.match(/datetime="([^"]+)"/i);
             const postMs = dtMatch ? new Date(dtMatch[1]).getTime() : 0;
@@ -1673,7 +1673,10 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       } else {
         to = targetLoc.coords;
         labelText = targetLoc.label;
-        let dLat = 0.55, dLng = 0.95;
+        const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
+        const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
+        let dLat = isSouthernOblast ? -0.75 : (isEasternOblast ? -0.15 : 0.55);
+        let dLng = isSouthernOblast ? 0.35 : 0.95;
         if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+захід(?:$|[^а-яіїєґ])|(?:західн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+західн))/i.test(lower)) { dLat = 0.08; dLng = 0.95; }
         else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+схід(?:$|[^а-яіїєґ])|(?:східн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+східн))/i.test(lower)) { dLat = 0.08; dLng = -0.95; }
         else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+південь(?:$|[^а-яіїєґ])|(?:південн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+південн))/i.test(lower)) { dLat = 0.85; dLng = 0.15; }
@@ -1890,7 +1893,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
           const title = ogTitle ? decodeHtmlEntitiesCF(ogTitle[1]) : ch.label;
           enrichedChannels[idx] = { handle: ch.handle, label: ch.label, title, avatar };
 
-          const blocks = html.split('tgme_widget_message_wrap').slice(-6).reverse();
+          const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
           for (const block of blocks) {
             const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
             if (!textMatch) continue;
@@ -1914,7 +1917,7 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
     ]);
 
     collected.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-    const posts = collected.slice(0, 12);
+    const posts = collected.slice(0, 50);
     const cutoffMs = now - 25 * 60 * 1000;
     const seenKeys = new Set();
     const parsedThreats = [];

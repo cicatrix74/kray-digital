@@ -398,7 +398,10 @@
 
     renderCenterLabels();
     renderSettlementLabels();
-    map.on('zoomend', renderSettlementLabels);
+    map.on('zoomend', () => {
+      renderSettlementLabels();
+      if (latestThreats.length || chatThreats.length) renderThreats();
+    });
   }
 
   function getDisplayName(props) {
@@ -1162,9 +1165,26 @@
       hudEl.hidden = false;
     }
 
+    const coordSlotCount = new Map();
+
     mergedThreats.forEach((thr, idx) => {
       const from = thr.from;
-      const to = thr.to;
+      const rawTo = thr.to;
+      let to = rawTo;
+      if (Array.isArray(rawTo) && rawTo.length >= 2) {
+        const cKey = `${Number(rawTo[0]).toFixed(2)},${Number(rawTo[1]).toFixed(2)}`;
+        const slot = coordSlotCount.get(cKey) || 0;
+        coordSlotCount.set(cKey, slot + 1);
+        if (slot > 0 && map && map.latLngToLayerPoint && map.layerPointToLatLng) {
+          const spreadAngle = (slot - 1) * 1.45 + 0.6;
+          const pt = map.latLngToLayerPoint(rawTo);
+          const shifted = map.layerPointToLatLng([
+            pt.x + Math.cos(spreadAngle) * 24,
+            pt.y + Math.sin(spreadAngle) * 24
+          ]);
+          to = [Number(shifted.lat.toFixed(5)), Number(shifted.lng.toFixed(5))];
+        }
+      }
       const isBallistic = thr.kind === 'ballistic';
       const isBanderol = thr.kind === 'banderol';
       const isMissile = thr.kind === 'missile';
