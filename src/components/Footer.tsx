@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ShieldCheck, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -11,6 +11,23 @@ interface FooterProps {
 export default function Footer(_props: FooterProps) {
   const { t, language } = useLanguage();
   const [isResourcesOpen, setIsResourcesOpen] = useState(false);
+  const resourcesListRef = useRef<HTMLUListElement>(null);
+
+  const toggleResources = () => {
+    setIsResourcesOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        // Даём списку отрисоваться, затем плавно скроллим, чтобы он был виден.
+        window.requestAnimationFrame(() => {
+          const el = resourcesListRef.current;
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          }
+        });
+      }
+      return next;
+    });
+  };
 
   const usefulResources = [
     {
@@ -132,7 +149,7 @@ export default function Footer(_props: FooterProps) {
           <h2 className="text-center">
             <button
               type="button"
-              onClick={() => setIsResourcesOpen((prev) => !prev)}
+              onClick={toggleResources}
               aria-expanded={isResourcesOpen}
               aria-controls="useful-resources-list"
               className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-primary-container hover:text-white transition-colors cursor-pointer py-1"
@@ -154,6 +171,7 @@ export default function Footer(_props: FooterProps) {
 
         <ul
           id="useful-resources-list"
+          ref={resourcesListRef}
           hidden={!isResourcesOpen}
           className={
             isResourcesOpen

@@ -62,20 +62,67 @@ function parseKyivDateTimeParts(val) {
   };
 }
 
-function getTodayEmergencyHourWindow() {
+function getTodayEmergencyHoursSet() {
+  const nowParts = parseKyivDateTimeParts(new Date().toISOString());
+  const todayKey = nowParts ? nowParts.dateKey : '';
+  const nowHour = nowParts ? nowParts.hour : 0;
+  const set = new Set();
+
+  try {
+    const raw = localStorage.getItem('kray_emerg_hours_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.date === todayKey && Array.isArray(parsed.hours)) {
+        parsed.hours.forEach((h) => {
+          const n = Number(h);
+          if (n >= 0 && n < 24) set.add(n);
+        });
+      }
+    }
+  } catch {}
+
+  if (systemStatus && Array.isArray(systemStatus.emergencyHistoryHours)) {
+    systemStatus.emergencyHistoryHours.forEach((h) => {
+      const n = Number(h);
+      if (n >= 0 && n < 24) set.add(n);
+    });
+  }
+
   const isEmergency = isEmergencyModeActive();
+  if (isEmergency) {
+    const isAddressEmergency = Boolean(currentAddressOutage && currentAddressOutage.hasOutage);
+    const startRaw = isAddressEmergency && currentAddressOutage.startTime
+      ? currentAddressOutage.startTime
+      : ((systemStatus && (systemStatus.emergencyStartedAt || (systemStatus.emergencyDetails && systemStatus.emergencyDetails.startTime))) || null);
+    let startHour = nowHour;
+    if (startRaw) {
+      const sp = parseKyivDateTimeParts(startRaw);
+      if (sp) {
+        if (sp.dateKey < todayKey) startHour = 0;
+        else if (sp.dateKey === todayKey) startHour = Math.min(nowHour, Math.max(0, sp.hour));
+      }
+    }
+    for (let h = startHour; h <= nowHour; h++) set.add(h);
+    try {
+      localStorage.setItem('kray_emerg_hours_v1', JSON.stringify({ date: todayKey, hours: Array.from(set).sort((a, b) => a - b) }));
+    } catch {}
+  } else if (set.size > 0) {
+    try {
+      localStorage.setItem('kray_emerg_hours_v1', JSON.stringify({ date: todayKey, hours: Array.from(set).sort((a, b) => a - b) }));
+    } catch {}
+  }
+
+  return { set, nowHour, todayKey, isEmergency };
+}
+
+function getTodayEmergencyHourWindow() {
+  const { set, nowHour, todayKey, isEmergency } = getTodayEmergencyHoursSet();
+  if (!isEmergency) return null;
   const isAddressEmergency = Boolean(currentAddressOutage && currentAddressOutage.hasOutage);
   const startRaw = isAddressEmergency && currentAddressOutage.startTime
     ? currentAddressOutage.startTime
     : ((systemStatus && (systemStatus.emergencyStartedAt || (systemStatus.emergencyDetails && systemStatus.emergencyDetails.startTime))) || null);
-  const endRaw = (!isEmergency && systemStatus && systemStatus.emergencyEndedAt) ? systemStatus.emergencyEndedAt : null;
-
-  if (!isEmergency && !endRaw) return null;
-
-  const nowParts = parseKyivDateTimeParts(new Date().toISOString());
-  const todayKey = nowParts ? nowParts.dateKey : '';
-
-  let startHour = nowParts ? nowParts.hour : 0;
+  let startHour = nowHour;
   if (startRaw) {
     const sp = parseKyivDateTimeParts(startRaw);
     if (sp) {
@@ -84,23 +131,18 @@ function getTodayEmergencyHourWindow() {
       else startHour = sp.hour;
     }
   }
-
-  let endHour = 24;
-  if (!isEmergency) {
-    const ep = parseKyivDateTimeParts(endRaw);
-    if (!ep || ep.dateKey !== todayKey) return null;
-    endHour = ep.hour;
-    if (endHour <= startHour) return null;
-  }
-
-  return { startHour, endHour };
+  return { startHour, endHour: 24, histSet: set };
 }
 
 function isHourEmergencyForView(hourIdx, dayView) {
   if (dayView !== 'today') return false;
-  const win = getTodayEmergencyHourWindow();
-  if (!win) return false;
-  return hourIdx >= win.startHour && hourIdx < win.endHour;
+  const { set, nowHour, isEmergency } = getTodayEmergencyHoursSet();
+  if (isEmergency) {
+    const win = getTodayEmergencyHourWindow();
+    return set.has(hourIdx) || Boolean(win && hourIdx >= win.startHour && hourIdx < win.endHour);
+  }
+  // When stabilization is restored, preserve past emergency hours (< nowHour) and paint stabilization from nowHour onward
+  return hourIdx < nowHour && set.has(hourIdx);
 }
 window.currentAddressOutage = currentAddressOutage;
 window.currentProvider = currentProvider;
@@ -1216,7 +1258,7 @@ function updateLiveStatusCard() {
     }
     statusCard.className = 'current-status-card status-off emergency-active';
     statusIcon.textContent = '⚠️';
-    statusTitle.textContent = window.i18n ? window.i18n.t('statusEmergencyTitle') : 'Аварійні та екстрені відключення (ГАВ)';
+    statusTitle.textContent = window.i18n ? window.i18n.t('statusEmergencyTitle') : 'Аварійні та екстрені відключення';
 
     // Render dynamic DTEK-style detailed notice block
     const dtekNotice = document.getElementById('dtekOfficialNotice');

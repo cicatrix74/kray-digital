@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Menu, X, ArrowRight, PhoneCall } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { PhoneLink } from './ContactLinks';
@@ -42,25 +42,61 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [isTopbarHidden, setIsTopbarHidden] = useState(false);
+  const scrollRef = useRef({ lastY: 0, peakY: 0, velocity: 0, hidden: false, prevProgress: -1, prevSection: '' });
 
   useEffect(() => {
     let rafId = 0;
     const sectionIds = NAV_ITEMS.uk.map((item) => item.id);
     const updateProgress = () => {
       rafId = 0;
+      const s = scrollRef.current;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
-      setScrollProgress(pct);
+      if (pct !== s.prevProgress) {
+        s.prevProgress = pct;
+        setScrollProgress(pct);
+      }
+
+      // Скрываем верхнюю полоску при скролле вниз, показываем — вверх.
+      // Двойная защита от дребезга:
+      //  1. velocity — сглаженная скорость скролла (EMA), реагирует только на
+      //     устойчивое направление, игнорируя одиночные осцилляции.
+      //  2. peakY — самая глубокая позиция: показываем только после отката
+      //     вверх на 80px от пика, а не от последнего замера.
+      const cur = window.scrollY;
+      const rawDelta = cur - s.lastY;
+      s.lastY = cur;
+      s.velocity = s.velocity * 0.8 + rawDelta * 0.2;
+      s.peakY = Math.max(s.peakY, cur);
+
+      if (cur <= 120) {
+        if (s.hidden) { setIsTopbarHidden(false); s.hidden = false; }
+        s.peakY = cur;
+      } else if (!s.hidden && s.velocity > 2) {
+        // Явное устойчивое движение вниз — скрываем.
+        setIsTopbarHidden(true);
+        s.hidden = true;
+        s.peakY = cur;
+      } else if (s.hidden && s.velocity < -2 && cur < s.peakY - 80) {
+        // Устойчивое движение вверх + откат от пика ≥ 80px — показываем.
+        setIsTopbarHidden(false);
+        s.hidden = false;
+        s.peakY = cur;
+      }
 
       if (window.scrollY < 160) {
-        setActiveSection(null);
+        if (s.prevSection !== '') { s.prevSection = ''; setActiveSection(null); }
         return;
       }
 
       if (docHeight > 0 && window.scrollY >= docHeight - 40) {
         const lastEl = document.getElementById(sectionIds[sectionIds.length - 1]);
         if (lastEl) {
-          setActiveSection(sectionIds[sectionIds.length - 1]);
+          if (s.prevSection !== sectionIds[sectionIds.length - 1]) {
+            s.prevSection = sectionIds[sectionIds.length - 1];
+            setActiveSection(sectionIds[sectionIds.length - 1]);
+          }
           return;
         }
       }
@@ -76,7 +112,10 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
           current = id;
         }
       }
-      setActiveSection(current);
+      if ((current ?? '') !== s.prevSection) {
+        s.prevSection = current ?? '';
+        setActiveSection(current);
+      }
     };
     const onScroll = () => {
       if (!rafId) {
@@ -124,7 +163,11 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
   return (
     <header className="fixed top-0 w-full z-50 bg-[#0f131e]/95 md:bg-[#0f131e]/90 md:backdrop-blur-xl border-b border-[#3b494b]/20">
       {/* Sleek Desktop Topbar */}
-      <div className="hidden lg:block bg-[#0a0e19]/90 border-b border-[#3b494b]/20">
+      <div
+        className={`hidden lg:block bg-[#0a0e19]/90 border-b border-[#3b494b]/20 overflow-hidden transition-all duration-300 ease-out ${
+          isTopbarHidden ? 'max-h-0 opacity-0 border-b-transparent' : 'max-h-10 opacity-100'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 md:px-10 h-10 flex items-center justify-between text-xs">
           <span className="text-brand-on-surface-variant/80 tracking-wide">
             {topbarNote}

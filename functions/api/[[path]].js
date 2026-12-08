@@ -905,6 +905,54 @@ export async function onRequest(context) {
     const reqGroup = url.searchParams.get('group') || '5.1';
     const yasnoGroup = yasno && yasno[reqGroup] ? yasno[reqGroup] : (yasno ? yasno['5.1'] : null);
     const startIso = (emerg && emerg.startedAt) || emergencyStartedAt || (yasnoGroup && yasnoGroup.updatedOn) || (dtekMirror && dtekMirror.lastUpdated);
+    const todayEmergStr = toKyivDateStr(new Date());
+    if (!globalThis.__emergHistToday || globalThis.__emergHistToday.date !== todayEmergStr) {
+      globalThis.__emergHistToday = { date: todayEmergStr, hours: [] };
+      if (typeof caches !== 'undefined' && caches.default) {
+        try {
+          const hit = await caches.default.match(`https://internal.kray-digital.cache/emerg-hours-${todayEmergStr}`);
+          if (hit) {
+            const saved = await hit.json();
+            if (saved && saved.date === todayEmergStr && Array.isArray(saved.hours)) {
+              globalThis.__emergHistToday = saved;
+            }
+          }
+        } catch {}
+      }
+    }
+    if (isEmergency) {
+      const nowHour = Math.min(23, Math.max(0, Number(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false })) || 0));
+      let startHour = nowHour;
+      if (startIso) {
+        const startMs = Date.parse(startIso);
+        if (Number.isFinite(startMs)) {
+          const startDateStr = toKyivDateStr(new Date(startMs));
+          if (startDateStr < todayEmergStr) startHour = 0;
+          else if (startDateStr === todayEmergStr) {
+            const sh = Number(new Date(startMs).toLocaleString('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }));
+            if (Number.isFinite(sh)) startHour = Math.min(nowHour, Math.max(0, sh));
+          }
+        }
+      }
+      let emergChanged = false;
+      for (let h = startHour; h <= nowHour; h++) {
+        if (!globalThis.__emergHistToday.hours.includes(h)) {
+          globalThis.__emergHistToday.hours.push(h);
+          emergChanged = true;
+        }
+      }
+      if (emergChanged) {
+        globalThis.__emergHistToday.hours.sort((a, b) => a - b);
+        if (typeof caches !== 'undefined' && caches.default) {
+          try {
+            await caches.default.put(
+              `https://internal.kray-digital.cache/emerg-hours-${todayEmergStr}`,
+              new Response(JSON.stringify(globalThis.__emergHistToday), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } })
+            );
+          } catch {}
+        }
+      }
+    }
     const updatedIso = (dtekMirror && dtekMirror.lastUpdated) || (yasnoGroup && yasnoGroup.updatedOn);
     const restoreTimes = isEmergency ? computeEstimatedRestore(startIso, yasnoGroup) : null;
 
@@ -927,6 +975,7 @@ export async function onRequest(context) {
       emergencyDetails: emergencyDetails,
       emergencyStartedAt: startIso || null,
       emergencyEndedAt: emergencyEndedAt,
+      emergencyHistoryHours: globalThis.__emergHistToday && globalThis.__emergHistToday.date === todayEmergStr ? globalThis.__emergHistToday.hours : [],
       liveStatus: isEmergency 
         ? 'Аварійні роботи (Графіки погодинних відключень не діють)' 
         : (dtekHasOutages ? 'Синхронізовано з ДТЕК Дніпро Live (Графік діє)' : 'Синхронізовано з ДТЕК Дніпро (Без відключень)'),
@@ -966,16 +1015,38 @@ export async function onRequest(context) {
     const todaySched = parseDaySchedule(group, false, yasno, dtekMirror);
     const tomorrowSched = parseDaySchedule(group, true, yasno, dtekMirror);
     const todayStr = toKyivDateStr(new Date());
-    const matrixSig = JSON.stringify(todayMatrix);
-    if (!globalThis.__dailyScheduleTracker) {
-      globalThis.__dailyScheduleTracker = { date: '', sig: '', count: 0 };
+    const matrixSig = `${todaySched.status}|${JSON.stringify(todayMatrix)}`;
+    if (!globalThis.__dailyScheduleTracker || globalThis.__dailyScheduleTracker.date !== todayStr) {
+      globalThis.__dailyScheduleTracker = { date: todayStr, sig: '', count: 0 };
+      if (typeof caches !== 'undefined' && caches.default) {
+        try {
+          const hit = await caches.default.match(`https://internal.kray-digital.cache/daily-sched-${todayStr}`);
+          if (hit) {
+            const saved = await hit.json();
+            if (saved && saved.date === todayStr && typeof saved.count === 'number') {
+              globalThis.__dailyScheduleTracker = saved;
+            }
+          }
+        } catch {}
+      }
     }
     if (todaySched.status !== 'WaitingForSchedule') {
-      if (globalThis.__dailyScheduleTracker.date !== todayStr) {
-        globalThis.__dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0 };
-      } else if (globalThis.__dailyScheduleTracker.sig && globalThis.__dailyScheduleTracker.sig !== matrixSig) {
+      let schedChanged = false;
+      if (!globalThis.__dailyScheduleTracker.sig) {
+        globalThis.__dailyScheduleTracker.sig = matrixSig;
+        schedChanged = true;
+      } else if (globalThis.__dailyScheduleTracker.sig !== matrixSig) {
         globalThis.__dailyScheduleTracker.sig = matrixSig;
         globalThis.__dailyScheduleTracker.count += 1;
+        schedChanged = true;
+      }
+      if (schedChanged && typeof caches !== 'undefined' && caches.default) {
+        try {
+          await caches.default.put(
+            `https://internal.kray-digital.cache/daily-sched-${todayStr}`,
+            new Response(JSON.stringify(globalThis.__dailyScheduleTracker), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } })
+          );
+        } catch {}
       }
     }
 

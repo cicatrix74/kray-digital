@@ -195,7 +195,9 @@
   let raionsData = null;
   let latestAlerts = null;
   let latestThreats = [];
+  let latestMergedThreats = [];
   let latestDailyStats = null;
+  let activeLegendDetail = null;
   let chatThreats = [];
   let threatsLayer = null;
   let threatEffectsLayer = null;
@@ -474,6 +476,10 @@
     if (!geoData || !latestAlerts || !map) return;
 
     renderOutsideMask();
+    updateLegendCounts();
+    if (activeLegendDetail && activeLegendDetail !== 'threats') {
+      renderLegendDetailPanel();
+    }
 
     const regionsMap = latestAlerts.regions || {};
 
@@ -983,6 +989,254 @@
     }, 6250);
   }
 
+  function getThreatHudMeta() {
+    const isRu = lang === 'ru';
+    const isEn = lang === 'en';
+    return [
+      {
+        key: 'drone',
+        title: isEn ? 'Shahed / UAV' : (isRu ? 'БПЛА / Шахеды' : 'БПЛА / Шахеди'),
+        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+      },
+      {
+        key: 'jet_drone',
+        title: isEn ? 'Jet Shahed' : (isRu ? 'Реактивный Шахед' : 'Реактивний Шахед'),
+        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.6"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>'
+      },
+      {
+        key: 'missile',
+        title: isEn ? 'Missiles' : (isRu ? 'Ракеты' : 'Ракети'),
+        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+      },
+      {
+        key: 'banderol',
+        title: 'Бандероль',
+        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.5"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>'
+      },
+      {
+        key: 'ballistic',
+        title: isEn ? 'Ballistic' : (isRu ? 'Баллистика' : 'Балістика'),
+        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.5"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>'
+      },
+      {
+        key: 'kab',
+        title: isEn ? 'KAB' : (isRu ? 'КАБ' : 'КАБ'),
+        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+      },
+      {
+        key: 'recon',
+        title: isEn ? 'Recon UAV' : (isRu ? 'Разведчики' : 'Розвідники'),
+        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/></svg>'
+      }
+    ];
+  }
+
+  function bindHudSpecClicks(hudEl) {
+    if (!hudEl) return;
+    hudEl.querySelectorAll('[data-threat-kind]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openThreatSpecsModal(btn.getAttribute('data-threat-kind'));
+      });
+    });
+  }
+
+  function updateLegendCounts() {
+    const regionsMap = (latestAlerts && latestAlerts.regions) ? latestAlerts.regions : {};
+    const statusCounts = { red: 0, yellow: 0, green: 0 };
+    if (geoData && Array.isArray(geoData.features)) {
+      geoData.features.forEach((f) => {
+        const ukName = f && f.properties ? f.properties.name : '';
+        if (!ukName) return;
+        const info = regionsMap[ukName];
+        const st = info ? info.status : 'green';
+        if (Object.prototype.hasOwnProperty.call(statusCounts, st)) {
+          statusCounts[st] += 1;
+        }
+      });
+    } else {
+      Object.values(regionsMap).forEach((info) => {
+        const st = info ? info.status : 'green';
+        if (Object.prototype.hasOwnProperty.call(statusCounts, st)) {
+          statusCounts[st] += 1;
+        }
+      });
+    }
+
+    const redEl = document.getElementById('legendCountRed');
+    const yellowEl = document.getElementById('legendCountYellow');
+    const greenEl = document.getElementById('legendCountGreen');
+    const threatsEl = document.getElementById('legendCountThreats');
+    if (redEl) redEl.textContent = String(statusCounts.red);
+    if (yellowEl) yellowEl.textContent = String(statusCounts.yellow);
+    if (greenEl) greenEl.textContent = String(statusCounts.green);
+
+    if (threatsEl) {
+      const activeList = Array.isArray(latestMergedThreats) ? latestMergedThreats : [...latestThreats, ...chatThreats];
+      const nowCount = activeList.filter((t) => t && t.kind !== 'explosion' && t.kind !== 'ppo').length;
+      if (latestDailyStats && typeof latestDailyStats.total === 'number') {
+        threatsEl.textContent = `${nowCount} / ${latestDailyStats.total}`;
+      } else {
+        threatsEl.textContent = String(nowCount);
+      }
+    }
+  }
+
+  function renderLegendDetailPanel() {
+    const panelEl = document.getElementById('legendDetailPanel');
+    document.querySelectorAll('[data-legend-action]').forEach((btn) => {
+      const action = btn.getAttribute('data-legend-action');
+      const isActive = Boolean(activeLegendDetail && action === activeLegendDetail);
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-expanded', String(isActive));
+    });
+    if (!panelEl) return;
+    if (!activeLegendDetail) {
+      panelEl.hidden = true;
+      panelEl.innerHTML = '';
+      return;
+    }
+
+    const isRu = lang === 'ru';
+    const isEn = lang === 'en';
+    const closeTitle = isEn ? 'Close' : (isRu ? 'Закрыть' : 'Закрити');
+
+    if (activeLegendDetail === 'threats') {
+      const title = isEn ? 'Air threats' : (isRu ? 'Воздушные угрозы' : 'Повітряні загрози');
+      const nowLabel = isEn ? 'Now:' : (isRu ? 'Сейчас:' : 'Зараз:');
+      const dayLabel = isEn ? 'Today (00:00–23:59):' : (isRu ? 'За сутки (00:00–23:59):' : 'За добу (00:00–23:59):');
+      const activeList = Array.isArray(latestMergedThreats) ? latestMergedThreats : [...latestThreats, ...chatThreats];
+      const nowCounts = { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0 };
+      const locSet = new Set();
+      activeList.forEach((t) => {
+        if (!t) return;
+        if (Object.prototype.hasOwnProperty.call(nowCounts, t.kind)) {
+          nowCounts[t.kind] += 1;
+        }
+        const loc = t.toName || t.raion || t.oblast || t.region;
+        if (loc) locSet.add(String(loc).trim());
+      });
+      const nowItems = getThreatHudMeta()
+        .map((m) => ({ ...m, count: nowCounts[m.key] || 0 }))
+        .filter((item) => item.count > 0);
+      const nowTotal = nowItems.reduce((acc, item) => acc + item.count, 0);
+      const clearText = isEn ? 'Clear sky • 0' : (isRu ? 'Чистое небо • 0' : 'Небо чисте • 0');
+      const nowHtml = nowTotal > 0
+        ? nowItems.map((item) =>
+            `<button type="button" class="threats-hud-chip" data-threat-kind="${item.key}" title="${escapeHtml(item.title)}">${item.svg}<span>${item.count}</span></button>`
+          ).join('') + `<span class="threats-hud-total">${nowTotal}</span>`
+        : `<span class="legend-detail-empty">${clearText}</span>`;
+      const locHtml = locSet.size > 0
+        ? `<div class="legend-detail-loc">${escapeHtml(Array.from(locSet).slice(0, 8).join(', '))}${locSet.size > 8 ? ` (+${locSet.size - 8})` : ''}</div>`
+        : '';
+
+      let dayHtml = `<span class="legend-detail-empty">${isEn ? 'No data' : (isRu ? 'Нет данных' : 'Немає даних')}</span>`;
+      if (latestDailyStats && typeof latestDailyStats.total === 'number') {
+        const dc = latestDailyStats.counts || {};
+        const dayIcons = getThreatHudMeta()
+          .filter((m) => (dc[m.key] || 0) > 0)
+          .map((m) => `<button type="button" class="threats-hud-daily-item" data-threat-kind="${m.key}" title="${escapeHtml(m.title)}">${m.svg}<span>${dc[m.key]}</span></button>`)
+          .join('');
+        const shotDown = Number(latestDailyStats.shotDown) || 0;
+        const shotDownTitle = isEn ? 'Shot down today (Air Force + AD)' : (isRu ? 'Сбито за сутки (ВС ВСУ + ПВО)' : 'Збито за добу (ПС ЗСУ + ППО)');
+        const shotDownBadge = (shotDown > 0 || latestDailyStats.total > 0)
+          ? `<span class="threats-hud-daily-item is-shotdown" title="${escapeHtml(shotDownTitle)}"><span aria-hidden="true">🛡️</span><span>${shotDown}</span></span>`
+          : '';
+        dayHtml = `<span class="threats-hud-total">${latestDailyStats.total}</span>${dayIcons}${shotDownBadge}`;
+      }
+
+      panelEl.innerHTML = `
+        <div class="legend-detail-header">
+          <span class="legend-detail-title">🚀 ${escapeHtml(title)}</span>
+          <button type="button" class="legend-detail-close" aria-label="${escapeHtml(closeTitle)}">✕</button>
+        </div>
+        <div class="legend-detail-threats-grid">
+          <div class="legend-detail-row"><span class="legend-detail-row-lbl">${escapeHtml(nowLabel)}</span>${nowHtml}</div>
+          ${locHtml}
+          <div class="legend-detail-row"><span class="legend-detail-row-lbl">${escapeHtml(dayLabel)}</span>${dayHtml}</div>
+        </div>
+      `;
+      bindHudSpecClicks(panelEl);
+    } else {
+      const statusKey = activeLegendDetail;
+      const titles = {
+        red: isEn ? 'Region-wide alert' : (isRu ? 'Тревога по всей области' : 'Тривога по всій області'),
+        yellow: isEn ? 'Partial alert (districts)' : (isRu ? 'Частичная тревога (отдельные районы)' : 'Часткова тривога (окремі райони)'),
+        green: isEn ? 'No alert' : (isRu ? 'Тревоги нет' : 'Тривоги немає')
+      };
+      const dotIcon = statusKey === 'red' ? '🔴' : (statusKey === 'yellow' ? '🟡' : '🟢');
+      const regionsMap = (latestAlerts && latestAlerts.regions) ? latestAlerts.regions : {};
+      const items = [];
+      if (geoData && Array.isArray(geoData.features)) {
+        geoData.features.forEach((f) => {
+          const ukName = f && f.properties ? f.properties.name : '';
+          if (!ukName) return;
+          const info = regionsMap[ukName];
+          const st = info ? info.status : 'green';
+          if (st !== statusKey) return;
+          items.push({
+            ukName,
+            dispName: getDisplayName(f.properties),
+            activeDistricts: (info && Array.isArray(info.activeDistricts)) ? info.activeDistricts : []
+          });
+        });
+      } else {
+        Object.keys(regionsMap).forEach((ukName) => {
+          const info = regionsMap[ukName];
+          const st = info ? info.status : 'green';
+          if (st !== statusKey) return;
+          items.push({
+            ukName,
+            dispName: ukName,
+            activeDistricts: (info && Array.isArray(info.activeDistricts)) ? info.activeDistricts : []
+          });
+        });
+      }
+      items.sort((a, b) => a.dispName.localeCompare(b.dispName, 'uk'));
+
+      const emptyMsg = isEn
+        ? 'No regions in this category right now'
+        : (isRu ? 'Сейчас нет регионов в этой категории' : 'Зараз немає регіонів у цій категорії');
+
+      const bodyHtml = items.length > 0
+        ? `<div class="legend-detail-pills">${items.map((item) => {
+            const distHtml = (statusKey === 'yellow' && item.activeDistricts.length > 0)
+              ? `<span class="legend-detail-dist">(${escapeHtml(item.activeDistricts.join(', '))})</span>`
+              : '';
+            return `<button type="button" class="legend-detail-pill is-${statusKey}" data-legend-region="${escapeHtml(item.ukName)}">${escapeHtml(item.dispName)}${distHtml}</button>`;
+          }).join('')}</div>`
+        : `<div class="legend-detail-empty">${escapeHtml(emptyMsg)}</div>`;
+
+      panelEl.innerHTML = `
+        <div class="legend-detail-header">
+          <span class="legend-detail-title">${dotIcon} ${escapeHtml(titles[statusKey] || '')} (${items.length})</span>
+          <button type="button" class="legend-detail-close" aria-label="${escapeHtml(closeTitle)}">✕</button>
+        </div>
+        ${bodyHtml}
+      `;
+
+      panelEl.querySelectorAll('[data-legend-region]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ukName = btn.getAttribute('data-legend-region');
+          const layer = ukName ? featureLayersByUkName[ukName] : null;
+          if (layer && map) {
+            map.fitBounds(layer.getBounds(), { padding: [36, 36], maxZoom: 9 });
+            if (typeof layer.openTooltip === 'function') layer.openTooltip();
+          }
+        });
+      });
+    }
+
+    const closeBtn = panelEl.querySelector('.legend-detail-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        activeLegendDetail = null;
+        renderLegendDetailPanel();
+      });
+    }
+    panelEl.hidden = false;
+  }
+
   function renderThreats() {
     if (!map || typeof L === 'undefined') return;
     if (!threatsLayer) threatsLayer = L.layerGroup().addTo(map);
@@ -1049,84 +1303,7 @@
       }
     }
 
-  function getThreatHudMeta() {
-    const isRu = lang === 'ru';
-    const isEn = lang === 'en';
-    return [
-      {
-        key: 'drone',
-        title: isEn ? 'Shahed / UAV' : (isRu ? 'БПЛА / Шахеды' : 'БПЛА / Шахеди'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
-      },
-      {
-        key: 'jet_drone',
-        title: isEn ? 'Jet Shahed' : (isRu ? 'Реактивный Шахед' : 'Реактивний Шахед'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.6"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>'
-      },
-      {
-        key: 'missile',
-        title: isEn ? 'Missiles' : (isRu ? 'Ракеты' : 'Ракети'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
-      },
-      {
-        key: 'banderol',
-        title: 'Бандероль',
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.5"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>'
-      },
-      {
-        key: 'ballistic',
-        title: isEn ? 'Ballistic' : (isRu ? 'Баллистика' : 'Балістика'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.5"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>'
-      },
-      {
-        key: 'kab',
-        title: isEn ? 'KAB' : (isRu ? 'КАБ' : 'КАБ'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
-      },
-      {
-        key: 'recon',
-        title: isEn ? 'Recon UAV' : (isRu ? 'Разведчики' : 'Розвідники'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/></svg>'
-      }
-    ];
-  }
 
-  function renderDailyStatsBar() {
-    const dailyEl = document.getElementById('threatsDailyHud');
-    if (!dailyEl) return;
-    if (!showThreats || !latestDailyStats || typeof latestDailyStats.total !== 'number') {
-      dailyEl.hidden = true;
-      return;
-    }
-    const isRu = lang === 'ru';
-    const isEn = lang === 'en';
-    const c = latestDailyStats.counts || {};
-    const label = isEn
-      ? `Today (00:00–23:59): ${latestDailyStats.total}`
-      : (isRu ? `За сутки (00:00–23:59): ${latestDailyStats.total}` : `За добу (00:00–23:59): ${latestDailyStats.total}`);
-    const iconsHtml = getThreatHudMeta()
-      .filter((m) => (c[m.key] || 0) > 0)
-      .map((m) => `<button type="button" class="threats-hud-daily-item" data-threat-kind="${m.key}" title="${escapeHtml(m.title)}">${m.svg}<span>${c[m.key]}</span></button>`)
-      .join('');
-    const shotDown = Number(latestDailyStats.shotDown) || 0;
-    const shotDownTitle = isEn ? 'Shot down today (Air Force + AD)' : (isRu ? 'Сбито за сутки (ВС ВСУ + ПВО)' : 'Збито за добу (ПС ЗСУ + ППО)');
-    const shotDownBadge = (shotDown > 0 || latestDailyStats.total > 0)
-      ? `<span class="threats-hud-daily-item is-shotdown" title="${escapeHtml(shotDownTitle)}"><span aria-hidden="true">🛡️</span><span>${shotDown}</span></span>`
-      : '';
-    dailyEl.innerHTML = `<span class="threats-daily-label">${label}</span><div class="threats-hud-daily-sub">${iconsHtml}${shotDownBadge}</div>`;
-    bindHudSpecClicks(dailyEl);
-    dailyEl.hidden = false;
-  }
-
-  function bindHudSpecClicks(hudEl) {
-    if (!hudEl) return;
-    hudEl.querySelectorAll('[data-threat-kind]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openThreatSpecsModal(btn.getAttribute('data-threat-kind'));
-      });
-    });
-  }
 
     if (!showThreats || !mergedThreats.length) {
       renderedThreatSnapshots = showThreats ? nextThreatSnapshots : new Map();
@@ -1142,7 +1319,9 @@
           hudEl.hidden = false;
         }
       }
-      renderDailyStatsBar();
+      latestMergedThreats = mergedThreats;
+      updateLegendCounts();
+      if (activeLegendDetail === 'threats') renderLegendDetailPanel();
       return;
     }
 
@@ -1174,7 +1353,9 @@
       }
       hudEl.hidden = false;
     }
-    renderDailyStatsBar();
+    latestMergedThreats = mergedThreats;
+    updateLegendCounts();
+    if (activeLegendDetail === 'threats') renderLegendDetailPanel();
 
     const coordSlotCount = new Map();
 
@@ -1947,6 +2128,26 @@
     toggleThreatsEl.addEventListener('change', () => {
       showThreats = toggleThreatsEl.checked;
       renderThreats();
+    });
+  }
+
+  document.querySelectorAll('[data-legend-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const action = btn.getAttribute('data-legend-action');
+      if (!action) return;
+      activeLegendDetail = (activeLegendDetail === action) ? null : action;
+      renderLegendDetailPanel();
+    });
+  });
+
+  const btnToggleMapDetails = document.getElementById('btnToggleMapDetails');
+  const mapExtraDetailsEl = document.getElementById('mapExtraDetails');
+  if (btnToggleMapDetails && mapExtraDetailsEl) {
+    btnToggleMapDetails.addEventListener('click', () => {
+      const nextOpen = mapExtraDetailsEl.hidden;
+      mapExtraDetailsEl.hidden = !nextOpen;
+      btnToggleMapDetails.setAttribute('aria-expanded', String(nextOpen));
+      btnToggleMapDetails.classList.toggle('is-open', nextOpen);
     });
   }
 

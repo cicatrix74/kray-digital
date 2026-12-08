@@ -471,6 +471,54 @@ function computeEstimatedRestore(startIso: string | undefined, yasnoGroup: any) 
   };
 }
 
+const EMERGENCY_HIST_FILE = path.join(process.cwd(), '.cache', 'emergency-history.json');
+let emergencyHistoryToday: { date: string; hours: number[] } = { date: '', hours: [] };
+try {
+  if (fs.existsSync(EMERGENCY_HIST_FILE)) {
+    const saved = JSON.parse(fs.readFileSync(EMERGENCY_HIST_FILE, 'utf-8'));
+    if (saved && saved.date && Array.isArray(saved.hours)) {
+      emergencyHistoryToday = { date: String(saved.date), hours: saved.hours.map(Number).filter((n: number) => n >= 0 && n < 24) };
+    }
+  }
+} catch { /* ignore */ }
+
+function recordEmergencyHours(isEmergency: boolean, startIso: string | null) {
+  const nowDate = new Date();
+  const todayStr = toKyivDateStr(nowDate);
+  if (emergencyHistoryToday.date !== todayStr) {
+    emergencyHistoryToday = { date: todayStr, hours: [] };
+  }
+  if (!isEmergency) return;
+  const kyivNowStr = nowDate.toLocaleString('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false });
+  const nowHour = Math.min(23, Math.max(0, Number(kyivNowStr) || 0));
+  let startHour = nowHour;
+  if (startIso) {
+    const startMs = Date.parse(startIso);
+    if (Number.isFinite(startMs)) {
+      const startDateStr = toKyivDateStr(new Date(startMs));
+      if (startDateStr < todayStr) startHour = 0;
+      else if (startDateStr === todayStr) {
+        const sh = Number(new Date(startMs).toLocaleString('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }));
+        if (Number.isFinite(sh)) startHour = Math.min(nowHour, Math.max(0, sh));
+      }
+    }
+  }
+  let changed = false;
+  for (let h = startHour; h <= nowHour; h++) {
+    if (!emergencyHistoryToday.hours.includes(h)) {
+      emergencyHistoryToday.hours.push(h);
+      changed = true;
+    }
+  }
+  if (changed) {
+    emergencyHistoryToday.hours.sort((a, b) => a - b);
+    try {
+      fs.mkdirSync(path.dirname(EMERGENCY_HIST_FILE), { recursive: true });
+      fs.writeFileSync(EMERGENCY_HIST_FILE, JSON.stringify(emergencyHistoryToday));
+    } catch { /* ignore */ }
+  }
+}
+
 let manualEmergencyMode: boolean | null = null;
 let emergencyStartedAt: string | null = null;
 let emergencyEndedAt: string | null = null;
@@ -524,6 +572,7 @@ app.get('/api/status', async (req, res) => {
   const reqGroup = (req.query.group as string) || '5.1';
   const yasnoGroup = yasno && yasno[reqGroup] ? yasno[reqGroup] : (yasno ? yasno['5.1'] : null);
   const startIso = (manualEmergencyMode === true ? emergencyStartedAt : (emerg.startedAt || emergencyStartedAt)) || (yasnoGroup && yasnoGroup.updatedOn) || (dtekMirror && dtekMirror.lastUpdated);
+  recordEmergencyHours(isEmergency, startIso || null);
   const updatedIso = (dtekMirror && dtekMirror.lastUpdated) || (yasnoGroup && yasnoGroup.updatedOn);
 
   const restoreTimes = isEmergency ? computeEstimatedRestore(startIso, yasnoGroup) : null;
@@ -547,6 +596,7 @@ app.get('/api/status', async (req, res) => {
     emergencyDetails: emergencyDetails,
     emergencyStartedAt: startIso || null,
     emergencyEndedAt: emergencyEndedAt,
+    emergencyHistoryHours: emergencyHistoryToday.date === toKyivDateStr(new Date()) ? emergencyHistoryToday.hours : [],
     liveStatus: isEmergency 
       ? 'Аварійні роботи (Графіки погодинних відключень не діють)' 
       : (dtekHasOutages ? 'Синхронізовано з ДТЕК Дніпро Live (Графік діє)' : 'Синхронізовано з ДТЕК Дніпро (Без відключень)'),
@@ -584,7 +634,16 @@ app.post('/api/sync-live', async (_req, res) => {
   res.json({ success: true, status: 'Синхронізовано з YASNO/ДТЕК Live', lastSync: new Date().toISOString() });
 });
 
+const DAILY_SCHED_FILE = path.join(process.cwd(), '.cache', 'daily-schedule-tracker.json');
 let dailyScheduleTracker: { date: string; sig: string; count: number } = { date: '', sig: '', count: 0 };
+try {
+  if (fs.existsSync(DAILY_SCHED_FILE)) {
+    const saved = JSON.parse(fs.readFileSync(DAILY_SCHED_FILE, 'utf-8'));
+    if (saved && saved.date && typeof saved.count === 'number') {
+      dailyScheduleTracker = { date: String(saved.date), sig: String(saved.sig || ''), count: saved.count };
+    }
+  }
+} catch { /* ignore */ }
 
 app.get('/api/schedule', async (req, res) => {
   const group = (req.query.group as string) || '5.1';
@@ -604,13 +663,15 @@ app.get('/api/schedule', async (req, res) => {
 
   const todayData = parseDaySchedule(group, false, yasno, dtekMirror);
   const todayStr = toKyivDateStr(new Date());
-  const matrixSig = JSON.stringify(todayMatrix);
+  const matrixSig = `${todayData.status}|${JSON.stringify(todayMatrix)}`;
   if (todayData.status !== 'WaitingForSchedule') {
     if (dailyScheduleTracker.date !== todayStr) {
       dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0 };
+      try { fs.mkdirSync(path.dirname(DAILY_SCHED_FILE), { recursive: true }); fs.writeFileSync(DAILY_SCHED_FILE, JSON.stringify(dailyScheduleTracker)); } catch {}
     } else if (dailyScheduleTracker.sig && dailyScheduleTracker.sig !== matrixSig) {
       dailyScheduleTracker.sig = matrixSig;
       dailyScheduleTracker.count += 1;
+      try { fs.mkdirSync(path.dirname(DAILY_SCHED_FILE), { recursive: true }); fs.writeFileSync(DAILY_SCHED_FILE, JSON.stringify(dailyScheduleTracker)); } catch {}
     }
   }
 
