@@ -1386,7 +1386,8 @@
       const isExplosion = thr.kind === 'explosion';
       const isPpo = thr.kind === 'ppo';
       const isStaticEvent = isExplosion || isPpo;
-      const isOrbit = Boolean(thr.orbit && !isStaticEvent);
+      const isDroneKind = !isMissile && !isBallistic && !isBanderol && !isKab && !isStaticEvent;
+      const isOrbit = Boolean(thr.orbit && isDroneKind);
 
       if (isOrbit) {
         L.circle(to, {
@@ -1465,7 +1466,7 @@
           to,
           orbit: true,
           phase: (idx * 0.27) % 1,
-          speed: 0.012,
+          speed: 0.003,
         });
       } else if (isEntering) {
         activeThreatAnimations.push({
