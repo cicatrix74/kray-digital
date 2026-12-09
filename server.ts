@@ -1411,7 +1411,7 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['парус', 'червоний камін', 'красный камен', 'покровськ', 'комунар'], label: 'Дніпро (Парус / Покровський)', oblast: 'Дніпропетровська область', coords: [48.481, 34.938] },
   { patterns: ['лівобереж', 'березинк', 'клочко', 'калинов'], label: 'Дніпро (Лівобережний / Калинова)', oblast: 'Дніпропетровська область', coords: [48.518, 35.052] },
   { patterns: ['слобожанськ', 'підгородн', 'ювілейн'], label: 'Дніпро (Слобожанський / Підгородне)', oblast: 'Дніпропетровська область', coords: [48.545, 35.095] },
-  { patterns: ['північн', 'северн', 'південний вузол'], label: 'Дніпро (Північний)', oblast: 'Дніпропетровська область', coords: [48.494, 35.128] },
+  { patterns: ['ж/м північний', 'жм північний', 'жилмасив північний', 'ж/м северный', 'жм северный', 'південний вузол'], label: 'Дніпро (Північний)', oblast: 'Дніпропетровська область', coords: [48.494, 35.128] },
   { patterns: ['ігрень', 'придніпровськ', 'самарськ'], label: 'Дніпро (Придніпровськ / Ігрень)', oblast: 'Дніпропетровська область', coords: [48.405, 35.146] },
   { patterns: ['таромськ', 'діївк', 'новокодац'], label: 'Дніпро (Діївка / Таромське)', oblast: 'Дніпропетровська область', coords: [48.462, 34.815] },
   { patterns: ['новоолександрів', 'аеропорт'], label: 'Дніпро (Аеропорт / Новоолександрівка)', oblast: 'Дніпропетровська область', coords: [48.358, 35.075] },
@@ -1553,6 +1553,30 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['євпатор'], label: 'Євпаторія', oblast: 'АР Крим', coords: [45.191, 33.367] },
   { patterns: ['сімферопол'], label: 'Сімферополь', oblast: 'АР Крим', coords: [44.952, 34.102] },
   { patterns: ['крим', 'чорне мор', 'чорного мор', 'чорному мор', 'акватор', 'азовськ'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] },
+  // Зовнішні пускові райони (РФ, Білорусь)
+  { patterns: ['таганрог', 'таганроз'], label: 'Таганрог (РФ)', oblast: 'РФ', coords: [47.236, 38.897] },
+  { patterns: ['брянськ', 'брянск'], label: 'Брянськ (РФ)', oblast: 'РФ', coords: [53.252, 34.372] },
+  { patterns: ['курськ', 'курск'], label: 'Курськ (РФ)', oblast: 'РФ', coords: [51.737, 36.187] },
+  { patterns: ['бєлгород', 'белгород'], label: 'Бєлгород (РФ)', oblast: 'РФ', coords: [50.595, 36.587] },
+  { patterns: ['воронеж'], label: 'Воронеж (РФ)', oblast: 'РФ', coords: [51.672, 39.184] },
+  { patterns: ['м. орел', 'з орла', 'орловськ', 'орловск'], label: 'Орел (РФ)', oblast: 'РФ', coords: [52.967, 36.070] },
+  { patterns: ['міллеров', 'миллеров'], label: 'Міллерово (РФ)', oblast: 'РФ', coords: [48.922, 40.398] },
+  { patterns: ['приморсько-ахтар', 'приморско-ахтар', 'ахтарськ'], label: 'Приморсько-Ахтарськ (РФ)', oblast: 'РФ', coords: [46.046, 38.174] },
+  { patterns: ['єйськ', 'ейск'], label: 'Єйськ (РФ)', oblast: 'РФ', coords: [46.711, 38.274] },
+  { patterns: ['ростов'], label: 'Ростов-на-Дону (РФ)', oblast: 'РФ', coords: [47.236, 39.714] },
+  { patterns: ['краснодар', 'кубан'], label: 'Краснодар (РФ)', oblast: 'РФ', coords: [45.035, 38.975] },
+  { patterns: ['липецьк', 'липецк'], label: 'Липецьк (РФ)', oblast: 'РФ', coords: [52.608, 39.599] },
+  { patterns: ['тамбов'], label: 'Тамбов (РФ)', oblast: 'РФ', coords: [52.721, 41.452] },
+  { patterns: ['рязан'], label: 'Рязань (РФ)', oblast: 'РФ', coords: [54.629, 39.742] },
+  { patterns: ['шаталов'], label: 'Шаталово (РФ)', oblast: 'РФ', coords: [54.340, 32.473] },
+  { patterns: ['смоленськ', 'смоленск'], label: 'Смоленськ (РФ)', oblast: 'РФ', coords: [54.782, 32.045] },
+  { patterns: ['енгельс', 'энгельс', 'саратов'], label: 'Енгельс / Саратов (РФ)', oblast: 'РФ', coords: [51.482, 46.112] },
+  { patterns: ['капустин', 'капустін'], label: 'Капустин Яр (РФ)', oblast: 'РФ', coords: [48.587, 45.747] },
+  { patterns: ['моздок'], label: 'Моздок (РФ)', oblast: 'РФ', coords: [43.745, 44.658] },
+  { patterns: ['каспій', 'каспий'], label: 'Каспійський напрямок', oblast: 'РФ', coords: [46.2, 46.8] },
+  { patterns: ['гомел'], label: 'Гомель (РБ)', oblast: 'Білорусь', coords: [52.441, 30.988] },
+  { patterns: ['мозир', 'мозыр'], label: 'Мозир (РБ)', oblast: 'Білорусь', coords: [52.049, 29.245] },
+  { patterns: ['білорус', 'беларус'], label: 'Білорусь', oblast: 'Білорусь', coords: [52.1, 29.5] },
 ];
 
 let cachedAirThreats: AirThreatItem[] = [];
@@ -1713,8 +1737,10 @@ function parseThreatItemsFromText(opts: {
     if (filteredMatched.length >= 2 && kind !== 'explosion' && kind !== 'ppo') {
       const explicitEast = /на\s+схід|курс\s+схід|в\s+бік\s+сходу/i.test(lower);
       const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
-      const fliesEastFromRear = sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
-      if (fliesEastFromRear || spanDeg > 4.5) {
+      const isExternalOrigin = sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь' || sourceLoc.oblast === 'АР Крим';
+      const maxSpanDeg = kind === 'kab' ? 1.3 : (isExternalOrigin ? 9.5 : 4.5);
+      const fliesEastFromRear = !isExternalOrigin && sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
+      if (fliesEastFromRear || spanDeg > maxSpanDeg) {
         if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveInAlerts(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
           targetLoc = sourceLoc;
         }
@@ -1753,20 +1779,31 @@ function parseThreatItemsFromText(opts: {
       from = to;
       orbit = true;
       labelText = targetLoc.label;
+    } else if (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь') {
+      from = targetLoc.coords;
+      labelText = targetLoc.label;
+      const vLat = 48.8 - from[0];
+      const vLng = 33.5 - from[1];
+      const vLen = Math.hypot(vLat, vLng) || 1;
+      to = [
+        Number((from[0] + (vLat / vLen) * 0.85).toFixed(3)),
+        Number((from[1] + (vLng / vLen) * 0.85).toFixed(3))
+      ];
     } else {
       to = targetLoc.coords;
       labelText = targetLoc.label;
       const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
       const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
-      let dLat = isSouthernOblast ? -0.75 : (isEasternOblast ? -0.15 : 0.55);
-      let dLng = isSouthernOblast ? 0.35 : 0.95;
-      if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+захід(?:$|[^а-яіїєґ])|(?:західн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+західн))/i.test(lower)) { dLat = 0.08; dLng = 0.95; }
-      else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+схід(?:$|[^а-яіїєґ])|(?:східн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+східн))/i.test(lower)) { dLat = 0.08; dLng = -0.95; }
-      else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+південь(?:$|[^а-яіїєґ])|(?:південн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+південн))/i.test(lower)) { dLat = 0.85; dLng = 0.15; }
-      else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+північ(?:$|[^а-яіїєґ])|(?:північн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+північн))/i.test(lower)) { dLat = -0.85; dLng = 0.15; }
-      else if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
-      else if (lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
-      else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -0.95; }
+      let dLat = isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55));
+      let dLng = isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95);
+      const regionSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
+      if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${regionSuffix}(?:$|[^а-яіїєґ])|(?:західн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+західн))`, 'i').test(lower)) { dLat = 0.08; dLng = 0.95; }
+      else if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${regionSuffix}(?:$|[^а-яіїєґ])|(?:східн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+східн))`, 'i').test(lower)) { dLat = 0.08; dLng = -0.95; }
+      else if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${regionSuffix}(?:$|[^а-яіїєґ])|(?:південн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+південн))`, 'i').test(lower)) { dLat = 0.85; dLng = 0.15; }
+      else if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${regionSuffix}(?:$|[^а-яіїєґ])|(?:північн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+північн))`, 'i').test(lower)) { dLat = -0.85; dLng = 0.15; }
+      else if (kind !== 'kab' && (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп'))) { dLat = -0.85; dLng = 0.25; }
+      else if (kind !== 'kab' && lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
+      else if (kind !== 'kab' && (lower.includes('захід') || lower.includes('заход'))) { dLat = 0.2; dLng = -0.95; }
       from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
     }
 
