@@ -133,6 +133,14 @@
     setText('i18nLegRed', dict.legRed);
     setText('i18nLegYellow', dict.legYellow);
     setText('i18nLegGreen', dict.legGreen);
+    document.querySelectorAll('.map-legend button').forEach((btn) => {
+      const lbl = btn.querySelector('span[id^="i18n"]');
+      if (lbl && lbl.textContent) {
+        const txt = lbl.textContent.trim();
+        btn.setAttribute('data-full-label', txt);
+        btn.setAttribute('title', txt);
+      }
+    });
     setText('i18nListTitle', dict.listTitle);
     setText('i18nListHint', dict.listHint);
     setText('i18nNoteTitle', dict.noteTitle);
@@ -1082,6 +1090,32 @@
     }
   }
 
+  function positionFullscreenBubble(el, triggerBtn) {
+    if (!el) return;
+    const isFs = Boolean(mapPanelEl && mapPanelEl.classList.contains('is-fullscreen'));
+    const containerBox = (isFs || !mapPanelEl)
+      ? { left: 0, bottom: window.innerHeight, width: window.innerWidth }
+      : mapPanelEl.getBoundingClientRect();
+    const legendEl = document.querySelector('.map-legend');
+    let anchorTop = containerBox.bottom - 54;
+    if (legendEl) {
+      anchorTop = Math.min(anchorTop, legendEl.getBoundingClientRect().top);
+    }
+    const bottomPx = Math.max(54, Math.round(containerBox.bottom - anchorTop + 12));
+    el.style.bottom = `${bottomPx}px`;
+
+    if (triggerBtn) {
+      const btnRect = triggerBtn.getBoundingClientRect();
+      const panelRect = el.getBoundingClientRect();
+      const maxLeft = Math.max(12, containerBox.width - panelRect.width - 12);
+      const desiredLeft = Math.round((btnRect.left - containerBox.left) + btnRect.width / 2 - panelRect.width / 2);
+      const clampedLeft = Math.max(12, Math.min(maxLeft, desiredLeft));
+      el.style.left = `${clampedLeft}px`;
+      const arrowX = Math.max(18, Math.min(panelRect.width - 18, Math.round((btnRect.left - containerBox.left) + btnRect.width / 2 - clampedLeft)));
+      el.style.setProperty('--bubble-arrow-left', `${arrowX}px`);
+    }
+  }
+
   function renderLegendDetailPanel() {
     const panelEl = document.getElementById('legendDetailPanel');
     document.querySelectorAll('[data-legend-action]').forEach((btn) => {
@@ -1235,6 +1269,8 @@
       });
     }
     panelEl.hidden = false;
+    const activeBtn = activeLegendDetail ? document.querySelector(`[data-legend-action="${activeLegendDetail}"]`) : null;
+    positionFullscreenBubble(panelEl, activeBtn);
   }
 
   function renderThreats() {
@@ -2137,6 +2173,13 @@
       const action = btn.getAttribute('data-legend-action');
       if (!action) return;
       activeLegendDetail = (activeLegendDetail === action) ? null : action;
+      if (activeLegendDetail && mapExtraDetailsEl && !mapExtraDetailsEl.hidden) {
+        mapExtraDetailsEl.hidden = true;
+        if (btnToggleMapDetails) {
+          btnToggleMapDetails.setAttribute('aria-expanded', 'false');
+          btnToggleMapDetails.classList.remove('is-open');
+        }
+      }
       renderLegendDetailPanel();
     });
   });
@@ -2146,7 +2189,12 @@
   if (btnToggleMapDetails && mapExtraDetailsEl) {
     btnToggleMapDetails.addEventListener('click', () => {
       const nextOpen = mapExtraDetailsEl.hidden;
+      if (nextOpen && activeLegendDetail) {
+        activeLegendDetail = null;
+        renderLegendDetailPanel();
+      }
       mapExtraDetailsEl.hidden = !nextOpen;
+      if (nextOpen) positionFullscreenBubble(mapExtraDetailsEl, btnToggleMapDetails);
       btnToggleMapDetails.setAttribute('aria-expanded', String(nextOpen));
       btnToggleMapDetails.classList.toggle('is-open', nextOpen);
     });
@@ -2167,7 +2215,15 @@
     btnFullscreen.title = titleText;
     btnFullscreen.setAttribute('aria-label', titleText);
     if (map) {
-      setTimeout(() => map.invalidateSize(), 60);
+      setTimeout(() => {
+        map.invalidateSize();
+        const legendPanelEl = document.getElementById('legendDetailPanel');
+        if (legendPanelEl && !legendPanelEl.hidden) {
+          const activeBtn = activeLegendDetail ? document.querySelector(`[data-legend-action="${activeLegendDetail}"]`) : null;
+          positionFullscreenBubble(legendPanelEl, activeBtn);
+        }
+        if (mapExtraDetailsEl && !mapExtraDetailsEl.hidden) positionFullscreenBubble(mapExtraDetailsEl, btnToggleMapDetails);
+      }, 60);
     }
   };
   if (btnFullscreen && mapPanelEl) {

@@ -79,7 +79,7 @@
   <!-- Performance Preloads & Non-blocking Styles -->
   <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin>
   <link rel="preload" as="script" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=2.3">
+  <link rel="preload" as="script" href="./app.js?v=2.8">
   <link rel="preconnect" href="https://a.tile.openstreetmap.org" crossorigin>
   <link rel="preconnect" href="https://b.tile.openstreetmap.org" crossorigin>
   <link rel="preconnect" href="https://c.tile.openstreetmap.org" crossorigin>
@@ -91,7 +91,7 @@
   <link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=2.2">
+  <link rel="stylesheet" href="./style.css?v=2.9">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -172,24 +172,25 @@
               </button>
               <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
             </div>
-            <div id="threatsSummaryHud" class="threats-summary-hud" hidden></div>
             <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" hidden></div>
           </div>
           <div class="map-legend">
-            <button type="button" class="legend-item legend-action-btn" data-legend-action="red" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span> <span id="i18nLegRed">Червона — тривога по всій області</span> <span class="legend-count is-red" id="legendCountRed">0</span></button>
-            <button type="button" class="legend-item legend-action-btn" data-legend-action="yellow" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-yellow"></span> <span id="i18nLegYellow">Жовта — часткова тривога (окремі райони)</span> <span class="legend-count is-yellow" id="legendCountYellow">0</span></button>
-            <button type="button" class="legend-item legend-action-btn" data-legend-action="green" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-green"></span> <span id="i18nLegGreen">Зелена — тривоги немає</span> <span class="legend-count is-green" id="legendCountGreen">0</span></button>
+            <button type="button" class="legend-item legend-action-btn" data-legend-action="red" data-full-label="Червона — тривога по всій області" title="Червона — тривога по всій області" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span> <span id="i18nLegRed">Червона — тривога по всій області</span> <span class="legend-count is-red" id="legendCountRed">0</span></button>
+            <button type="button" class="legend-item legend-action-btn" data-legend-action="yellow" data-full-label="Жовта — часткова тривога (окремі райони)" title="Жовта — часткова тривога (окремі райони)" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-yellow"></span> <span id="i18nLegYellow">Жовта — часткова тривога (окремі райони)</span> <span class="legend-count is-yellow" id="legendCountYellow">0</span></button>
+            <button type="button" class="legend-item legend-action-btn" data-legend-action="green" data-full-label="Зелена — тривоги немає" title="Зелена — тривоги немає" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-green"></span> <span id="i18nLegGreen">Зелена — тривоги немає</span> <span class="legend-count is-green" id="legendCountGreen">0</span></button>
             <div class="legend-item legend-threats-wrap">
               <input type="checkbox" id="toggleThreats" checked aria-label="Показати або приховати цілі на карті">
-              <button type="button" class="legend-threats-info-btn legend-action-btn" data-legend-action="threats" aria-expanded="false" aria-controls="legendDetailPanel">
+              <button type="button" class="legend-threats-info-btn legend-action-btn" data-legend-action="threats" data-full-label="🚀 Ракети / 🛸 БПЛА" title="🚀 Ракети / 🛸 БПЛА" aria-expanded="false" aria-controls="legendDetailPanel">
                 <span class="dot dot-threat"></span>
-                <span id="i18nLegThreats">🚀 Ракети / 🛸 БПЛА</span>
+                <span class="legend-emoji" aria-hidden="true">🚀</span>
+                <span id="i18nLegThreats">Ракети / 🛸 БПЛА</span>
                 <span class="legend-count is-threats" id="legendCountThreats">0</span>
               </button>
             </div>
-            <button type="button" class="legend-item legend-details-toggle" id="btnToggleMapDetails" aria-expanded="false" aria-controls="mapExtraDetails">
+            <button type="button" class="legend-item legend-details-toggle" id="btnToggleMapDetails" data-full-label="⚔️ Лінія фронту (DeepStateMap)" title="⚔️ Лінія фронту (DeepStateMap)" aria-expanded="false" aria-controls="mapExtraDetails">
               <span class="dot dot-combat"></span>
-              <span id="i18nLegFrontline">⚔️ Лінія фронту (DeepStateMap)</span>
+              <span class="legend-emoji" aria-hidden="true">⚔️</span>
+              <span id="i18nLegFrontline">Лінія фронту (DeepStateMap)</span>
               <span class="legend-chevron" aria-hidden="true">▾</span>
             </button>
           </div>
@@ -292,7 +293,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=2.3"></script>
+  <script defer src="./app.js?v=2.8"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>
