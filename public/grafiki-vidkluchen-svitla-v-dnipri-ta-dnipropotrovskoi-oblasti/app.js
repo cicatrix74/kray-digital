@@ -416,21 +416,36 @@ function showScheduleUpdateToast(message, targetDay) {
 function updateDailyScheduleChangesBadge(data, todaySig, effectiveGroup) {
   const badge = document.getElementById('scheduleChangesBadge');
   if (!badge) return;
-  const todayDate = (data && data.today && data.today.date) || new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
+  const todayDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
   const todayStatus = (data && data.today && data.today.status) || '';
-  const storageKey = `kray_sched_changes_v1_${currentProvider}_${effectiveGroup}`;
-  let record = { date: todayDate, sig: todaySig, count: 0 };
+  const matrixSig = (data && data.todayMatrix)
+    ? `${todayStatus}|${JSON.stringify(data.todayMatrix)}`
+    : `${todayStatus}|${effectiveGroup}|${todaySig}`;
+  const storageKey = `kray_sched_changes_v2_${currentProvider}`;
+  let record = { date: todayDate, sig: '', count: 0 };
   try {
     const raw = localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.date === todayDate) {
-        record = parsed;
-        if (todayStatus !== 'WaitingForSchedule' && record.sig && record.sig !== todaySig) {
-          record.count = Number(record.count || 0) + 1;
-          record.sig = todaySig;
-        }
+        record = {
+          date: todayDate,
+          sig: typeof parsed.sig === 'string' ? parsed.sig : '',
+          count: Number(parsed.count) || 0
+        };
       }
+    }
+    if (todayStatus !== 'WaitingForSchedule') {
+      if (!record.sig) {
+        record.sig = matrixSig;
+      } else if (record.sig !== matrixSig) {
+        record.count += 1;
+        record.sig = matrixSig;
+      }
+    }
+    const serverCount = Number((data && data.scheduleChangesToday) || 0);
+    if (serverCount > record.count) {
+      record.count = serverCount;
     }
     localStorage.setItem(storageKey, JSON.stringify(record));
   } catch {}

@@ -1043,17 +1043,19 @@ export async function onRequest(context) {
     const matrixSig = `${todaySched.status}|${JSON.stringify(todayMatrix)}`;
     if (!globalThis.__dailyScheduleTracker || globalThis.__dailyScheduleTracker.date !== todayStr) {
       globalThis.__dailyScheduleTracker = { date: todayStr, sig: '', count: 0 };
-      if (typeof caches !== 'undefined' && caches.default) {
-        try {
-          const hit = await caches.default.match(`https://internal.kray-digital.cache/daily-sched-${todayStr}`);
-          if (hit) {
-            const saved = await hit.json();
-            if (saved && saved.date === todayStr && typeof saved.count === 'number') {
+    }
+    if (typeof caches !== 'undefined' && caches.default) {
+      try {
+        const hit = await caches.default.match(`https://internal.kray-digital.cache/daily-sched-${todayStr}`);
+        if (hit) {
+          const saved = await hit.json();
+          if (saved && saved.date === todayStr && typeof saved.count === 'number') {
+            if (saved.count > globalThis.__dailyScheduleTracker.count || (!globalThis.__dailyScheduleTracker.sig && saved.sig)) {
               globalThis.__dailyScheduleTracker = saved;
             }
           }
-        } catch {}
-      }
+        }
+      } catch {}
     }
     if (todaySched.status !== 'WaitingForSchedule') {
       let schedChanged = false;
