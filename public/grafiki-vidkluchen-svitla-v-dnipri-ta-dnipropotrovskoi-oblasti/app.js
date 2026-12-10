@@ -135,8 +135,11 @@ function getTodayEmergencyHourWindow() {
 }
 
 function isHourEmergencyForView(hourIdx, dayView) {
-  if (dayView !== 'today') return false;
   const { set, nowHour, isEmergency } = getTodayEmergencyHoursSet();
+  if (dayView === 'tomorrow') {
+    return isEmergency;
+  }
+  if (dayView !== 'today') return false;
   if (isEmergency) {
     const win = getTodayEmergencyHourWindow();
     return set.has(hourIdx) || Boolean(win && hourIdx >= win.startHour && hourIdx < win.endHour);
