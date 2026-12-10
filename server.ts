@@ -1748,6 +1748,7 @@ function parseThreatItemsFromText(opts: {
     if (filteredMatched.length >= 2 && kind !== 'explosion' && kind !== 'ppo') {
       const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
       const isExternalOrigin = sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь' || sourceLoc.oblast === 'АР Крим';
+      const bothExternal = (sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь') && (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь');
       const maxSpanDeg = kind === 'kab' ? 1.3 : (isExternalOrigin ? 9.5 : 4.5);
       const fliesEastFromRear = !isExternalOrigin && sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
       const contradictsCourse =
@@ -1755,8 +1756,10 @@ function parseThreatItemsFromText(opts: {
         (explicitEast && sourceLoc.coords[1] > targetLoc.coords[1] + 0.15) ||
         (explicitNorth && sourceLoc.coords[0] > targetLoc.coords[0] + 0.15) ||
         (explicitSouth && sourceLoc.coords[0] < targetLoc.coords[0] - 0.15);
-      if (fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
-        if (contradictsCourse && secondWasSource) {
+      if (bothExternal || fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
+        if (bothExternal) {
+          targetLoc = sourceLoc;
+        } else if (contradictsCourse && secondWasSource) {
           targetLoc = sourceLoc;
         } else if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveInAlerts(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
           targetLoc = sourceLoc;

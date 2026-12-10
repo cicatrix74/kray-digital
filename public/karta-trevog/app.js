@@ -413,7 +413,6 @@
     renderSettlementLabels();
     map.on('zoomend', () => {
       renderSettlementLabels();
-      if (latestThreats.length || chatThreats.length) renderThreats();
     });
   }
 
@@ -1475,19 +1474,17 @@
     mergedThreats.forEach((thr, idx) => {
       const from = thr.from;
       const rawTo = thr.to;
-      let to = rawTo;
+      const to = rawTo;
+      let iconAnchorX = 17;
+      let iconAnchorY = 17;
       if (Array.isArray(rawTo) && rawTo.length >= 2) {
         const cKey = `${Number(rawTo[0]).toFixed(2)},${Number(rawTo[1]).toFixed(2)}`;
         const slot = coordSlotCount.get(cKey) || 0;
         coordSlotCount.set(cKey, slot + 1);
-        if (slot > 0 && map && map.latLngToLayerPoint && map.layerPointToLatLng) {
+        if (slot > 0) {
           const spreadAngle = (slot - 1) * 1.45 + 0.6;
-          const pt = map.latLngToLayerPoint(rawTo);
-          const shifted = map.layerPointToLatLng([
-            pt.x + Math.cos(spreadAngle) * 24,
-            pt.y + Math.sin(spreadAngle) * 24
-          ]);
-          to = [Number(shifted.lat.toFixed(5)), Number(shifted.lng.toFixed(5))];
+          iconAnchorX -= Math.round(Math.cos(spreadAngle) * 18);
+          iconAnchorY -= Math.round(Math.sin(spreadAngle) * 18);
         }
       }
       const isBallistic = thr.kind === 'ballistic';
@@ -1563,7 +1560,7 @@
           className: 'threat-icon-box',
           html: `<div class="threat-marker-wrap ${isEntering ? 'is-entering ' : ''}${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : (isJetDrone ? 'threat-jet-drone' : 'threat-drone')))))}"><span class="threat-pulse"></span>${svgHtml}</div>`,
           iconSize: [34, 34],
-          iconAnchor: [17, 17],
+          iconAnchor: [iconAnchorX, iconAnchorY],
         }),
       }).addTo(threatsLayer);
 
