@@ -1147,6 +1147,7 @@
     if (!activeLegendDetail) {
       panelEl.hidden = true;
       panelEl.innerHTML = '';
+      document.body.classList.toggle('kray-legend-bubble-open', Boolean(mapExtraDetailsEl && !mapExtraDetailsEl.hidden));
       return;
     }
 
@@ -1345,6 +1346,7 @@
       });
     }
     panelEl.hidden = false;
+    document.body.classList.add('kray-legend-bubble-open');
     const activeBtn = activeLegendDetail ? document.querySelector(`[data-legend-action="${activeLegendDetail}"]`) : null;
     positionFullscreenBubble(panelEl, activeBtn);
   }
@@ -1683,6 +1685,7 @@
       return `<button type="button" class="fa-dropdown-item${isActive ? ' is-active' : ''}" data-period="${key}" role="option" aria-selected="${isActive}">${label}</button>`;
     }).join('');
 
+    const closeTitle = isEn ? 'Close' : (isRu ? 'Закрыть' : 'Закрити');
     barEl.innerHTML = `
       <span class="fa-title">⚔️ DeepStateMap</span>
       <span class="fa-dropdown">
@@ -1692,8 +1695,20 @@
       <span class="fa-title">:</span>
       <span class="fa-pill ${libKm2 > 0 ? 'fa-green' : 'fa-neutral'}">+${libKm2.toFixed(2)} км² ${libLabel}</span>
       <span class="fa-pill ${occKm2 > 0 ? 'fa-red' : 'fa-neutral'}">-${occKm2.toFixed(2)} км² ${occLabel}</span>
+      <button type="button" class="legend-detail-close fa-close-btn" aria-label="${escapeHtml(closeTitle)}">✕</button>
       ${desc ? `<span class="fa-note">(${escapeHtml(stats.latestDatetime || '')}: ${escapeHtml(desc)})</span>` : ''}
     `;
+    const faCloseBtn = barEl.querySelector('.fa-close-btn');
+    if (faCloseBtn) {
+      faCloseBtn.addEventListener('click', () => {
+        if (mapExtraDetailsEl) mapExtraDetailsEl.hidden = true;
+        document.body.classList.toggle('kray-legend-bubble-open', Boolean(activeLegendDetail));
+        if (btnToggleMapDetails) {
+          btnToggleMapDetails.setAttribute('aria-expanded', 'false');
+          btnToggleMapDetails.classList.remove('is-open');
+        }
+      });
+    }
     const ddBtn = barEl.querySelector('.fa-dropdown-btn');
     const ddMenu = barEl.querySelector('.fa-dropdown-menu');
     if (ddBtn && ddMenu) {
@@ -2271,6 +2286,7 @@
         renderLegendDetailPanel();
       }
       mapExtraDetailsEl.hidden = !nextOpen;
+      document.body.classList.toggle('kray-legend-bubble-open', Boolean(nextOpen || activeLegendDetail));
       if (nextOpen) positionFullscreenBubble(mapExtraDetailsEl, btnToggleMapDetails);
       btnToggleMapDetails.setAttribute('aria-expanded', String(nextOpen));
       btnToggleMapDetails.classList.toggle('is-open', nextOpen);

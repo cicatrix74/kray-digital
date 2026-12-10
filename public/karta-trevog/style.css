@@ -365,8 +365,9 @@ nav[aria-label*="breadcrumb" i] {
   .map-legend .legend-action-btn,
   .map-legend .legend-threats-info-btn,
   .map-legend .legend-details-toggle {
-    padding: 5px 8px;
-    gap: 5px;
+    padding: 4px 7px;
+    gap: 4px;
+    font-size: 12px;
   }
 }
 
@@ -2314,12 +2315,28 @@ body.kray-map-fullscreen .main-content {
   word-break: break-word;
 }
 
+body.kray-legend-bubble-open .region-chat-launcher {
+  z-index: 9990;
+}
+
+.fa-close-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+@media (min-width: 641px) {
+  body.kray-map-fullscreen .region-chat-launcher {
+    bottom: 72px;
+    right: 20px;
+  }
+}
+
 @media (max-width: 640px) {
   .region-chat-launcher {
-    right: 16px;
-    bottom: 24px;
-    width: 64px;
-    height: 64px;
+    right: 12px;
+    bottom: 102px;
+    width: 54px;
+    height: 54px;
     padding: 0;
   }
   .region-chat-card {
