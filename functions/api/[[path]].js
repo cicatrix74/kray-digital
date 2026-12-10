@@ -83,6 +83,7 @@ let cachedAirAlerts = null;
 let lastAirAlertsFetch = 0;
 
 let cachedAirThreats = [];
+let cachedThreatForecastCF = null;
 let lastAirThreatsFetch = 0;
 let dailyThreatStatsCF = {
   date: '',
@@ -292,7 +293,7 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['парус', 'червоний камін', 'красный камен', 'покровськ', 'комунар'], label: 'Дніпро (Парус / Покровський)', oblast: 'Дніпропетровська область', coords: [48.481, 34.938] },
   { patterns: ['лівобереж', 'березинк', 'клочко', 'калинов'], label: 'Дніпро (Лівобережний / Калинова)', oblast: 'Дніпропетровська область', coords: [48.518, 35.052] },
   { patterns: ['слобожанськ', 'підгородн', 'ювілейн'], label: 'Дніпро (Слобожанський / Підгородне)', oblast: 'Дніпропетровська область', coords: [48.545, 35.095] },
-  { patterns: ['північн', 'северн', 'південний вузол'], label: 'Дніпро (Північний)', oblast: 'Дніпропетровська область', coords: [48.494, 35.128] },
+  { patterns: ['ж/м північний', 'жм північний', 'жилмасив північний', 'ж/м северный', 'жм северный', 'південний вузол'], label: 'Дніпро (Північний)', oblast: 'Дніпропетровська область', coords: [48.494, 35.128] },
   { patterns: ['ігрень', 'придніпровськ', 'самарськ'], label: 'Дніпро (Придніпровськ / Ігрень)', oblast: 'Дніпропетровська область', coords: [48.405, 35.146] },
   { patterns: ['таромськ', 'діївк', 'новокодац'], label: 'Дніпро (Діївка / Таромське)', oblast: 'Дніпропетровська область', coords: [48.462, 34.815] },
   { patterns: ['новоолександрів', 'аеропорт'], label: 'Дніпро (Аеропорт / Новоолександрівка)', oblast: 'Дніпропетровська область', coords: [48.358, 35.075] },
@@ -433,7 +434,31 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['феодос', 'чауд'], label: 'Феодосія / мис Чауда', oblast: 'АР Крим', coords: [45.031, 35.382] },
   { patterns: ['євпатор'], label: 'Євпаторія', oblast: 'АР Крим', coords: [45.191, 33.367] },
   { patterns: ['сімферопол'], label: 'Сімферополь', oblast: 'АР Крим', coords: [44.952, 34.102] },
-  { patterns: ['крим', 'чорне мор', 'чорного мор', 'чорному мор', 'акватор', 'азовськ'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] }
+  { patterns: ['крим', 'чорне мор', 'чорного мор', 'чорному мор', 'акватор', 'азовськ'], label: 'Південь', oblast: 'АР Крим', coords: [45.85, 33.40] },
+  // Зовнішні пускові райони (РФ, Білорусь)
+  { patterns: ['таганрог', 'таганроз'], label: 'Таганрог (РФ)', oblast: 'РФ', coords: [47.236, 38.897] },
+  { patterns: ['брянськ', 'брянск'], label: 'Брянськ (РФ)', oblast: 'РФ', coords: [53.252, 34.372] },
+  { patterns: ['курськ', 'курск'], label: 'Курськ (РФ)', oblast: 'РФ', coords: [51.737, 36.187] },
+  { patterns: ['бєлгород', 'белгород'], label: 'Бєлгород (РФ)', oblast: 'РФ', coords: [50.595, 36.587] },
+  { patterns: ['воронеж'], label: 'Воронеж (РФ)', oblast: 'РФ', coords: [51.672, 39.184] },
+  { patterns: ['м. орел', 'з орла', 'орловськ', 'орловск'], label: 'Орел (РФ)', oblast: 'РФ', coords: [52.967, 36.070] },
+  { patterns: ['міллеров', 'миллеров'], label: 'Міллерово (РФ)', oblast: 'РФ', coords: [48.922, 40.398] },
+  { patterns: ['приморсько-ахтар', 'приморско-ахтар', 'ахтарськ'], label: 'Приморсько-Ахтарськ (РФ)', oblast: 'РФ', coords: [46.046, 38.174] },
+  { patterns: ['єйськ', 'ейск'], label: 'Єйськ (РФ)', oblast: 'РФ', coords: [46.711, 38.274] },
+  { patterns: ['ростов'], label: 'Ростов-на-Дону (РФ)', oblast: 'РФ', coords: [47.236, 39.714] },
+  { patterns: ['краснодар', 'кубан'], label: 'Краснодар (РФ)', oblast: 'РФ', coords: [45.035, 38.975] },
+  { patterns: ['липецьк', 'липецк'], label: 'Липецьк (РФ)', oblast: 'РФ', coords: [52.608, 39.599] },
+  { patterns: ['тамбов'], label: 'Тамбов (РФ)', oblast: 'РФ', coords: [52.721, 41.452] },
+  { patterns: ['рязан'], label: 'Рязань (РФ)', oblast: 'РФ', coords: [54.629, 39.742] },
+  { patterns: ['шаталов'], label: 'Шаталово (РФ)', oblast: 'РФ', coords: [54.340, 32.473] },
+  { patterns: ['смоленськ', 'смоленск'], label: 'Смоленськ (РФ)', oblast: 'РФ', coords: [54.782, 32.045] },
+  { patterns: ['енгельс', 'энгельс', 'саратов'], label: 'Енгельс / Саратов (РФ)', oblast: 'РФ', coords: [51.482, 46.112] },
+  { patterns: ['капустин', 'капустін'], label: 'Капустин Яр (РФ)', oblast: 'РФ', coords: [48.587, 45.747] },
+  { patterns: ['моздок'], label: 'Моздок (РФ)', oblast: 'РФ', coords: [43.745, 44.658] },
+  { patterns: ['каспій', 'каспий'], label: 'Каспійський напрямок', oblast: 'РФ', coords: [46.2, 46.8] },
+  { patterns: ['гомел'], label: 'Гомель (РБ)', oblast: 'Білорусь', coords: [52.441, 30.988] },
+  { patterns: ['мозир', 'мозыр'], label: 'Мозир (РБ)', oblast: 'Білорусь', coords: [52.049, 29.245] },
+  { patterns: ['білорус', 'беларус'], label: 'Білорусь', oblast: 'Білорусь', coords: [52.1, 29.5] }
 ];
 
 const REGION_CHAT_FEEDS_CF = {
@@ -1692,12 +1717,22 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         return true;
       });
 
+      const dirSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
+      const explicitWest = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${dirSuffix}(?:$|[^а-яіїєґ])|західн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+      const explicitEast = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${dirSuffix}(?:$|[^а-яіїєґ])|східн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+      const explicitSouth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${dirSuffix}(?:$|[^а-яіїєґ])|південн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+      const explicitNorth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${dirSuffix}(?:$|[^а-яіїєґ])|північн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+
+      let secondWasSource = false;
       if (filteredMatched.length >= 2) {
         const firstPrefix = lower.slice(Math.max(0, filteredMatched[0].idx - 16), filteredMatched[0].idx);
         const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
         const firstIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(firstPrefix);
-        const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля)\s*$/i.test(secondPrefix);
-        if (firstIsTarget && secondIsSource) {
+        const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
+        secondWasSource = secondIsSource;
+        const westSwap = explicitWest && filteredMatched[0].coords[1] < filteredMatched[1].coords[1] - 0.15;
+        const eastSwap = explicitEast && filteredMatched[0].coords[1] > filteredMatched[1].coords[1] + 0.15;
+        if ((firstIsTarget && secondIsSource) || (secondIsSource && (westSwap || eastSwap))) {
           filteredMatched = [filteredMatched[1], filteredMatched[0]];
         }
       }
@@ -1707,11 +1742,22 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
 
       let forceSinglePoint = false;
       if (filteredMatched.length >= 2 && kind !== 'explosion' && kind !== 'ppo') {
-        const explicitEast = /на\s+схід|курс\s+схід|в\s+бік\s+сходу/i.test(lower);
         const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
-        const fliesEastFromRear = sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
-        if (fliesEastFromRear || spanDeg > 4.5) {
-          if (!isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveCF(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
+        const isExternalOrigin = sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь' || sourceLoc.oblast === 'АР Крим';
+        const bothExternal = (sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь') && (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь');
+        const maxSpanDeg = kind === 'kab' ? 1.3 : (isExternalOrigin ? 9.5 : 4.5);
+        const fliesEastFromRear = !isExternalOrigin && sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
+        const contradictsCourse =
+          (explicitWest && sourceLoc.coords[1] < targetLoc.coords[1] - 0.15) ||
+          (explicitEast && sourceLoc.coords[1] > targetLoc.coords[1] + 0.15) ||
+          (explicitNorth && sourceLoc.coords[0] > targetLoc.coords[0] + 0.15) ||
+          (explicitSouth && sourceLoc.coords[0] < targetLoc.coords[0] - 0.15);
+        if (bothExternal || fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
+          if (bothExternal) {
+            targetLoc = sourceLoc;
+          } else if (contradictsCourse && secondWasSource) {
+            targetLoc = sourceLoc;
+          } else if (!isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveCF(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
             targetLoc = sourceLoc;
           }
           forceSinglePoint = true;
@@ -1747,20 +1793,30 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
         from = to;
         orbit = true;
         labelText = targetLoc.label;
+      } else if (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь') {
+        from = targetLoc.coords;
+        labelText = targetLoc.label;
+        const vLat = 48.8 - from[0];
+        const vLng = 33.5 - from[1];
+        const vLen = Math.hypot(vLat, vLng) || 1;
+        to = [
+          Number((from[0] + (vLat / vLen) * 0.85).toFixed(3)),
+          Number((from[1] + (vLng / vLen) * 0.85).toFixed(3))
+        ];
       } else {
         to = targetLoc.coords;
         labelText = targetLoc.label;
         const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
         const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
-        let dLat = isSouthernOblast ? -0.75 : (isEasternOblast ? -0.15 : 0.55);
-        let dLng = isSouthernOblast ? 0.35 : 0.95;
-        if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+захід(?:$|[^а-яіїєґ])|(?:західн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+західн))/i.test(lower)) { dLat = 0.08; dLng = 0.95; }
-        else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+схід(?:$|[^а-яіїєґ])|(?:східн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+східн))/i.test(lower)) { dLat = 0.08; dLng = -0.95; }
-        else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+південь(?:$|[^а-яіїєґ])|(?:південн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+південн))/i.test(lower)) { dLat = 0.85; dLng = 0.15; }
-        else if (/(?:(?:на|курс(?:ом)?(?:\s+на)?|в\s+бік)\s+північ(?:$|[^а-яіїєґ])|(?:північн(?:им|ім|ого|ому|ий)\s+(?:курсом|напрям)|курс(?:ом)?\s+північн))/i.test(lower)) { dLat = -0.85; dLng = 0.15; }
-        else if (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп')) { dLat = -0.85; dLng = 0.25; }
-        else if (lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
-        else if (lower.includes('захід') || lower.includes('заход')) { dLat = 0.2; dLng = -0.95; }
+        let dLat = isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55));
+        let dLng = isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95);
+        if (explicitWest) { dLat = 0.08; dLng = 0.95; }
+        else if (explicitEast) { dLat = 0.08; dLng = -0.95; }
+        else if (explicitSouth) { dLat = 0.85; dLng = 0.15; }
+        else if (explicitNorth) { dLat = -0.85; dLng = 0.15; }
+        else if (kind !== 'kab' && (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп'))) { dLat = -0.85; dLng = 0.25; }
+        else if (kind !== 'kab' && lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
+        else if (kind !== 'kab' && (lower.includes('захід') || lower.includes('заход'))) { dLat = 0.2; dLng = -0.95; }
         from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
       }
       const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
@@ -1896,9 +1952,134 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const shotDown = (dailyThreatStatsCF.officialShotDown || 0) + (c.ppo || 0);
       return { date: dailyThreatStatsCF.date, total, shotDown, counts: { ...c } };
     };
+    const computeThreatForecastCF = (threats, alertsData, recentPosts, nowMs) => {
+      let mig31k = false;
+      let strategicAviation = false;
+      let seaCarriers = false;
+      let ballisticTrigger = false;
+      let tacticalAviation = false;
+
+      for (const p of recentPosts) {
+        const t = (p.cleanText || '').toLowerCase();
+        if (!t || (t.includes('відбій') && !t.includes('загроз') && !t.includes('зліт') && !t.includes('пуск'))) continue;
+        if (/міг-?31|миг-?31/i.test(t)) mig31k = true;
+        if (/ту-?95|ту-?22|стратегічн.*авіац/i.test(t)) strategicAviation = true;
+        if (/калібр|ракетоносі[їй]/i.test(t)) seaCarriers = true;
+        if (/загроз[аи]\s+(?:застосування\s+)?баліст|балістичн.*загроз/i.test(t)) ballisticTrigger = true;
+        if (/тактичн.*авіац/i.test(t)) tacticalAviation = true;
+      }
+
+      let missileCount = 0;
+      let droneCount = 0;
+      let kabCount = 0;
+      const oblastHits = new Map();
+
+      for (const thr of threats) {
+        if (!thr) continue;
+        if (thr.kind === 'missile' || thr.kind === 'ballistic' || thr.kind === 'banderol') missileCount += 1;
+        else if (thr.kind === 'drone' || thr.kind === 'jet_drone' || thr.kind === 'recon') droneCount += 1;
+        else if (thr.kind === 'kab') kabCount += 1;
+
+        if (thr.oblast && thr.oblast !== 'РФ' && thr.oblast !== 'Білорусь') {
+          oblastHits.set(thr.oblast, (oblastHits.get(thr.oblast) || 0) + 1);
+        }
+      }
+
+      let redCount = 0;
+      let yellowCount = 0;
+      const regionScores = new Map();
+      const states = (alertsData && alertsData.states) ? alertsData.states : {};
+      for (const [oblast, info] of Object.entries(states)) {
+        if (!info) continue;
+        const isRed = Boolean(info.enabled);
+        const districts = info.districts || {};
+        const isYellow = !isRed && Object.values(districts).some((dv) => dv && dv.enabled);
+        if (isRed) redCount += 1;
+        else if (isYellow) yellowCount += 1;
+
+        const thrHits = oblastHits.get(oblast) || 0;
+        const st = isRed ? 'red' : (isYellow ? 'yellow' : 'green');
+        const weight = thrHits * 4 + (isRed ? 2 : (isYellow ? 1 : 0));
+        if (weight > 0) {
+          regionScores.set(oblast, { oblast, status: st, threats: thrHits, weight });
+        }
+      }
+      for (const [oblast, thrHits] of oblastHits.entries()) {
+        if (!regionScores.has(oblast)) {
+          regionScores.set(oblast, { oblast, status: 'yellow', threats: thrHits, weight: thrHits * 4 });
+        }
+      }
+
+      const kyivHour = Number(
+        new Date(nowMs).toLocaleString('en-US', { timeZone: 'Europe/Kyiv', hour: 'numeric', hour12: false }),
+      ) % 24;
+      const isNightWindow = kyivHour >= 22 || kyivHour < 6;
+      const isTransitionWindow = !isNightWindow && ((kyivHour >= 6 && kyivHour < 9) || (kyivHour >= 19 && kyivHour < 22));
+
+      let score = 0;
+      const reasons = [];
+
+      if (mig31k) {
+        score += 25;
+        reasons.push({ uk: 'Згадка МіГ-31К у зведеннях (загроза Кинджалів)', ru: 'Упоминание МиГ-31К в сводках (угроза Кинжалов)', en: 'MiG-31K activity reported (Kinzhal risk)' });
+      }
+      if (strategicAviation) {
+        score += 25;
+        reasons.push({ uk: 'Активність стратегічної авіації (Ту-95МС / Ту-22М3)', ru: 'Активность стратегической авиации (Ту-95МС / Ту-22М3)', en: 'Strategic aviation activity (Tu-95MS / Tu-22M3)' });
+      }
+      if (seaCarriers) {
+        score += 15;
+        reasons.push({ uk: 'Загроза морських ракетоносіїв / «Калібрів»', ru: 'Угроза морских ракетоносителей / «Калибров»', en: 'Sea-launched Kalibr missile risk' });
+      }
+      if (ballisticTrigger) {
+        score += 15;
+        reasons.push({ uk: 'Попередження про загрозу балістики', ru: 'Предупреждение об угрозе баллистики', en: 'Ballistic threat warning active' });
+      }
+      if (missileCount > 0) {
+        score += Math.min(35, missileCount * 15);
+        reasons.push({ uk: `Активні ракетні цілі на карті: ${missileCount}`, ru: `Активные ракетные цели на карте: ${missileCount}`, en: `Active missile targets on map: ${missileCount}` });
+      }
+      if (droneCount > 0) {
+        score += Math.min(25, droneCount * 5);
+        reasons.push({ uk: `Активна хвиля БПЛА на карті: ${droneCount}`, ru: `Активная волна БПЛА на карте: ${droneCount}`, en: `Active UAV wave on map: ${droneCount}` });
+      }
+      if (kabCount > 0 || tacticalAviation) {
+        score += 10;
+        reasons.push({ uk: 'Активність тактичної авіації / КАБ у прикордонні', ru: 'Активность тактической авиации / КАБ у границы', en: 'Tactical aviation / KAB activity near borders' });
+      }
+      if (redCount + yellowCount > 0) {
+        score += Math.min(20, (redCount + yellowCount) * 2);
+        reasons.push({ uk: `Тривоги зараз: ${redCount} червоних, ${yellowCount} часткових`, ru: `Тревоги сейчас: ${redCount} красных, ${yellowCount} частичных`, en: `Active alerts: ${redCount} red, ${yellowCount} partial` });
+      }
+      if (isNightWindow) {
+        score += 15;
+        reasons.push({ uk: 'Нічне вікно підвищеної активності БПЛА (22:00–06:00)', ru: 'Ночное окно повышенной активности БПЛА (22:00–06:00)', en: 'Nighttime UAV activity window (22:00–06:00)' });
+      } else if (isTransitionWindow) {
+        score += 5;
+        reasons.push({ uk: 'Вечірній/ранковий перехідний період', ru: 'Вечерний/утренний переходный период', en: 'Evening/morning transition window' });
+      }
+
+      if (reasons.length === 0) {
+        reasons.push({ uk: 'Активних пусків та хвиль у зведеннях не зафіксовано', ru: 'Активных пусков и волн в сводках не зафиксировано', en: 'No active launches or waves reported' });
+      }
+
+      score = Math.max(0, Math.min(100, Math.round(score)));
+      const level = score >= 75 ? 'critical' : (score >= 50 ? 'high' : (score >= 25 ? 'elevated' : 'low'));
+      const topRegions = Array.from(regionScores.values()).sort((a, b) => b.weight - a.weight).slice(0, 6);
+
+      return {
+        score,
+        level,
+        reasons,
+        topRegions,
+        triggers: { mig31k, strategicAviation, seaCarriers, ballisticTrigger, tacticalAviation },
+        updatedAt: new Date(nowMs).toISOString(),
+      };
+    };
+
     await loadDailyFromCache();
     if (now - lastAirThreatsFetch < 45000 && lastAirThreatsFetch > 0) {
-      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF() }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF(), forecast: cachedThreatForecastCF }), { headers: corsHeaders });
     }
     try {
       const threatSources = [
@@ -1921,6 +2102,8 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       const cutoffMs = now - 25 * 60 * 1000;
       const parsed = [];
       const dailyItems = [];
+      const recentPosts = [];
+      const forecastCutoffMs = now - 90 * 60 * 1000;
       const officialSummaries = [];
       const seenKeys = new Set();
       const dailySeenKeys = new Set();
@@ -1939,6 +2122,9 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
           const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
           const pubMs = Date.parse(publishedAt);
           const itemUrl = linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`;
+          if (allowActive && (!Number.isFinite(pubMs) || pubMs >= forecastCutoffMs)) {
+            recentPosts.push({ cleanText, pubMs: pubMs || now, handle: src.handle });
+          }
           if (src.handle === 'kpszsu') {
             const officialCount = parseOfficialShotDownCF(cleanText);
             if (officialCount > 0) officialSummaries.push({ url: itemUrl, publishedAt, count: officialCount });
@@ -2004,10 +2190,11 @@ async function searchYasnoLiveAddresses(rawStreet, cleanedStreet, buildingNumber
       if (backfillPromises.length) await Promise.all(backfillPromises);
       await recordDailyItemsCF(dailyItems, officialSummaries);
       cachedAirThreats = parsed;
+      cachedThreatForecastCF = computeThreatForecastCF(parsed, alertsData, recentPosts, now);
       lastAirThreatsFetch = now;
-      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyPayloadCF() }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyPayloadCF(), forecast: cachedThreatForecastCF }), { headers: corsHeaders });
     } catch {
-      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF() }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF(), forecast: cachedThreatForecastCF }), { headers: corsHeaders });
     }
   }
 
