@@ -9,3 +9,15 @@ https://kray-digital.pages.dev/*
 
 /images/*
   Cache-Control: public, max-age=604800
+
+/karta-trevog/*.json
+  Cache-Control: public, max-age=86400
+
+/karta-trevog/*.js
+  Cache-Control: public, max-age=604800
+
+/karta-trevog/*.css
+  Cache-Control: public, max-age=604800
+
+/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/*
+  Cache-Control: public, max-age=31536000, immutable

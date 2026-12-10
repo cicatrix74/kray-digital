@@ -76,13 +76,14 @@
   }
   </script>
 
+  <style>body{background:#0c111d;color:#f8fafc;margin:0}.alerts-map-view{height:600px;background:#0b111e;border-radius:12px}</style>
   <!-- Performance Preloads & Non-blocking Styles -->
   <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin>
   <link rel="preload" as="script" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=2.8">
-  <link rel="preconnect" href="https://a.tile.openstreetmap.org" crossorigin>
-  <link rel="preconnect" href="https://b.tile.openstreetmap.org" crossorigin>
-  <link rel="preconnect" href="https://c.tile.openstreetmap.org" crossorigin>
+  <link rel="preload" as="script" href="./app.js?v=3.0">
+  <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
+  <link rel="dns-prefetch" href="https://b.tile.openstreetmap.org">
+  <link rel="dns-prefetch" href="https://c.tile.openstreetmap.org">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" media="print" onload="this.media='all'">
@@ -91,7 +92,7 @@
   <link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=2.9">
+  <link rel="stylesheet" href="./style.css?v=3.0">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -193,6 +194,11 @@
               <span id="i18nLegFrontline">Лінія фронту (DeepStateMap)</span>
               <span class="legend-chevron" aria-hidden="true">▾</span>
             </button>
+            <button type="button" class="legend-item legend-action-btn legend-forecast-btn" data-legend-action="forecast" data-full-label="📊 Прогноз загрози" title="📊 Прогноз загрози" aria-expanded="false" aria-controls="legendDetailPanel">
+              <span class="legend-emoji" aria-hidden="true">📊</span>
+              <span id="i18nLegForecast">Прогноз</span>
+              <span class="legend-count is-forecast" id="legendCountForecast">—</span>
+            </button>
           </div>
           <div class="legend-detail-panel" id="legendDetailPanel" hidden></div>
           <div class="map-extra-details" id="mapExtraDetails" hidden>
@@ -293,7 +299,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=2.8"></script>
+  <script defer src="./app.js?v=3.0"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>

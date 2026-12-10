@@ -205,6 +205,7 @@
   let latestThreats = [];
   let latestMergedThreats = [];
   let latestDailyStats = null;
+  let latestForecast = null;
   let activeLegendDetail = null;
   let chatThreats = [];
   let threatsLayer = null;
@@ -403,7 +404,9 @@
     frontlinePane.style.zIndex = '460';
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19
+      maxZoom: 19,
+      updateWhenIdle: true,
+      keepBuffer: 1
     }).addTo(map);
 
     renderCenterLabels();
@@ -747,6 +750,7 @@
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
           if (tData.dailyStats) latestDailyStats = tData.dailyStats;
+          if (tData.forecast) latestForecast = tData.forecast;
           renderThreats();
         }
       }
@@ -1088,6 +1092,22 @@
         threatsEl.textContent = String(nowCount);
       }
     }
+
+    const forecastEl = document.getElementById('legendCountForecast');
+    if (forecastEl && latestForecast) {
+      const isRu = lang === 'ru';
+      const isEn = lang === 'en';
+      const shortLabels = {
+        low: isEn ? 'Low' : (isRu ? 'Низк.' : 'Низьк.'),
+        elevated: isEn ? 'Elev.' : (isRu ? 'Повыш.' : 'Підвищ.'),
+        high: isEn ? 'High' : (isRu ? 'Высок.' : 'Високий'),
+        critical: isEn ? 'Crit.' : (isRu ? 'Крит.' : 'Критич.')
+      };
+      const lvl = latestForecast.level || 'low';
+      forecastEl.textContent = shortLabels[lvl] || `${latestForecast.score || 0}%`;
+      forecastEl.classList.remove('is-low', 'is-elevated', 'is-high', 'is-critical');
+      forecastEl.classList.add(`is-${lvl}`);
+    }
   }
 
   function positionFullscreenBubble(el, triggerBtn) {
@@ -1135,7 +1155,64 @@
     const isEn = lang === 'en';
     const closeTitle = isEn ? 'Close' : (isRu ? 'Закрыть' : 'Закрити');
 
-    if (activeLegendDetail === 'threats') {
+    if (activeLegendDetail === 'forecast') {
+      const title = isEn ? 'Threat Risk Index' : (isRu ? 'Прогноз / Индекс угрозы' : 'Прогноз / Індекс загрози');
+      const f = latestForecast;
+      if (!f) {
+        panelEl.innerHTML = `
+          <div class="legend-detail-header">
+            <span class="legend-detail-title">📊 ${escapeHtml(title)}</span>
+            <button type="button" class="legend-detail-close" aria-label="${escapeHtml(closeTitle)}">✕</button>
+          </div>
+          <div class="legend-detail-empty">${escapeHtml(isEn ? 'Loading telemetry...' : (isRu ? 'Загрузка данных...' : 'Завантаження даних...'))}</div>
+        `;
+      } else {
+        const lvl = f.level || 'low';
+        const levelNames = {
+          low: isEn ? 'Low' : (isRu ? 'Низкий' : 'Низький'),
+          elevated: isEn ? 'Elevated' : (isRu ? 'Повышенный' : 'Підвищений'),
+          high: isEn ? 'High' : (isRu ? 'Высокий' : 'Високий'),
+          critical: isEn ? 'Critical' : (isRu ? 'Критический' : 'Критичний')
+        };
+        const reasonsHtml = Array.isArray(f.reasons) && f.reasons.length
+          ? `<div class="forecast-reasons">${f.reasons.map((r) => `<div class="forecast-reason-item">• ${escapeHtml(isEn ? r.en : (isRu ? r.ru : r.uk))}</div>`).join('')}</div>`
+          : '';
+        const topRegs = Array.isArray(f.topRegions) ? f.topRegions : [];
+        const regsHtml = topRegs.length
+          ? `<div class="legend-detail-pills">${topRegs.map((reg) => {
+              const stClass = reg.status === 'red' ? 'is-red' : (reg.status === 'yellow' ? 'is-yellow' : 'is-green');
+              const hitTxt = reg.threats > 0 ? ` <span class="legend-detail-dist">(${reg.threats})</span>` : '';
+              return `<button type="button" class="legend-detail-pill ${stClass}" data-legend-region="${escapeHtml(reg.oblast)}">${escapeHtml(reg.oblast)}${hitTxt}</button>`;
+            }).join('')}</div>`
+          : '';
+        const disclaimer = isEn
+          ? 'Analytical estimate based on active @kpszsu triggers, aviation/carrier mentions, alert spread, and time-of-day patterns — not a guarantee of strike timing.'
+          : (isRu ? 'Аналитическая оценка на основе активных триггеров @kpszsu, упоминаний авиации, карты тревог и времени суток.' : 'Аналітична оцінка на основі активних тригерів @kpszsu, згадок авіації, карти тривог та часу доби.');
+        panelEl.innerHTML = `
+          <div class="legend-detail-header">
+            <span class="legend-detail-title">📊 ${escapeHtml(title)}: ${escapeHtml(levelNames[lvl] || '')}</span>
+            <button type="button" class="legend-detail-close" aria-label="${escapeHtml(closeTitle)}">✕</button>
+          </div>
+          <div class="forecast-meter-wrap">
+            <div class="forecast-meter-bar"><div class="forecast-meter-fill is-${lvl}" style="width:${Number(f.score) || 0}%"></div></div>
+            <span class="forecast-meter-score">${Number(f.score) || 0} / 100</span>
+          </div>
+          ${reasonsHtml}
+          ${regsHtml}
+          <div class="forecast-disclaimer">${escapeHtml(disclaimer)}</div>
+        `;
+        panelEl.querySelectorAll('[data-legend-region]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const ukName = btn.getAttribute('data-legend-region');
+            const layer = ukName ? featureLayersByUkName[ukName] : null;
+            if (layer && map) {
+              map.fitBounds(layer.getBounds(), { padding: [36, 36], maxZoom: 9 });
+              if (typeof layer.openTooltip === 'function') layer.openTooltip();
+            }
+          });
+        });
+      }
+    } else if (activeLegendDetail === 'threats') {
       const title = isEn ? 'Air threats' : (isRu ? 'Воздушные угрозы' : 'Повітряні загрози');
       const nowLabel = isEn ? 'Now:' : (isRu ? 'Сейчас:' : 'Зараз:');
       const dayLabel = isEn ? 'Today (00:00–23:59):' : (isRu ? 'За сутки (00:00–23:59):' : 'За добу (00:00–23:59):');
@@ -1357,7 +1434,7 @@
       }
       latestMergedThreats = mergedThreats;
       updateLegendCounts();
-      if (activeLegendDetail === 'threats') renderLegendDetailPanel();
+      if (activeLegendDetail === 'threats' || activeLegendDetail === 'forecast') renderLegendDetailPanel();
       return;
     }
 
@@ -1391,7 +1468,7 @@
     }
     latestMergedThreats = mergedThreats;
     updateLegendCounts();
-    if (activeLegendDetail === 'threats') renderLegendDetailPanel();
+    if (activeLegendDetail === 'threats' || activeLegendDetail === 'forecast') renderLegendDetailPanel();
 
     const coordSlotCount = new Map();
 
@@ -1671,7 +1748,6 @@
 
     try {
       const frontlinePromise = fetchFrontline();
-      const raionsPromise = fetch('/karta-trevog/ukraine-raions.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
       const threatsPromise = fetch('/api/air-threats').then(r => (r.ok ? r.json() : null)).catch(() => null);
 
       const [geoRes, alertsRes] = await Promise.all([
@@ -1686,16 +1762,20 @@
       renderMapAndList();
       loadFrontlineStats();
 
-      raionsPromise.then((rData) => {
-        if (rData) {
-          raionsData = rData;
-          renderMapAndList();
-        }
-      });
+      fetch('/karta-trevog/ukraine-raions.json')
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null)
+        .then((rData) => {
+          if (rData) {
+            raionsData = rData;
+            renderMapAndList();
+          }
+        });
       threatsPromise.then((tData) => {
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
           if (tData.dailyStats) latestDailyStats = tData.dailyStats;
+          if (tData.forecast) latestForecast = tData.forecast;
           renderMapAndList();
           renderThreats();
         }

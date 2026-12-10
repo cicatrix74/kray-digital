@@ -1580,6 +1580,7 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
 ];
 
 let cachedAirThreats: AirThreatItem[] = [];
+let cachedThreatForecast: any = null;
 let lastAirThreatsFetch = 0;
 
 function getRaionAliases(raion: string): string[] {
@@ -1718,13 +1719,23 @@ function parseThreatItemsFromText(opts: {
       return true;
     });
 
-    // Preposition-aware swap: "для/загроза/по <Target> ... з/із/через/від <Source>"
+    const dirSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
+    const explicitWest = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${dirSuffix}(?:$|[^а-яіїєґ])|західн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+    const explicitEast = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${dirSuffix}(?:$|[^а-яіїєґ])|східн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+    const explicitSouth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${dirSuffix}(?:$|[^а-яіїєґ])|південн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+    const explicitNorth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${dirSuffix}(?:$|[^а-яіїєґ])|північн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+
+    // Preposition-aware & course-aware swap: "для/загроза/по <Target> ... з/із/через/від/біля <Source>"
+    let secondWasSource = false;
     if (filteredMatched.length >= 2) {
       const firstPrefix = lower.slice(Math.max(0, filteredMatched[0].idx - 16), filteredMatched[0].idx);
       const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
       const firstIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(firstPrefix);
-      const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля)\s*$/i.test(secondPrefix);
-      if (firstIsTarget && secondIsSource) {
+      const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
+      secondWasSource = secondIsSource;
+      const westSwap = explicitWest && filteredMatched[0].coords[1] < filteredMatched[1].coords[1] - 0.15;
+      const eastSwap = explicitEast && filteredMatched[0].coords[1] > filteredMatched[1].coords[1] + 0.15;
+      if ((firstIsTarget && secondIsSource) || (secondIsSource && (westSwap || eastSwap))) {
         filteredMatched = [filteredMatched[1], filteredMatched[0]];
       }
     }
@@ -1732,16 +1743,22 @@ function parseThreatItemsFromText(opts: {
     let sourceLoc = filteredMatched[0];
     let targetLoc = filteredMatched[filteredMatched.length - 1];
 
-    // Anti-rear-to-front guard: prevent arrows flying eastward from deep rear/west into frontline unless explicitly "на схід"
+    // Anti-rear-to-front & course-contradiction guard
     let forceSinglePoint = false;
     if (filteredMatched.length >= 2 && kind !== 'explosion' && kind !== 'ppo') {
-      const explicitEast = /на\s+схід|курс\s+схід|в\s+бік\s+сходу/i.test(lower);
       const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
       const isExternalOrigin = sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь' || sourceLoc.oblast === 'АР Крим';
       const maxSpanDeg = kind === 'kab' ? 1.3 : (isExternalOrigin ? 9.5 : 4.5);
       const fliesEastFromRear = !isExternalOrigin && sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
-      if (fliesEastFromRear || spanDeg > maxSpanDeg) {
-        if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveInAlerts(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
+      const contradictsCourse =
+        (explicitWest && sourceLoc.coords[1] < targetLoc.coords[1] - 0.15) ||
+        (explicitEast && sourceLoc.coords[1] > targetLoc.coords[1] + 0.15) ||
+        (explicitNorth && sourceLoc.coords[0] > targetLoc.coords[0] + 0.15) ||
+        (explicitSouth && sourceLoc.coords[0] < targetLoc.coords[0] - 0.15);
+      if (fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
+        if (contradictsCourse && secondWasSource) {
+          targetLoc = sourceLoc;
+        } else if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveInAlerts(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
           targetLoc = sourceLoc;
         }
         forceSinglePoint = true;
@@ -1940,10 +1957,145 @@ function getDailyStatsPayload() {
   return { date: dailyThreatStats.date, total, shotDown, counts: { ...c } };
 }
 
+function computeThreatForecast(
+  threats: AirThreatItem[],
+  alertsData: any,
+  recentPosts: { cleanText: string; pubMs: number; handle: string }[],
+  now: number,
+) {
+  let mig31k = false;
+  let strategicAviation = false;
+  let seaCarriers = false;
+  let ballisticTrigger = false;
+  let tacticalAviation = false;
+
+  for (const p of recentPosts) {
+    const t = (p.cleanText || '').toLowerCase();
+    if (!t || (t.includes('відбій') && !t.includes('загроз') && !t.includes('зліт') && !t.includes('пуск'))) continue;
+    if (/міг-?31|миг-?31/i.test(t)) mig31k = true;
+    if (/ту-?95|ту-?22|стратегічн.*авіац/i.test(t)) strategicAviation = true;
+    if (/калібр|ракетоносі[їй]/i.test(t)) seaCarriers = true;
+    if (/загроз[аи]\s+(?:застосування\s+)?баліст|балістичн.*загроз/i.test(t)) ballisticTrigger = true;
+    if (/тактичн.*авіац/i.test(t)) tacticalAviation = true;
+  }
+
+  let missileCount = 0;
+  let droneCount = 0;
+  let kabCount = 0;
+  const oblastHits = new Map<string, number>();
+
+  for (const thr of threats) {
+    if (!thr) continue;
+    if (thr.kind === 'missile' || thr.kind === 'ballistic' || thr.kind === 'banderol') missileCount += 1;
+    else if (thr.kind === 'drone' || thr.kind === 'jet_drone' || thr.kind === 'recon') droneCount += 1;
+    else if (thr.kind === 'kab') kabCount += 1;
+
+    if (thr.oblast && thr.oblast !== 'РФ' && thr.oblast !== 'Білорусь') {
+      oblastHits.set(thr.oblast, (oblastHits.get(thr.oblast) || 0) + 1);
+    }
+  }
+
+  let redCount = 0;
+  let yellowCount = 0;
+  const regionScores = new Map<string, { oblast: string; status: 'red' | 'yellow' | 'green'; threats: number; weight: number }>();
+
+  const states = (alertsData && alertsData.states) ? alertsData.states : {};
+  for (const [oblast, info] of Object.entries(states) as [string, any][]) {
+    if (!info) continue;
+    const isRed = Boolean(info.enabled);
+    const districts = info.districts || {};
+    const isYellow = !isRed && Object.values(districts).some((dv: any) => dv && dv.enabled);
+    if (isRed) redCount += 1;
+    else if (isYellow) yellowCount += 1;
+
+    const thrHits = oblastHits.get(oblast) || 0;
+    const st: 'red' | 'yellow' | 'green' = isRed ? 'red' : (isYellow ? 'yellow' : 'green');
+    const weight = thrHits * 4 + (isRed ? 2 : (isYellow ? 1 : 0));
+    if (weight > 0) {
+      regionScores.set(oblast, { oblast, status: st, threats: thrHits, weight });
+    }
+  }
+  for (const [oblast, thrHits] of oblastHits.entries()) {
+    if (!regionScores.has(oblast)) {
+      regionScores.set(oblast, { oblast, status: 'yellow', threats: thrHits, weight: thrHits * 4 });
+    }
+  }
+
+  const kyivHour = Number(
+    new Date(now).toLocaleString('en-US', { timeZone: 'Europe/Kyiv', hour: 'numeric', hour12: false }),
+  ) % 24;
+  const isNightWindow = kyivHour >= 22 || kyivHour < 6;
+  const isTransitionWindow = !isNightWindow && ((kyivHour >= 6 && kyivHour < 9) || (kyivHour >= 19 && kyivHour < 22));
+
+  let score = 0;
+  const reasons: { uk: string; ru: string; en: string }[] = [];
+
+  if (mig31k) {
+    score += 25;
+    reasons.push({ uk: 'Згадка МіГ-31К у зведеннях (загроза Кинджалів)', ru: 'Упоминание МиГ-31К в сводках (угроза Кинжалов)', en: 'MiG-31K activity reported (Kinzhal risk)' });
+  }
+  if (strategicAviation) {
+    score += 25;
+    reasons.push({ uk: 'Активність стратегічної авіації (Ту-95МС / Ту-22М3)', ru: 'Активность стратегической авиации (Ту-95МС / Ту-22М3)', en: 'Strategic aviation activity (Tu-95MS / Tu-22M3)' });
+  }
+  if (seaCarriers) {
+    score += 15;
+    reasons.push({ uk: 'Загроза морських ракетоносіїв / «Калібрів»', ru: 'Угроза морских ракетоносителей / «Калибров»', en: 'Sea-launched Kalibr missile risk' });
+  }
+  if (ballisticTrigger) {
+    score += 15;
+    reasons.push({ uk: 'Попередження про загрозу балістики', ru: 'Предупреждение об угрозе баллистики', en: 'Ballistic threat warning active' });
+  }
+  if (missileCount > 0) {
+    score += Math.min(35, missileCount * 15);
+    reasons.push({ uk: `Активні ракетні цілі на карті: ${missileCount}`, ru: `Активные ракетные цели на карте: ${missileCount}`, en: `Active missile targets on map: ${missileCount}` });
+  }
+  if (droneCount > 0) {
+    score += Math.min(25, droneCount * 5);
+    reasons.push({ uk: `Активна хвиля БПЛА на карті: ${droneCount}`, ru: `Активная волна БПЛА на карте: ${droneCount}`, en: `Active UAV wave on map: ${droneCount}` });
+  }
+  if (kabCount > 0 || tacticalAviation) {
+    score += 10;
+    reasons.push({ uk: `Активність тактичної авіації / КАБ у прикордонні`, ru: `Активность тактической авиации / КАБ у границы`, en: `Tactical aviation / KAB activity near borders` });
+  }
+  if (redCount + yellowCount > 0) {
+    score += Math.min(20, (redCount + yellowCount) * 2);
+    reasons.push({ uk: `Тривоги зараз: ${redCount} червоних, ${yellowCount} часткових`, ru: `Тревоги сейчас: ${redCount} красных, ${yellowCount} частичных`, en: `Active alerts: ${redCount} red, ${yellowCount} partial` });
+  }
+  if (isNightWindow) {
+    score += 15;
+    reasons.push({ uk: 'Нічне вікно підвищеної активності БПЛА (22:00–06:00)', ru: 'Ночное окно повышенной активности БПЛА (22:00–06:00)', en: 'Nighttime UAV activity window (22:00–06:00)' });
+  } else if (isTransitionWindow) {
+    score += 5;
+    reasons.push({ uk: 'Вечірній/ранковий перехідний період', ru: 'Вечерний/утренний переходный период', en: 'Evening/morning transition window' });
+  }
+
+  if (reasons.length === 0) {
+    reasons.push({ uk: 'Активних пусків та хвиль у зведеннях не зафіксовано', ru: 'Активных пусков и волн в сводках не зафиксировано', en: 'No active launches or waves reported' });
+  }
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const level: 'low' | 'elevated' | 'high' | 'critical' =
+    score >= 75 ? 'critical' : (score >= 50 ? 'high' : (score >= 25 ? 'elevated' : 'low'));
+
+  const topRegions = Array.from(regionScores.values())
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 6);
+
+  return {
+    score,
+    level,
+    reasons,
+    topRegions,
+    triggers: { mig31k, strategicAviation, seaCarriers, ballisticTrigger, tacticalAviation },
+    updatedAt: new Date(now).toISOString(),
+  };
+}
+
 app.get('/api/air-threats', async (_req, res) => {
   const now = Date.now();
   if (now - lastAirThreatsFetch < 45000 && cachedAirThreats.length >= 0 && lastAirThreatsFetch > 0) {
-    return res.json({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: getDailyStatsPayload() });
+    return res.json({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: getDailyStatsPayload(), forecast: cachedThreatForecast });
   }
 
   try {
@@ -1968,6 +2120,8 @@ app.get('/api/air-threats', async (_req, res) => {
     const { startOfDayUtcMs } = getKyivDayInfo(now);
     const parsed: AirThreatItem[] = [];
     const dailyItems: AirThreatItem[] = [];
+    const recentPosts: { cleanText: string; pubMs: number; handle: string }[] = [];
+    const forecastCutoffMs = now - 90 * 60 * 1000;
     const officialSummaries: { url: string; publishedAt: string; count: number }[] = [];
     const seenKeys = new Set<string>();
     const dailySeenKeys = new Set<string>();
@@ -1989,6 +2143,9 @@ app.get('/api/air-threats', async (_req, res) => {
         const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
         const pubMs = Date.parse(publishedAt);
         const itemUrl = linkMatch ? linkMatch[1] : `https://t.me/s/${src.handle}`;
+        if (!Number.isFinite(pubMs) || pubMs >= forecastCutoffMs) {
+          recentPosts.push({ cleanText, pubMs: pubMs || now, handle: src.handle });
+        }
         if (src.handle === 'kpszsu') {
           const officialCount = parseOfficialShotDownFromText(cleanText);
           if (officialCount > 0) officialSummaries.push({ url: itemUrl, publishedAt, count: officialCount });
@@ -2027,10 +2184,11 @@ app.get('/api/air-threats', async (_req, res) => {
 
     recordDailyThreatItems(dailyItems, now, officialSummaries);
     cachedAirThreats = parsed;
+    cachedThreatForecast = computeThreatForecast(parsed, alertsData, recentPosts, now);
     lastAirThreatsFetch = now;
-    res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyStatsPayload() });
+    res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyStatsPayload(), forecast: cachedThreatForecast });
   } catch {
-    res.json({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyStatsPayload() });
+    res.json({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyStatsPayload(), forecast: cachedThreatForecast });
   }
 });
 
