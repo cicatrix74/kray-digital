@@ -916,7 +916,60 @@ async function searchYasnoLiveAddresses(
     })
   );
 
-  return resolved.filter(Boolean);
+  return deduplicateAddressResults(resolved.filter(Boolean));
+}
+
+function parseStreetCanonical(streetStr: string) {
+  const s = String(streetStr || '').toLowerCase().replace(/[’'`.,]/g, ' ').replace(/\s+/g, ' ').trim();
+  const typeMap: [RegExp, string][] = [
+    [/^(?:вулиця|вул|улица|ул)\s+/, 'вул'],
+    [/^(?:проспект|просп|пр-т|пр)\s+/, 'просп'],
+    [/^(?:провулок|пров|переулок|пер)\s+/, 'пров'],
+    [/^(?:бульвар|бул)\s+/, 'бул'],
+    [/^(?:площа|площадь|пл)\s+/, 'пл'],
+    [/^(?:шосе|шоссе)\s+/, 'шосе'],
+    [/^(?:ж\/м|жм)\s+/, 'жм'],
+  ];
+  let type = '';
+  let rest = s;
+  for (const [re, canon] of typeMap) {
+    if (re.test(rest)) {
+      type = canon;
+      rest = rest.replace(re, '').trim();
+      break;
+    }
+  }
+  const words = rest.split(/\s+/).filter(Boolean).sort();
+  return { type, words, sortedKey: `${type}|${words.join(' ')}` };
+}
+
+function deduplicateAddressResults(items: any[]) {
+  const out: any[] = [];
+  const seenExact = new Set<string>();
+  for (const item of items) {
+    if (!item || !item.street) continue;
+    const canon = parseStreetCanonical(item.street);
+    const cityKey = String(item.city || '').toLowerCase().trim();
+    const bldKey = String(item.matchedRange || item.building || '').toLowerCase().trim();
+    const exactKey = `${cityKey}|${canon.sortedKey}|${bldKey}`;
+    if (seenExact.has(exactKey)) continue;
+    const dupSubset = out.some((kept: any) => {
+      const kCity = String(kept.city || '').toLowerCase().trim();
+      const kBld = String(kept.matchedRange || kept.building || '').toLowerCase().trim();
+      if (kCity !== cityKey || kBld !== bldKey) return false;
+      if (!item.needsBuilding && String(kept.group) !== String(item.group)) return false;
+      const kCanon = parseStreetCanonical(kept.street);
+      if (kCanon.type !== canon.type) return false;
+      const a = kCanon.words;
+      const b = canon.words;
+      if (!a.length || !b.length) return false;
+      return a.every(w => b.includes(w)) || b.every(w => a.includes(w));
+    });
+    if (dupSubset) continue;
+    seenExact.add(exactKey);
+    out.push(item);
+  }
+  return out;
 }
 
 app.get('/api/search', async (req, res) => {

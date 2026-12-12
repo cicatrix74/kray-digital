@@ -1638,8 +1638,44 @@ async function performAddressSearch() {
     const data = await res.json();
     if (reqId !== searchRequestSeq) return;
     if (data.results && data.results.length > 0) {
-      searchResults.innerHTML = '';
+      const dedupedResults = [];
+      const seenKeys = new Set();
+      const parseCanon = (str) => {
+        let s = String(str || '').toLowerCase().replace(/[’'`.,]/g, ' ').replace(/\s+/g, ' ').trim();
+        let type = '';
+        for (const [re, canon] of [
+          [/^(?:вулиця|вул|улица|ул)\s+/, 'вул'],
+          [/^(?:проспект|просп|пр-т|пр)\s+/, 'просп'],
+          [/^(?:провулок|пров|переулок|пер)\s+/, 'пров'],
+          [/^(?:бульвар|бул)\s+/, 'бул'],
+          [/^(?:площа|площадь|пл)\s+/, 'пл'],
+        ]) {
+          if (re.test(s)) { type = canon; s = s.replace(re, '').trim(); break; }
+        }
+        const words = s.split(/\s+/).filter(Boolean).sort();
+        return { type, words, sortedKey: `${type}|${words.join(' ')}` };
+      };
       data.results.forEach(item => {
+        if (!item || !item.street) return;
+        const c = parseCanon(item.street);
+        const cityKey = String(item.city || '').toLowerCase().trim();
+        const bldKey = String(item.matchedRange || item.building || '').toLowerCase().trim();
+        const exactKey = `${cityKey}|${c.sortedKey}|${bldKey}`;
+        if (seenKeys.has(exactKey)) return;
+        const dupSub = dedupedResults.some(kept => {
+          if (String(kept.city || '').toLowerCase().trim() !== cityKey) return false;
+          if (String(kept.matchedRange || kept.building || '').toLowerCase().trim() !== bldKey) return false;
+          if (!item.needsBuilding && String(kept.group) !== String(item.group)) return false;
+          const kc = parseCanon(kept.street);
+          return kc.type === c.type && kc.words.length > 0 && c.words.length > 0 &&
+            (kc.words.every(w => c.words.includes(w)) || c.words.every(w => kc.words.includes(w)));
+        });
+        if (dupSub) return;
+        seenKeys.add(exactKey);
+        dedupedResults.push(item);
+      });
+      searchResults.innerHTML = '';
+      dedupedResults.forEach(item => {
         const div = document.createElement('div');
         div.className = 'search-result-item';
 
