@@ -1180,9 +1180,18 @@ function renderFlipCountdown(hStr, mStr, sStr) {
       const oldVal = card.dataset.val;
       if (oldVal === d) return;
       card.dataset.val = d;
+      if (card._flipTimer) {
+        clearTimeout(card._flipTimer);
+        card._flipTimer = null;
+      }
       const topSpan = card.querySelector('.kt-top > span');
       const botSpan = card.querySelector('.kt-bot > span');
       card.querySelectorAll('.kt-flap-t, .kt-flap-b').forEach((n) => n.remove());
+      if (document.hidden) {
+        if (topSpan) topSpan.textContent = d;
+        if (botSpan) botSpan.textContent = d;
+        return;
+      }
       if (topSpan) topSpan.textContent = d;
       if (botSpan) botSpan.textContent = oldVal;
       const flapT = document.createElement('div');
@@ -1193,10 +1202,11 @@ function renderFlipCountdown(hStr, mStr, sStr) {
       flapB.innerHTML = `<span>${d}</span>`;
       card.appendChild(flapT);
       card.appendChild(flapB);
-      setTimeout(() => {
+      card._flipTimer = setTimeout(() => {
         if (botSpan) botSpan.textContent = d;
         flapT.remove();
         flapB.remove();
+        card._flipTimer = null;
       }, 480);
     });
     labels.forEach((lbl, idx) => {

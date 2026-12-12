@@ -1291,14 +1291,18 @@ body {
 }
 
 .kt-flip {
+  --flip-h: 48px;
   position: relative;
-  width: 32px;
-  height: 46px;
-  border-radius: 6px;
-  perspective: 220px;
+  width: 34px;
+  height: var(--flip-h);
+  border-radius: 7px;
+  border: 1px solid rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+  perspective: 240px;
   font-family: 'Inter', system-ui, sans-serif;
-  font-size: 26px;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 27px;
+  font-weight: 800;
   text-align: center;
   user-select: none;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38);
@@ -1314,41 +1318,37 @@ body {
   height: 50%;
   overflow: hidden;
   backface-visibility: hidden;
+  border: none;
 }
 
 .kt-flip .kt-top,
 .kt-flip .kt-flap-t {
   top: 0;
-  border-radius: 6px 6px 0 0;
   background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
   color: #f9fafb;
-  border: 1px solid #111827;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
 }
 
 .kt-flip .kt-bot,
 .kt-flip .kt-flap-b {
   bottom: 0;
-  border-radius: 0 0 6px 6px;
   background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
   color: #f9fafb;
-  border: 1px solid #111827;
-  border-top: none;
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.22);
 }
 
 .kt-flip .kt-top > span,
 .kt-flip .kt-flap-t > span {
   display: block;
-  height: 46px;
-  line-height: 46px;
+  height: var(--flip-h);
+  line-height: var(--flip-h);
 }
 
 .kt-flip .kt-bot > span,
 .kt-flip .kt-flap-b > span {
   display: block;
-  height: 46px;
-  line-height: 46px;
-  transform: translateY(-23px);
+  height: var(--flip-h);
+  line-height: var(--flip-h);
+  transform: translateY(calc(var(--flip-h) / -2));
 }
 
 .kt-flip .kt-flap-t {
@@ -2690,8 +2690,9 @@ body {
   }
 
   .kt-flip {
+    --flip-h: 60px;
     width: 42px;
-    height: 60px;
+    height: var(--flip-h);
     font-size: 34px;
     border-radius: 8px;
   }
