@@ -19,5 +19,5 @@ https://kray-digital.pages.dev/*
 /karta-trevog/*.css
   Cache-Control: public, max-age=604800
 
-/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/vendor/*
+/svitlo-dnipro/vendor/*
   Cache-Control: public, max-age=31536000, immutable

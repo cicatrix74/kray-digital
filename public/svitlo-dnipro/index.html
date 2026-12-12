@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="uk">
 <head>
   <meta charset="UTF-8">
@@ -9,12 +9,12 @@
   <meta property="og:title" content="Графік відключень світла: Дніпро та Дніпропетровська область — ДТЕК Live">
   <meta property="og:description" content="Офіційний онлайн графік відключень світла в Дніпрі та області. Дізнайтесь підгрупу за адресою та час перемикання.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://kray-digital.pp.ua/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/">
+  <meta property="og:url" content="https://kray-digital.pp.ua/svitlo-dnipro/">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <link rel="canonical" href="https://kray-digital.pp.ua/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/">
+  <link rel="canonical" href="https://kray-digital.pp.ua/svitlo-dnipro/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="theme-color" content="#0f131e">
-  <base href="/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/">
+  <base href="/svitlo-dnipro/">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
 
   <!-- Google Analytics 4 (GA4: G-DXN3LJEFFF) & Google Tag Manager (GTM-5TLVJ2GK) -->
@@ -60,8 +60,8 @@
       },
       {
         "@type": "WebPage",
-        "@id": "https://kray-digital.pp.ua/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti#webpage",
-        "url": "https://kray-digital.pp.ua/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/",
+        "@id": "https://kray-digital.pp.ua/svitlo-dnipro#webpage",
+        "url": "https://kray-digital.pp.ua/svitlo-dnipro/",
         "name": "Графік відключень світла — Дніпро та Дніпропетровська область ДТЕК 2026",
         "isPartOf": { "@id": "https://kray-digital.pp.ua/#website" },
         "description": "Актуальний онлайн-графік відключень електроенергії у Дніпрі та Дніпропетровській області (відкриті дані ДТЕК, ЦЕК, YASNO). Пошук черги за адресою будинку, інтерактивна карта та зворотний відлік.",
@@ -75,7 +75,7 @@
             "name": "Як дізнатися свою чергу та номер підгрупи відключень світла у Дніпрі?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Скористайтеся формою пошуку вгорі сторінки: виберіть місто (Дніпро, Кривий Ріг тощо), почніть вводити назву вулиці та номер будинку. Сервіс миттєво визначить вашу підгрупу ДТЕК чи ЦЕК (від 1.1 до 6.2) та збереже вибір у кеші браузера."
+              "text": "Скористайтеся формою пошуку вгорі сторінки: виберіть місто (Дніпро, Кривий Ріг тощо), почніть вводити назву вулиці та номер будинку. Сервіс миттєво визначить вашу підгрупу ДТЕК чи ЦЕК (від 1.1 до 18.1) та збереже вибір у кеші браузера."
             }
           },
           {
@@ -107,13 +107,13 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=5.9">
+  <link rel="stylesheet" href="./style.css?v=6.0">
   <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="./vendor/leaflet/leaflet.css"></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
 </head>
 <body>
   <!-- PC Ambient Background: Glowing street lanterns (Desktop only) -->
@@ -251,8 +251,8 @@
         <div class="current-status-card" id="statusCard">
           <div class="status-left">
             <div class="status-indicator-badge" id="statusBadge">
-              <span class="status-icon" id="statusIcon">💡</span>
-              <span class="status-title" id="statusTitle" data-i18n="statusPowerOn">Світло зараз Є</span>
+              <span class="status-icon" id="statusIcon">⏳</span>
+              <span class="status-title" id="statusTitle" data-i18n="statusLoading">Перевірка статусу...</span>
             </div>
             <div class="status-location-info">
               <span id="activeProviderLabel" data-i18n="providerDtek">ДТЕК Дніпровські електромережі</span> • 
@@ -390,15 +390,15 @@
           <div class="status-right" id="statusRight">
             <div class="countdown-block" id="countdownBlock">
               <div class="countdown-label" id="countdownLabel" data-i18n="countdownPowerStatus">Статус електропостачання:</div>
-              <div class="countdown-timer" id="countdownTimer">--:--:--</div>
+              <div class="countdown-timer" id="countdownTimer"><span class="skeleton-timer" aria-label="Завантаження..."></span></div>
               <div class="countdown-sub" id="countdownSub" data-i18n="countdownCalc">Розрахунок часу...</div>
             </div>
           </div>
         </div>
 
         <!-- Dynamic DTEK-style Detailed Outage Notice -->
-        <div class="dtek-official-notice" id="dtekOfficialNotice" style="display: none;">
-          <div class="dtek-notice-lead" id="dtekNoticeLead">За вашою адресою в даний момент відсутня електроенергія</div>
+        <div class="dtek-official-notice" id="dtekOfficialNotice" hidden style="display: none;">
+          <div class="dtek-notice-lead" id="dtekNoticeLead"></div>
           <div class="dtek-notice-row">
             <span class="dtek-notice-label" id="dtekLabelReason">Причина:</span>
             <strong class="dtek-notice-val" id="dtekValReason">—</strong>
@@ -534,7 +534,7 @@
         </div>
       </section>
 
-      <!-- Matrix of ALL Subgroups (1.1 - 6.2) -->
+      <!-- Matrix of ALL Subgroups (1.1 - 18.1) -->
       <section class="matrix-section">
         <details class="details-accordion" id="matrixAccordion" open>
           <summary style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -622,7 +622,7 @@
             <div class="seo-faq-grid">
               <div class="faq-item">
                 <div class="faq-question">Як швидко визначити свою підгрупу відключень?</div>
-                <div class="faq-answer">Скористайтеся рядком швидкого пошуку вище. Оберіть місто, почніть вводити назву вулиці та номер будинку. Система автоматично визначить підгрупу (від 1.1 до 6.2) та збереже її у пам'яті браузера для миттєвого доступу без повторного введення.</div>
+                <div class="faq-answer">Скористайтеся рядком швидкого пошуку вище. Оберіть місто, почніть вводити назву вулиці та номер будинку. Система автоматично визначить підгрупу (від 1.1 до 18.1) та збереже її у пам'яті браузера для миттєвого доступу без повторного введення.</div>
               </div>
               <div class="faq-item">
                 <div class="faq-question">Чому в сусідньому будинку чи під'їзді є світло, а у нас немає?</div>
@@ -641,7 +641,7 @@
         </div>
 
         <!-- RUSSIAN SEO BLOCK -->
-        <div class="seo-lang-block" data-lang="ru" style="display: none;">
+        <div class="seo-lang-block" data-lang="ru" hidden style="display: none;">
           <div class="seo-badge-pill">⚡ Справочник и аналитика энергосистемы Днепропетровщины</div>
           <h2>График отключений света в Днепре и Днепропетровской области: онлайн расписание ДТЭК, ЦЭК и YASNO</h2>
           <p class="seo-lead">
@@ -704,7 +704,7 @@
         </div>
 
         <!-- ENGLISH SEO BLOCK -->
-        <div class="seo-lang-block" data-lang="en" style="display: none;">
+        <div class="seo-lang-block" data-lang="en" hidden style="display: none;">
           <div class="seo-badge-pill">⚡ Dnipropetrovsk Power Grid Intelligence & Analytics</div>
           <h2>Power Outage Schedule in Dnipro & Region: Live DTEK, CEK & YASNO Monitoring</h2>
           <p class="seo-lead">
@@ -748,7 +748,7 @@
             <div class="seo-faq-grid">
               <div class="faq-item">
                 <div class="faq-question">How do I find my outage subgroup by address?</div>
-                <div class="faq-answer">Use the address search tool at the top of the page. Select your municipality, type your street and building number. The system will look up your DTEK or CEK subgroup (1.1 to 6.2) and store it in your browser for seamless return visits.</div>
+                <div class="faq-answer">Use the address search tool at the top of the page. Select your municipality, type your street and building number. The system will look up your DTEK or CEK subgroup (1.1 to 18.1) and store it in your browser for seamless return visits.</div>
               </div>
               <div class="faq-item">
                 <div class="faq-question">Why does a neighboring building have electricity while ours is cut?</div>
@@ -780,6 +780,10 @@
         <span data-i18n="footerSource">Джерело даних: відкриті графіки ДТЕК Дніпровські електромережі / ЦЕК / YASNO</span>
       </div>
     </div>
+    <div class="container footer-studio-cta">
+      <span data-i18n="footerStudioText">Розробка складних веб-сервісів та парсерів під ключ —</span>
+      <a href="/" class="footer-studio-link" id="footerStudioLink">KRAY DIGITAL</a>
+    </div>
   </footer>
 
   <!-- Scroll to Top Button (Matching Main Landing Page) -->
@@ -792,8 +796,8 @@
 
   <script defer src="/shared/site-footer.js"></script>
   <script src="./vendor/leaflet/leaflet.js"></script>
-  <script src="./i18n.js?v=4.8"></script>
-  <script src="./app.js?v=6.1"></script>
+  <script src="./i18n.js?v=4.9"></script>
+  <script src="./app.js?v=6.2"></script>
   <script src="./map.js?v=5.1"></script>
 </body>
 </html>

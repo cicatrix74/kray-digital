@@ -23,7 +23,7 @@ const PORT = process.env.PORT || 3000;
 app.use(compression());
 app.use(express.json({ limit: '50mb' }));
 
-const RESTRICTED_RU_PATHS = /^\/(?:ru|en)?\/?(?:karta-trevog|grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti)(?:\/|$)/i;
+const RESTRICTED_RU_PATHS = /^\/(?:ru|en)?\/?(?:karta-trevog|svitlo-dnipro|grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti)(?:\/|$)/i;
 const RU_CRAWLER_RE = /yandex|mail\.ru_bot|sputnikbot|rambler/i;
 app.use((req, res, next) => {
   if (RESTRICTED_RU_PATHS.test(req.path)) {
@@ -53,7 +53,7 @@ const ai = new GoogleGenAI({
 });
 
 // Outage Monitoring Providers & Data
-const OUTAGES_DIR = path.resolve(process.cwd(), 'public/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti');
+const OUTAGES_DIR = path.resolve(process.cwd(), 'public/svitlo-dnipro');
 const STREETS_PATH = path.join(OUTAGES_DIR, 'data/streets-dnipro.json');
 let DNIPRO_STREETS: any[] = [];
 if (fs.existsSync(STREETS_PATH)) {
@@ -1254,8 +1254,18 @@ function registerMultilingualTool(slug: string, sourceDir: string) {
   }
 }
 
-// Outage Schedule Page Route
-registerMultilingualTool('grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti', OUTAGES_DIR);
+// Outage Schedule Page Route & 301 Redirects from legacy long URL
+for (const langPrefix of ['', '/ru', '/en']) {
+  const legacyBase = `${langPrefix}/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti`;
+  const targetBase = `${langPrefix}/svitlo-dnipro`;
+  app.get([legacyBase, `${legacyBase}/*`], (req, res) => {
+    const rest = req.params[0] ? String(req.params[0]).replace(/^\/+/, '') : '';
+    const qsIdx = req.originalUrl.indexOf('?');
+    const qs = qsIdx >= 0 ? req.originalUrl.slice(qsIdx) : '';
+    return res.redirect(301, `${targetBase}/${rest}${qs}`);
+  });
+}
+registerMultilingualTool('svitlo-dnipro', OUTAGES_DIR);
 
 // Air Raid Alerts Live API (/api/air-alerts) with raion-level red/yellow/green support
 let cachedAirAlerts: any = null;
@@ -2336,6 +2346,7 @@ app.get('/api/region-threats', async (req, res) => {
             textMatch[1].replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, ' '),
           ).replace(/[ \t]+/g, ' ').replace(/\n\s+/g, '\n').trim();
           if (cleanText.length < 8) continue;
+          if (/(?<!\d)\d{4}(?:[\s\u00A0\-–—.]?\d{4}){3}(?!\d)|(?<!\d)\d{4}[\s\u00A0\-–—.]\d{4}[\s\u00A0\-–—.]\*{4}[\s\u00A0\-–—.]\d{4}(?!\d)/.test(cleanText)) continue;
           const timeMatch = block.match(/<time[^>]*datetime="([^"]+)"/i);
           const linkMatch = block.match(/class="tgme_widget_message_date"[^>]*href="([^"]+)"/i);
           collected.push({

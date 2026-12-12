@@ -310,7 +310,7 @@ async function loadProviders() {
   }
 }
 
-// Render 12 Subgroup Buttons (1.1 - 6.2)
+// Render 18 Subgroup Buttons (1.1 - 18.1)
 function renderSubgroupButtons() {
   subgroupGrid.innerHTML = '';
   const subPrefix = window.i18n ? window.i18n.t('subgroupPrefix') : 'Підгрупа';
@@ -1234,7 +1234,10 @@ function updateLiveStatusCard() {
   updateGroupSelectionVisibility();
   if (!currentGroup && !savedStreet) {
     const dtekNotice = document.getElementById('dtekOfficialNotice');
-    if (dtekNotice) dtekNotice.style.display = 'none';
+    if (dtekNotice) {
+      dtekNotice.hidden = true;
+      dtekNotice.style.display = 'none';
+    }
     return;
   }
   if (!scheduleData || !scheduleData.today) return;
@@ -1328,6 +1331,7 @@ function updateLiveStatusCard() {
             : 'Графіки стабілізаційних відключень не діють. Час відновлення світла може змінюватись відповідно до ситуації в енергосистемі та команд НЕК Укренерго');
       }
 
+      dtekNotice.hidden = false;
       dtekNotice.style.display = 'block';
     }
     
@@ -1340,7 +1344,10 @@ function updateLiveStatusCard() {
 
   // Як тільки графіки стають стабілізаційні — приховуємо червоний банер, детальну картку і ОДРАЗУ виводимо таймер
   const dtekNotice = document.getElementById('dtekOfficialNotice');
-  if (dtekNotice) dtekNotice.style.display = 'none';
+  if (dtekNotice) {
+    dtekNotice.hidden = true;
+    dtekNotice.style.display = 'none';
+  }
   setEmergencyBannerVisible(false);
   if (countdownCol) {
     countdownCol.style.display = 'block';

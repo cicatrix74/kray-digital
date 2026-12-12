@@ -1,4 +1,4 @@
-const RESTRICTED_RU_PATHS = /^\/(?:ru|en)?\/?(?:karta-trevog|grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti)(?:\/|$)/i;
+const RESTRICTED_RU_PATHS = /^\/(?:ru|en)?\/?(?:karta-trevog|svitlo-dnipro)(?:\/|$)/i;
 const RU_CRAWLER_RE = /yandex|mail\.ru_bot|sputnikbot|rambler/i;
 
 export async function onRequest(context) {

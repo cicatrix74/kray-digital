@@ -28,6 +28,7 @@
       placeholderStreet: 'Вулиця (напр. Мандриківська, Миру, Гагаріна)...',
       placeholderBld: 'Буд....',
       btnFind: 'Знайти',
+      statusLoading: 'Перевірка статусу...',
       statusPowerOn: 'Світло зараз Є',
       statusPowerMaybe: 'Можливе відключення',
       statusPowerOff: 'Світло ВІДСУТНЄ',
@@ -69,6 +70,7 @@
       matrixDownloadBtn: 'Завантажити PNG',
       footerCopyright: 'неофіційний ресурс онлайн-моніторингу графіків відключень для Дніпропетровської області.',
       footerSource: 'Джерело даних: відкриті графіки ДТЕК Дніпровські електромережі / ЦЕК / YASNO',
+      footerStudioText: 'Розробка складних веб-сервісів та парсерів під ключ —',
       providerDtek: 'ДТЕК Дніпровські електромережі',
       providerYasno: 'YASNO (Дніпровські енергетичні послуги)',
       providerCek: 'ПрАТ ПЕЕМ «ЦЕК» (Центральна енергетична компанія)',
@@ -119,6 +121,7 @@
       placeholderStreet: 'Улица (напр. Мандрыковская, Мира, Гагарина)...',
       placeholderBld: 'Дом...',
       btnFind: 'Найти',
+      statusLoading: 'Проверка статуса...',
       statusPowerOn: 'Свет сейчас ЕСТЬ',
       statusPowerMaybe: 'Возможное отключение',
       statusPowerOff: 'Свет ОТСУТСТВУЕТ',
@@ -160,6 +163,7 @@
       matrixDownloadBtn: 'Скачать PNG',
       footerCopyright: 'неофициальный ресурс онлайн-мониторинга графиков отключений для Днепропетровской области.',
       footerSource: 'Источник данных: открытые графики ДТЭК Днепровские электросети / ЦЭК / YASNO',
+      footerStudioText: 'Разработка сложных веб-сервисов и парсеров под ключ —',
       providerDtek: 'ДТЭК Днепровские электросети',
       providerYasno: 'YASNO (Днепровские энергетические услуги)',
       providerCek: 'ЧАО ПЭЭМ «ЦЭК» (Центральная энергетическая компания)',
@@ -210,6 +214,7 @@
       placeholderStreet: 'Street name (e.g. Mandrykivska, Heroiv, Nauky)...',
       placeholderBld: 'Bld...',
       btnFind: 'Search',
+      statusLoading: 'Checking status...',
       statusPowerOn: 'Power is ON now',
       statusPowerMaybe: 'Possible outage',
       statusPowerOff: 'Power is OFF',
@@ -251,6 +256,7 @@
       matrixDownloadBtn: 'Download PNG',
       footerCopyright: 'unofficial live power outage monitoring resource for Dnipropetrovsk region.',
       footerSource: 'Data source: open public schedules from DTEK Dnipro Grids / CEK / YASNO',
+      footerStudioText: 'Custom web services & real-time data parsers —',
       providerDtek: 'DTEK Dnipro Grids',
       providerYasno: 'YASNO (Dnipro Energy Services)',
       providerCek: 'CEK Power Grids (Dnipro & Region)',
@@ -458,10 +464,18 @@
       btn.classList.toggle('active', btn.dataset.lang === lang);
     });
 
-    // Toggle Multilingual SEO Articles
+    // Toggle Multilingual SEO Articles (if multiple exist in raw HTML)
     document.querySelectorAll('.seo-lang-block').forEach(b => {
-      b.style.display = b.dataset.lang === lang ? 'block' : 'none';
+      const show = b.dataset.lang === lang;
+      b.hidden = !show;
+      b.style.display = show ? 'block' : 'none';
     });
+
+    // Update studio link to matching language home URL
+    const studioLink = document.getElementById('footerStudioLink');
+    if (studioLink) {
+      studioLink.setAttribute('href', lang === 'ru' ? '/ru/' : (lang === 'en' ? '/en/' : '/'));
+    }
 
     // Notify other modules
     if (window.onLanguageChange) {
@@ -487,7 +501,18 @@
 
     document.querySelectorAll('.lang-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        applyLanguage(btn.dataset.lang);
+        const targetLang = btn.dataset.lang;
+        if (!targetLang) return;
+        const targetSeoBlock = document.querySelector(`.seo-lang-block[data-lang="${targetLang}"]`);
+        const p = window.location.pathname || '';
+        const slug = 'svitlo-dnipro';
+        if (!targetSeoBlock && p.includes(slug)) {
+          localStorage.setItem(STORAGE_KEY, targetLang);
+          const prefix = targetLang === 'ru' ? '/ru/' : (targetLang === 'en' ? '/en/' : '/');
+          window.location.href = `${prefix}${slug}/`;
+          return;
+        }
+        applyLanguage(targetLang);
       });
     });
   });

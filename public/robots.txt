@@ -2,25 +2,25 @@ User-agent: Yandex
 Disallow: /karta-trevog/
 Disallow: /ru/karta-trevog/
 Disallow: /en/karta-trevog/
-Disallow: /grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
-Disallow: /ru/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
-Disallow: /en/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
+Disallow: /svitlo-dnipro/
+Disallow: /ru/svitlo-dnipro/
+Disallow: /en/svitlo-dnipro/
 
 User-agent: Mail.RU_Bot
 Disallow: /karta-trevog/
 Disallow: /ru/karta-trevog/
 Disallow: /en/karta-trevog/
-Disallow: /grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
-Disallow: /ru/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
-Disallow: /en/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
+Disallow: /svitlo-dnipro/
+Disallow: /ru/svitlo-dnipro/
+Disallow: /en/svitlo-dnipro/
 
 User-agent: SputnikBot
 Disallow: /karta-trevog/
 Disallow: /ru/karta-trevog/
 Disallow: /en/karta-trevog/
-Disallow: /grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
-Disallow: /ru/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
-Disallow: /en/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/
+Disallow: /svitlo-dnipro/
+Disallow: /ru/svitlo-dnipro/
+Disallow: /en/svitlo-dnipro/
 
 User-agent: *
 Allow: /

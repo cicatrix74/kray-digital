@@ -168,7 +168,7 @@ interface ToolSeoEntry {
 
 const TOOL_PAGES: ToolSeoEntry[] = [
   {
-    slug: 'grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti',
+    slug: 'svitlo-dnipro',
     meta: {
       uk: {
         title: 'Графік відключень світла — Дніпро та Дніпропетровська область ДТЕК | KRAY DIGITAL',
@@ -494,6 +494,33 @@ for (const tool of TOOL_PAGES) {
     if (v.rewriteAssets) {
       outHtml = outHtml
         .replace(/(href|src)=["']\.\//gi, `$1="/${tool.slug}/`);
+    }
+
+    // Keep only the matching language SEO/FAQ block per language URL
+    if (outHtml.includes('class="seo-lang-block"')) {
+      const targetDataLang = v.lang === 'uk' ? 'ua' : v.lang;
+      if (targetDataLang !== 'ua') {
+        outHtml = outHtml.replace(
+          /<!-- UKRAINIAN SEO BLOCK -->[\s\S]*?(?=<!-- RUSSIAN SEO BLOCK -->)/i,
+          '',
+        );
+      }
+      if (targetDataLang !== 'ru') {
+        outHtml = outHtml.replace(
+          /<!-- RUSSIAN SEO BLOCK -->[\s\S]*?(?=<!-- ENGLISH SEO BLOCK -->)/i,
+          '',
+        );
+      }
+      if (targetDataLang !== 'en') {
+        outHtml = outHtml.replace(
+          /<!-- ENGLISH SEO BLOCK -->[\s\S]*?(?=\s*<\/section>\s*<\/div>\s*<\/main>)/i,
+          '',
+        );
+      }
+      outHtml = outHtml.replace(
+        new RegExp(`<div class="seo-lang-block" data-lang="${targetDataLang}"[^>]*>`, 'i'),
+        `<div class="seo-lang-block" data-lang="${targetDataLang}">`,
+      );
     }
 
     if (!outHtml.includes('G-DXN3LJEFFF')) {

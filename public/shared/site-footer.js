@@ -233,7 +233,7 @@
   };
 
   const ROUTE_TITLES = {
-    'grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti': {
+    'svitlo-dnipro': {
       uk: 'Графіки відключень світла',
       ru: 'Графики отключений света',
       en: 'Power Outage Schedule',
