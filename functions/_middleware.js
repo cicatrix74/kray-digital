@@ -1,9 +1,17 @@
 const RESTRICTED_RU_PATHS = /^\/(?:ru|en)?\/?(?:karta-trevog|svitlo-dnipro)(?:\/|$)/i;
+const LEGACY_OUTAGE_RE = /^\/(?:(ru|en)\/)?grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti(?:\/(.*))?$/i;
 const RU_CRAWLER_RE = /yandex|mail\.ru_bot|sputnikbot|rambler/i;
 
 export async function onRequest(context) {
   const { request, next } = context;
   const url = new URL(request.url);
+
+  const legacyMatch = url.pathname.match(LEGACY_OUTAGE_RE);
+  if (legacyMatch) {
+    const langPrefix = legacyMatch[1] ? `/${legacyMatch[1]}` : '';
+    const rest = legacyMatch[2] || '';
+    return Response.redirect(`${url.origin}${langPrefix}/svitlo-dnipro/${rest}${url.search}`, 301);
+  }
 
   if (!RESTRICTED_RU_PATHS.test(url.pathname)) {
     return next();
