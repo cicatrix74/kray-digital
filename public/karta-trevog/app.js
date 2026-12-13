@@ -3428,11 +3428,10 @@
         </div>
       </div>`;
 
-    const maxType = Math.max(1, ...sortedKinds.map((m) => getTotalByKind(counts, m.key)));
     breakdownEl.innerHTML = allRowHtml + sortedKinds.map((m) => {
       const c = getTotalByKind(counts, m.key);
       const pct = total > 0 ? Math.round((c / total) * 100) : 0;
-      const w = c > 0 ? Math.max(6, Math.round((c / maxType) * 100)) : 0;
+      const w = c > 0 && total > 0 ? Math.max(6, pct) : 0;
       const isAct = activeChartKind === m.key;
       return `
         <div class="type-breakdown-row ${isAct ? 'is-active' : ''}" data-kind="${m.key}">
