@@ -1522,29 +1522,6 @@ function deduplicateAddressResults(items) {
         };
       });
       }
-
-      if (matches.length === 0) {
-        let hash = 0;
-        for (let i = 0; i < normQuery.length; i++) hash = (hash << 5) - hash + normQuery.charCodeAt(i);
-        const autoGroup = ALL_SUBGROUPS[Math.abs(hash) % ALL_SUBGROUPS.length];
-
-        const displayCity = cityFilter && cityFilter !== 'all' 
-          ? (cityFilter.startsWith('м.') ? cityFilter : `м. ${cityFilter}`)
-          : 'м. Дніпро';
-
-        const prettyStreetName = rawStreet.charAt(0).toUpperCase() + rawStreet.slice(1);
-
-        matches.push({
-          street: prettyStreetName,
-          city: displayCity,
-          provider: 'dtek_dnipro',
-          group: autoGroup,
-          building: buildingNumber ? `буд. ${buildingNumber}` : 'всі будинки',
-          isCalculated: true,
-          ranges: [{ buildings: 'всі будинки', group: autoGroup }],
-          outage: null
-        });
-      }
     }
 
     return new Response(JSON.stringify({ success: true, results: matches.slice(0, 10) }), { headers: corsHeaders });

@@ -1734,7 +1734,13 @@ async function performAddressSearch() {
       });
       searchResults.style.display = 'block';
     } else {
-      searchResults.innerHTML = '<div style="padding:10px 14px; font-size:12px; color:#94a3b8;">Вулицю не знайдено. Введіть назву без скорочень (напр. "Хмельницького", "Поля", "Мандриківська").</div>';
+      const lang = (window.i18n && window.i18n.current) || 'ua';
+      const notFoundMsg = lang === 'en'
+        ? 'Street not found in this city. Check the spelling or clear the street name.'
+        : (lang === 'ru'
+          ? 'Улица не найдена в выбранном городе. Проверьте название (например: "Хмельницкого", "Поля").'
+          : 'Вулицю не знайдено в обраному місті. Перевірте назву (напр. "Хмельницького", "Поля").');
+      searchResults.innerHTML = `<div style="padding:10px 14px; font-size:12px; color:#94a3b8;">${notFoundMsg}</div>`;
       searchResults.style.display = 'block';
     }
   } catch (err) {
@@ -1792,10 +1798,22 @@ if (citySelect) {
   citySelect.addEventListener('change', () => {
     currentCity = citySelect.value;
     localStorage.setItem(CACHE_KEY_CITY, currentCity);
+    searchRequestSeq++;
+    addressSearch.value = '';
+    buildingInput.value = '';
+    clearSearch.style.display = 'none';
+    searchResults.style.display = 'none';
+    savedStreet = '';
+    savedBuilding = '';
+    currentAddressOutage = null;
+    window.currentAddressOutage = null;
+    localStorage.removeItem('kray_address_outage');
+    localStorage.removeItem(CACHE_KEY_STREET);
+    localStorage.removeItem(CACHE_KEY_BUILDING);
+    updateActiveAddressChip();
+    updateLocationInfo();
+    updateLiveStatusCard();
     notifyCacheSaved();
-    if (addressSearch.value.trim()) {
-      performAddressSearch();
-    }
   });
 }
 
