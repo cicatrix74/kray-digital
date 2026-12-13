@@ -1065,7 +1065,7 @@ export async function onRequest(context) {
     const todayStr = toKyivDateStr(new Date());
     const matrixSig = `${todaySched.status}|${JSON.stringify(todayMatrix)}`;
     if (!globalThis.__dailyScheduleTracker || globalThis.__dailyScheduleTracker.date !== todayStr) {
-      globalThis.__dailyScheduleTracker = { date: todayStr, sig: '', count: 0 };
+      globalThis.__dailyScheduleTracker = { date: todayStr, sig: '', count: 0, lastChangeAt: '' };
     }
     if (typeof caches !== 'undefined' && caches.default) {
       try {
@@ -1087,6 +1087,7 @@ export async function onRequest(context) {
           date: todayStr,
           sig: String(sheetSaved.sig || ''),
           count: Number(sheetSaved.count) || 0,
+          lastChangeAt: String(sheetSaved.lastChangeAt || ''),
         };
       }
     }
@@ -1098,6 +1099,7 @@ export async function onRequest(context) {
       } else if (globalThis.__dailyScheduleTracker.sig !== matrixSig) {
         globalThis.__dailyScheduleTracker.sig = matrixSig;
         globalThis.__dailyScheduleTracker.count += 1;
+        globalThis.__dailyScheduleTracker.lastChangeAt = new Date().toISOString();
         schedChanged = true;
       }
       if (schedChanged) {
@@ -1106,6 +1108,7 @@ export async function onRequest(context) {
           date: todayStr,
           count: globalThis.__dailyScheduleTracker.count,
           sig: globalThis.__dailyScheduleTracker.sig,
+          lastChangeAt: globalThis.__dailyScheduleTracker.lastChangeAt || '',
         }));
       }
       if (schedChanged && typeof caches !== 'undefined' && caches.default) {
@@ -1127,7 +1130,8 @@ export async function onRequest(context) {
       tomorrow: tomorrowSched,
       todayMatrix: todayMatrix,
       tomorrowMatrix: tomorrowMatrix,
-      scheduleChangesToday: globalThis.__dailyScheduleTracker.date === todayStr ? globalThis.__dailyScheduleTracker.count : 0
+      scheduleChangesToday: globalThis.__dailyScheduleTracker.date === todayStr ? globalThis.__dailyScheduleTracker.count : 0,
+      lastScheduleChangeAt: globalThis.__dailyScheduleTracker.date === todayStr ? (globalThis.__dailyScheduleTracker.lastChangeAt || '') : ''
     }), { headers: corsHeaders });
   }
 
@@ -2064,15 +2068,34 @@ function deduplicateAddressResults(items) {
   };
 
   if (pathname.endsWith('/air-threats/history')) {
+    const fromStr = (url.searchParams.get('from') || '').trim();
+    const toStr = (url.searchParams.get('to') || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromStr) && /^\d{4}-\d{2}-\d{2}$/.test(toStr)) {
+      const sheetRange = await fetchFromGoogleSheetsCF({ type: 'threats', from: fromStr, to: toStr });
+      const days = (sheetRange && sheetRange.success && Array.isArray(sheetRange.rows)) ? sheetRange.rows : [];
+      const aggCounts = { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 };
+      let total = 0;
+      let shotDown = 0;
+      for (const d of days) {
+        total += Number(d.total) || 0;
+        shotDown += Number(d.shotDown) || 0;
+        if (d.counts && typeof d.counts === 'object') {
+          for (const [k, v] of Object.entries(d.counts)) {
+            aggCounts[k] = (aggCounts[k] || 0) + (Number(v) || 0);
+          }
+        }
+      }
+      return new Response(JSON.stringify({ success: true, mode: 'range', from: fromStr, to: toStr, days, data: { total, shotDown, counts: aggCounts } }), { headers: corsHeaders });
+    }
     const dateStr = (url.searchParams.get('date') || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
       return new Response(JSON.stringify({ success: false, error: 'Invalid date format (YYYY-MM-DD)' }), { status: 400, headers: corsHeaders });
     }
     const sheetRes = await fetchFromGoogleSheetsCF({ type: 'threats', date: dateStr });
     if (sheetRes && sheetRes.success && sheetRes.data) {
-      return new Response(JSON.stringify({ success: true, data: sheetRes.data }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, mode: 'day', data: sheetRes.data }), { headers: corsHeaders });
     }
-    return new Response(JSON.stringify({ success: true, data: null }), { headers: corsHeaders });
+    return new Response(JSON.stringify({ success: true, mode: 'day', data: null }), { headers: corsHeaders });
   }
 
   if (pathname.endsWith('/air-threats')) {

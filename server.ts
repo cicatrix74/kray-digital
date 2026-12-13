@@ -662,12 +662,12 @@ async function syncToGoogleSheets(payload: Record<string, any>): Promise<void> {
 }
 
 const DAILY_SCHED_FILE = path.join(process.cwd(), '.cache', 'daily-schedule-tracker.json');
-let dailyScheduleTracker: { date: string; sig: string; count: number } = { date: '', sig: '', count: 0 };
+let dailyScheduleTracker: { date: string; sig: string; count: number; lastChangeAt?: string } = { date: '', sig: '', count: 0, lastChangeAt: '' };
 try {
   if (fs.existsSync(DAILY_SCHED_FILE)) {
     const saved = JSON.parse(fs.readFileSync(DAILY_SCHED_FILE, 'utf-8'));
     if (saved && saved.date && typeof saved.count === 'number') {
-      dailyScheduleTracker = { date: String(saved.date), sig: String(saved.sig || ''), count: saved.count };
+      dailyScheduleTracker = { date: String(saved.date), sig: String(saved.sig || ''), count: saved.count, lastChangeAt: String(saved.lastChangeAt || '') };
     }
   }
 } catch { /* ignore */ }
@@ -695,17 +695,18 @@ app.get('/api/schedule', async (req, res) => {
     if (dailyScheduleTracker.date !== todayStr) {
       const sheetSaved = await fetchFromGoogleSheets({ type: 'outage', date: todayStr });
       if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && (sheetSaved.count > 0 || sheetSaved.sig)) {
-        dailyScheduleTracker = { date: todayStr, sig: String(sheetSaved.sig || matrixSig), count: Number(sheetSaved.count) || 0 };
+        dailyScheduleTracker = { date: todayStr, sig: String(sheetSaved.sig || matrixSig), count: Number(sheetSaved.count) || 0, lastChangeAt: String(sheetSaved.lastChangeAt || '') };
       } else {
-        dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0 };
-        void syncToGoogleSheets({ type: 'outage', date: todayStr, count: 0, sig: matrixSig });
+        dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0, lastChangeAt: '' };
+        void syncToGoogleSheets({ type: 'outage', date: todayStr, count: 0, sig: matrixSig, lastChangeAt: '' });
       }
       try { fs.mkdirSync(path.dirname(DAILY_SCHED_FILE), { recursive: true }); fs.writeFileSync(DAILY_SCHED_FILE, JSON.stringify(dailyScheduleTracker)); } catch {}
     } else if (dailyScheduleTracker.sig && dailyScheduleTracker.sig !== matrixSig) {
       dailyScheduleTracker.sig = matrixSig;
       dailyScheduleTracker.count += 1;
+      dailyScheduleTracker.lastChangeAt = new Date().toISOString();
       try { fs.mkdirSync(path.dirname(DAILY_SCHED_FILE), { recursive: true }); fs.writeFileSync(DAILY_SCHED_FILE, JSON.stringify(dailyScheduleTracker)); } catch {}
-      void syncToGoogleSheets({ type: 'outage', date: todayStr, count: dailyScheduleTracker.count, sig: matrixSig });
+      void syncToGoogleSheets({ type: 'outage', date: todayStr, count: dailyScheduleTracker.count, sig: matrixSig, lastChangeAt: dailyScheduleTracker.lastChangeAt });
     }
   }
 
@@ -718,7 +719,8 @@ app.get('/api/schedule', async (req, res) => {
     tomorrow: parseDaySchedule(group, true, yasno, dtekMirror),
     todayMatrix: todayMatrix,
     tomorrowMatrix: tomorrowMatrix,
-    scheduleChangesToday: dailyScheduleTracker.date === todayStr ? dailyScheduleTracker.count : 0
+    scheduleChangesToday: dailyScheduleTracker.date === todayStr ? dailyScheduleTracker.count : 0,
+    lastScheduleChangeAt: dailyScheduleTracker.date === todayStr ? (dailyScheduleTracker.lastChangeAt || '') : ''
   });
 });
 
@@ -2440,25 +2442,63 @@ app.get('/api/air-threats', async (_req, res) => {
 });
 
 app.get('/api/air-threats/history', async (req, res) => {
+  const fromStr = String(req.query.from || '').trim();
+  const toStr = String(req.query.to || '').trim();
+  const todayStr = getKyivDayInfo(Date.now()).dateStr;
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fromStr) && /^\d{4}-\d{2}-\d{2}$/.test(toStr)) {
+    const dayMap = new Map<string, any>();
+    try {
+      if (fs.existsSync(DAILY_HISTORY_FILE)) {
+        const hist = JSON.parse(fs.readFileSync(DAILY_HISTORY_FILE, 'utf-8')) || {};
+        for (const [k, v] of Object.entries(hist)) {
+          if (k >= fromStr && k <= toStr) dayMap.set(k, v);
+        }
+      }
+    } catch { /* ignore */ }
+    const sheetRange = await fetchFromGoogleSheets({ type: 'threats', from: fromStr, to: toStr });
+    if (sheetRange && sheetRange.success && Array.isArray(sheetRange.rows)) {
+      for (const r of sheetRange.rows) {
+        if (r && r.date) dayMap.set(r.date, r);
+      }
+    }
+    if (todayStr >= fromStr && todayStr <= toStr) {
+      dayMap.set(todayStr, getDailyStatsPayload());
+    }
+    const days = Array.from(dayMap.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const aggCounts: Record<string, number> = { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 };
+    let total = 0;
+    let shotDown = 0;
+    for (const d of days) {
+      total += Number(d.total) || 0;
+      shotDown += Number(d.shotDown) || 0;
+      if (d.counts && typeof d.counts === 'object') {
+        for (const [k, v] of Object.entries(d.counts)) {
+          aggCounts[k] = (aggCounts[k] || 0) + (Number(v) || 0);
+        }
+      }
+    }
+    return res.json({ success: true, mode: 'range', from: fromStr, to: toStr, days, data: { total, shotDown, counts: aggCounts } });
+  }
+
   const dateStr = String(req.query.date || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     return res.status(400).json({ success: false, error: 'Invalid date format (YYYY-MM-DD)' });
   }
-  const todayStr = getKyivDayInfo(Date.now()).dateStr;
   if (dateStr === todayStr) {
-    return res.json({ success: true, data: getDailyStatsPayload() });
+    return res.json({ success: true, mode: 'day', data: getDailyStatsPayload() });
   }
   const sheetRes = await fetchFromGoogleSheets({ type: 'threats', date: dateStr });
   if (sheetRes && sheetRes.success && sheetRes.data) {
-    return res.json({ success: true, data: sheetRes.data });
+    return res.json({ success: true, mode: 'day', data: sheetRes.data });
   }
   try {
     if (fs.existsSync(DAILY_HISTORY_FILE)) {
       const hist = JSON.parse(fs.readFileSync(DAILY_HISTORY_FILE, 'utf-8')) || {};
-      if (hist[dateStr]) return res.json({ success: true, data: hist[dateStr] });
+      if (hist[dateStr]) return res.json({ success: true, mode: 'day', data: hist[dateStr] });
     }
   } catch { /* ignore */ }
-  return res.json({ success: true, data: null });
+  return res.json({ success: true, mode: 'day', data: null });
 });
 
 // Geolocation & Regional Telegram Alert Chats (/api/geo-region & /api/region-threats)

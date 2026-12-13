@@ -92,7 +92,7 @@
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=3.5">
+  <link rel="stylesheet" href="./style.css?v=3.6">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -226,8 +226,18 @@
           </div>
           <div class="threat-chart-controls">
             <div class="threat-chart-date-row">
+              <div class="threat-period-tabs" id="threatPeriodTabs">
+                <button type="button" class="threat-period-btn is-active" data-period="day">День</button>
+                <button type="button" class="threat-period-btn" data-period="week">Тиждень</button>
+                <button type="button" class="threat-period-btn" data-period="month">Місяць</button>
+                <button type="button" class="threat-period-btn" data-period="custom">Інший період</button>
+              </div>
               <input type="date" id="threatChartDate" class="threat-chart-date" aria-label="Оберіть дату" />
-              <button type="button" id="threatChartTodayBtn" class="threat-chart-today-btn">Сьогодні</button>
+              <div class="threat-custom-range" id="threatCustomRange" hidden>
+                <input type="date" id="threatChartFrom" class="threat-chart-date" aria-label="Дата від" />
+                <span style="color:#64748b;font-size:12px;">—</span>
+                <input type="date" id="threatChartTo" class="threat-chart-date" aria-label="Дата до" />
+              </div>
             </div>
             <div class="threat-chart-tabs" id="threatChartTabs" role="tablist" aria-label="Фільтр типів цілей">
             <button type="button" class="threat-chart-tab is-active" data-kind="all">Всі цілі</button>
@@ -339,7 +349,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=3.5"></script>
+  <script defer src="./app.js?v=3.6"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>

@@ -432,11 +432,26 @@ function updateDailyScheduleChangesBadge(data) {
   }
   if (countBadge) {
     const serverCount = Number((data && data.scheduleChangesToday) || 0);
+    const lastChgIso = (data && data.lastScheduleChangeAt) || '';
+    let lastChgFmt = '';
+    if (lastChgIso) {
+      try {
+        const d = new Date(lastChgIso);
+        if (!isNaN(d.getTime())) {
+          const tStr = d.toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' });
+          const dStr = d.toLocaleDateString('uk-UA', { timeZone: 'Europe/Kyiv', day: '2-digit', month: '2-digit' });
+          lastChgFmt = `${tStr}, ${dStr}`;
+        }
+      } catch {}
+    }
     const cntLbl = lang === 'en' ? 'Changes today:' : (lang === 'ru' ? 'Изменений за день:' : 'Змін за день:');
-    countBadge.title = lang === 'en'
-      ? 'Schedule changes recorded today'
-      : (lang === 'ru' ? 'Количество изменений графика за сегодня' : 'Кількість змін графіка за поточну добу');
-    countBadge.innerHTML = `${cntLbl} <strong>${serverCount}</strong>`;
+    const lastLbl = lang === 'en' ? 'last' : (lang === 'ru' ? 'посл.' : 'ост.');
+    countBadge.title = lastChgFmt
+      ? `${cntLbl} ${serverCount} (${lastLbl} ${lastChgFmt})`
+      : (lang === 'en' ? 'Schedule changes recorded today' : (lang === 'ru' ? 'Количество изменений графика за сегодня' : 'Кількість змін графіка за поточну добу'));
+    countBadge.innerHTML = lastChgFmt
+      ? `${cntLbl} <strong>${serverCount}</strong> <span style="opacity:0.75;font-size:11px;">(${lastLbl} ${lastChgFmt})</span>`
+      : `${cntLbl} <strong>${serverCount}</strong>`;
   }
 }
 

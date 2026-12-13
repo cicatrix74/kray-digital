@@ -43,7 +43,7 @@ function doGet(e) {
   const type = params.type || 'threats';
 
   if (type === 'outage') {
-    const sheet = getOrCreateSheet(ss, 'outage_changes', ['date', 'count', 'sig', 'updatedAt']);
+    const sheet = getOrCreateSheet(ss, 'outage_changes', ['date', 'count', 'sig', 'lastChangeAt', 'updatedAt']);
     const rows = sheet.getDataRange().getValues();
     const targetDate = params.date || '';
     for (let i = rows.length - 1; i >= 1; i--) {
@@ -53,11 +53,12 @@ function doGet(e) {
           date: normDateCell(rows[i][0]),
           count: Number(rows[i][1]) || 0,
           sig: String(rows[i][2] || ''),
-          updatedAt: String(rows[i][3] || ''),
+          lastChangeAt: String(rows[i][3] || ''),
+          updatedAt: String(rows[i][4] || rows[i][3] || ''),
         });
       }
     }
-    return jsonOut({ success: true, date: targetDate, count: 0, sig: '' });
+    return jsonOut({ success: true, date: targetDate, count: 0, sig: '', lastChangeAt: '' });
   }
 
   const sheet = getOrCreateSheet(ss, 'threats_daily', ['date', 'total', 'shotDown', 'countsJson', 'hourlyJson', 'updatedAt']);
@@ -69,6 +70,26 @@ function doGet(e) {
       if (d) dates.push(d);
     }
     return jsonOut({ success: true, dates: dates.sort().reverse() });
+  }
+
+  if (params.from && params.to) {
+    const fromD = String(params.from).trim();
+    const toD = String(params.to).trim();
+    const matched = [];
+    for (let i = 1; i < rows.length; i++) {
+      const d = normDateCell(rows[i][0]);
+      if (d && d >= fromD && d <= toD) {
+        matched.push({
+          date: d,
+          total: Number(rows[i][1]) || 0,
+          shotDown: Number(rows[i][2]) || 0,
+          counts: JSON.parse(String(rows[i][3] || '{}')),
+          hourly: JSON.parse(String(rows[i][4] || '{}')),
+        });
+      }
+    }
+    matched.sort((a, b) => a.date.localeCompare(b.date));
+    return jsonOut({ success: true, rows: matched });
   }
 
   const targetDate = params.date || '';
@@ -103,16 +124,17 @@ function doPost(e) {
   const nowIso = new Date().toISOString();
 
   if (type === 'outage') {
-    const sheet = getOrCreateSheet(ss, 'outage_changes', ['date', 'count', 'sig', 'updatedAt']);
+    const sheet = getOrCreateSheet(ss, 'outage_changes', ['date', 'count', 'sig', 'lastChangeAt', 'updatedAt']);
     const rows = sheet.getDataRange().getValues();
     const dateStr = String(body.date || '');
+    const lastChg = String(body.lastChangeAt || '');
     for (let i = 1; i < rows.length; i++) {
       if (normDateCell(rows[i][0]) === dateStr) {
-        sheet.getRange(i + 1, 2, 1, 3).setValues([[Number(body.count) || 0, String(body.sig || ''), nowIso]]);
+        sheet.getRange(i + 1, 2, 1, 4).setValues([[Number(body.count) || 0, String(body.sig || ''), lastChg, nowIso]]);
         return jsonOut({ success: true, updated: true });
       }
     }
-    sheet.appendRow([dateStr, Number(body.count) || 0, String(body.sig || ''), nowIso]);
+    sheet.appendRow([dateStr, Number(body.count) || 0, String(body.sig || ''), lastChg, nowIso]);
     return jsonOut({ success: true, inserted: true });
   }
 
