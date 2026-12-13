@@ -3222,15 +3222,16 @@
     return d;
   }
 
-  function renderStackedAndLines(buckets, maxVal, lang) {
+  function renderStackedAndLines(buckets, maxVal, lang, orderedKinds) {
     const barsEl = document.getElementById('threatHourlyBars');
     const svgEl = document.getElementById('threatLinesSvg');
     const legendEl = document.getElementById('threatChartLegend');
     if (!barsEl) return;
 
+    const baseKinds = orderedKinds || KIND_META;
     const kindsToPlot = activeChartKind === 'all'
-      ? KIND_META
-      : KIND_META.filter((m) => m.key === activeChartKind);
+      ? baseKinds
+      : baseKinds.filter((m) => m.key === activeChartKind);
 
     barsEl.style.gridTemplateColumns = `repeat(${Math.max(1, buckets.length)}, minmax(0, 1fr))`;
     barsEl.innerHTML = buckets.map((b) => {
@@ -3317,6 +3318,7 @@
     const hourly = (stats && stats.hourly) || {};
     const total = Number(stats && stats.total) || 0;
     const shotDown = Number(stats && stats.shotDown) || 0;
+    const sortedKinds = [...KIND_META].sort((a, b) => getTotalByKind(counts, b.key) - getTotalByKind(counts, a.key));
 
     if (summaryEl) {
       if ((isHistoryDay || isRangeMode) && !stats) {
@@ -3376,7 +3378,7 @@
         barsEl.style.gridTemplateColumns = '1fr';
         barsEl.innerHTML = `<div style="text-align:center;color:#64748b;font-size:12px;align-self:center;">${lang === 'en' ? 'No data for this period yet' : (lang === 'ru' ? 'Данных за этот период пока нет' : 'Даних за цей період ще немає')}</div>`;
       } else {
-        renderStackedAndLines(buckets, maxDay, lang);
+        renderStackedAndLines(buckets, maxDay, lang, sortedKinds);
       }
     } else {
       if (chartTitleEl) {
@@ -3411,7 +3413,7 @@
           ? (lang === 'en' ? `Peak: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})` : (lang === 'ru' ? `Пик: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})` : `Пік: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})`))
           : '';
       }
-      renderStackedAndLines(buckets, maxVal, lang);
+      renderStackedAndLines(buckets, maxVal, lang, sortedKinds);
     }
 
     const allLbl = lang === 'en' ? '📊 All targets' : (lang === 'ru' ? '📊 Все цели' : '📊 Всі цілі');
@@ -3426,8 +3428,8 @@
         </div>
       </div>`;
 
-    const maxType = Math.max(1, ...KIND_META.map((m) => getTotalByKind(counts, m.key)));
-    breakdownEl.innerHTML = allRowHtml + KIND_META.map((m) => {
+    const maxType = Math.max(1, ...sortedKinds.map((m) => getTotalByKind(counts, m.key)));
+    breakdownEl.innerHTML = allRowHtml + sortedKinds.map((m) => {
       const c = getTotalByKind(counts, m.key);
       const pct = total > 0 ? Math.round((c / total) * 100) : 0;
       const w = c > 0 ? Math.max(6, Math.round((c / maxType) * 100)) : 0;
