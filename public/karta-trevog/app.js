@@ -509,8 +509,6 @@
 
     const regionsMap = latestAlerts.regions || {};
 
-    if (geoLayer) map.removeLayer(geoLayer);
-    if (raionsLayer) map.removeLayer(raionsLayer);
     Object.keys(featureLayersByUkName).forEach(k => delete featureLayersByUkName[k]);
 
     const threatenedRaions = [...latestThreats, ...chatThreats]
@@ -542,72 +540,104 @@
       }
     }
 
-    geoLayer = L.geoJSON(geoData, {
-      style: (feature) => {
-        const ukName = feature.properties.name;
-        const info = regionsMap[ukName];
-        const st = info ? info.status : 'green';
-        // When raion boundaries are loaded, partial (yellow) oblasts use calm green base
-        // so only the active raions inside them are highlighted in yellow.
-        const useBaseGreen = raionsData && st === 'yellow' && info && info.activeDistricts && info.activeDistricts.length > 0;
-        const c = useBaseGreen ? COLORS.green : (COLORS[st] || COLORS.green);
-        return {
-          color: st === 'yellow' ? COLORS.yellow.stroke : c.stroke,
-          weight: st === 'red' ? 1 : (st === 'yellow' ? 0.9 : 0.6),
-          fillColor: c.fill,
-          fillOpacity: c.fillOpacity
-        };
-      },
-      onEachFeature: (feature, layer) => {
-        const ukName = feature.properties.name;
-        const dispName = getDisplayName(feature.properties);
-        const info = regionsMap[ukName];
-        featureLayersByUkName[ukName] = layer;
-        layer.bindTooltip(formatRegionTooltip(dispName, info), {
-          sticky: true,
-          className: 'alert-tooltip'
-        });
-        layer.on('click', () => {
-          map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 8 });
-        });
-      }
-    }).addTo(map);
+    const getGeoFeatureStyle = (feature) => {
+      const ukName = feature.properties.name;
+      const info = regionsMap[ukName];
+      const st = info ? info.status : 'green';
+      // When raion boundaries are loaded, partial (yellow) oblasts use calm green base
+      // so only the active raions inside them are highlighted in yellow.
+      const useBaseGreen = raionsData && st === 'yellow' && info && info.activeDistricts && info.activeDistricts.length > 0;
+      const c = useBaseGreen ? COLORS.green : (COLORS[st] || COLORS.green);
+      return {
+        color: st === 'yellow' ? COLORS.yellow.stroke : c.stroke,
+        weight: st === 'red' ? 1 : (st === 'yellow' ? 0.9 : 0.6),
+        fillColor: c.fill,
+        fillOpacity: c.fillOpacity
+      };
+    };
 
-    if (raionsData && raionsData.features) {
-      raionsLayer = L.geoJSON(raionsData, {
-        style: (feature) => {
-          const rName = feature.properties && feature.properties.rayon;
-          const fillSt = rName ? activeRaionFill[rName] : null;
-          if (fillSt === 'red' || fillSt === 'yellow') {
-            const rc = COLORS[fillSt];
-            return {
-              color: rc.stroke,
-              weight: 0.8,
-              fillColor: rc.fill,
-              fillOpacity: rc.fillOpacity
-            };
-          }
-          return {
-            color: 'rgba(255, 255, 255, 0.14)',
-            weight: 0.35,
-            fillColor: '#000000',
-            fillOpacity: 0
-          };
-        },
+    if (!geoLayer) {
+      geoLayer = L.geoJSON(geoData, {
+        style: getGeoFeatureStyle,
         onEachFeature: (feature, layer) => {
-          const rName = (feature.properties && feature.properties.rayon) || '';
-          const rSt = activeRaionTooltip[rName] || 'green';
-          const badgeCol = rSt === 'red' ? '#f87171' : (rSt === 'yellow' ? '#fbbf24' : '#34d399');
-          const lbl = getStatusLabel(rSt);
-          layer.bindTooltip(`<strong>${rName}</strong><br><span style="color:${badgeCol};font-weight:700;">● ${lbl}</span>`, {
+          const ukName = feature.properties.name;
+          const dispName = getDisplayName(feature.properties);
+          const info = regionsMap[ukName];
+          featureLayersByUkName[ukName] = layer;
+          layer.bindTooltip(formatRegionTooltip(dispName, info), {
             sticky: true,
             className: 'alert-tooltip'
           });
           layer.on('click', () => {
-            map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 9 });
+            map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 8 });
           });
         }
       }).addTo(map);
+    } else {
+      geoLayer.setStyle(getGeoFeatureStyle);
+      geoLayer.eachLayer((layer) => {
+        const feature = layer.feature;
+        if (!feature || !feature.properties) return;
+        const ukName = feature.properties.name;
+        const dispName = getDisplayName(feature.properties);
+        const info = regionsMap[ukName];
+        featureLayersByUkName[ukName] = layer;
+        if (layer.getTooltip()) {
+          layer.setTooltipContent(formatRegionTooltip(dispName, info));
+        }
+      });
+    }
+
+    if (raionsData && raionsData.features) {
+      const getRaionFeatureStyle = (feature) => {
+        const rName = feature.properties && feature.properties.rayon;
+        const fillSt = rName ? activeRaionFill[rName] : null;
+        if (fillSt === 'red' || fillSt === 'yellow') {
+          const rc = COLORS[fillSt];
+          return {
+            color: rc.stroke,
+            weight: 0.8,
+            fillColor: rc.fill,
+            fillOpacity: rc.fillOpacity
+          };
+        }
+        return {
+          color: 'rgba(255, 255, 255, 0.14)',
+          weight: 0.35,
+          fillColor: '#000000',
+          fillOpacity: 0
+        };
+      };
+      const formatRaionTooltip = (rName) => {
+        const rSt = activeRaionTooltip[rName] || 'green';
+        const badgeCol = rSt === 'red' ? '#f87171' : (rSt === 'yellow' ? '#fbbf24' : '#34d399');
+        const lbl = getStatusLabel(rSt);
+        return `<strong>${rName}</strong><br><span style="color:${badgeCol};font-weight:700;">● ${lbl}</span>`;
+      };
+
+      if (!raionsLayer) {
+        raionsLayer = L.geoJSON(raionsData, {
+          style: getRaionFeatureStyle,
+          onEachFeature: (feature, layer) => {
+            const rName = (feature.properties && feature.properties.rayon) || '';
+            layer.bindTooltip(formatRaionTooltip(rName), {
+              sticky: true,
+              className: 'alert-tooltip'
+            });
+            layer.on('click', () => {
+              map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 9 });
+            });
+          }
+        }).addTo(map);
+      } else {
+        raionsLayer.setStyle(getRaionFeatureStyle);
+        raionsLayer.eachLayer((layer) => {
+          const rName = (layer.feature && layer.feature.properties && layer.feature.properties.rayon) || '';
+          if (layer.getTooltip()) {
+            layer.setTooltipContent(formatRaionTooltip(rName));
+          }
+        });
+      }
     }
 
     // Kyiv City Polygon (natural geographic silhouette of Kyiv city)
@@ -632,17 +662,24 @@
     const kyivInfo = regionsMap['м. Київ'];
     const kyivStatus = kyivInfo ? kyivInfo.status : 'green';
     const kc = COLORS[kyivStatus] || COLORS.green;
-    if (kyivMarker) map.removeLayer(kyivMarker);
-    kyivMarker = L.polygon(KYIV_POLYGON, {
+    const kyivStyle = {
       color: kc.stroke,
       weight: kyivStatus === 'red' ? 1 : (kyivStatus === 'yellow' ? 0.9 : 0.7),
       fillColor: kc.fill,
       fillOpacity: kyivStatus === 'red' ? 0.85 : (kyivStatus === 'yellow' ? 0.8 : 0.55)
-    }).addTo(map);
+    };
+    if (!kyivMarker) {
+      kyivMarker = L.polygon(KYIV_POLYGON, kyivStyle).addTo(map);
+      kyivMarker.bindTooltip(formatRegionTooltip(dict.kyivName, kyivInfo), {
+        className: 'alert-tooltip'
+      });
+    } else {
+      kyivMarker.setStyle(kyivStyle);
+      if (kyivMarker.getTooltip()) {
+        kyivMarker.setTooltipContent(formatRegionTooltip(dict.kyivName, kyivInfo));
+      }
+    }
     kyivMarker.bringToFront();
-    kyivMarker.bindTooltip(formatRegionTooltip(dict.kyivName, kyivInfo), {
-      className: 'alert-tooltip'
-    });
 
     // Stats & Sidebar list
     if (activeChatRegion && regionsMap[activeChatRegion]) {

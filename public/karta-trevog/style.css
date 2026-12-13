@@ -399,6 +399,63 @@ nav[aria-label*="breadcrumb" i] {
 .legend-toggle { cursor: pointer; user-select: none; }
 .legend-toggle input { accent-color: #38bdf8; cursor: pointer; }
 
+.map-watermark {
+  position: absolute;
+  left: 22%;
+  bottom: 30%;
+  z-index: 450;
+  pointer-events: none;
+  user-select: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(12, 17, 29, 0.45);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(4px);
+  opacity: 0.72;
+}
+
+.map-watermark-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-watermark-brand {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+}
+
+.map-watermark-url {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.map-watermark-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(226, 232, 240, 0.85);
+}
+
+@media (max-width: 767px) {
+  .map-watermark {
+    left: 12px;
+    bottom: 12px;
+    padding: 4px 8px;
+  }
+}
+
+.leaflet-overlay-pane svg path {
+  transition: fill 1.2s ease, fill-opacity 1.2s ease, stroke 1.2s ease, stroke-opacity 1.2s ease, stroke-width 0.4s ease;
+}
+
 .threat-icon-box {
   background: transparent !important;
   border: none !important;
