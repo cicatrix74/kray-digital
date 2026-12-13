@@ -595,8 +595,8 @@ async function checkEmergencyStatus() {
     }
   } catch (err) {}
 
-  // 2. Завжди перевіряємо офіційні канали @dtek_ua / @Ukrenergo на аварії в мережі (до 6 годин)
-  if (!isEmergency) {
+  // 2. Fallback to @dtek_ua / @Ukrenergo feeds ONLY if YASNO Live API did not provide an authoritative status
+  if (!isEmergency && !yasnoAuthoritative) {
     try {
       const urls = ['https://t.me/s/dtek_ua', 'https://t.me/s/Ukrenergo'];
       const cutoffMs = Date.now() - 6 * 60 * 60 * 1000;
@@ -864,6 +864,29 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const pathname = url.pathname;
 
+  const sheetsUrl = (env && env.SHEETS_WEBHOOK_URL ? String(env.SHEETS_WEBHOOK_URL) : '').trim();
+  const sheetsSecret = (env && env.SHEETS_SECRET ? String(env.SHEETS_SECRET) : '').trim();
+  const fetchFromGoogleSheetsCF = async (params) => {
+    if (!sheetsUrl || !sheetsSecret) return null;
+    try {
+      const qs = new URLSearchParams({ ...params, token: sheetsSecret }).toString();
+      const res = await fetch(`${sheetsUrl}?${qs}`, { signal: AbortSignal.timeout(4500) });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch { return null; }
+  };
+  const syncToGoogleSheetsCF = async (payload) => {
+    if (!sheetsUrl || !sheetsSecret) return;
+    try {
+      await fetch(sheetsUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, token: sheetsSecret }),
+        signal: AbortSignal.timeout(4500),
+      });
+    } catch {}
+  };
+
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -1057,6 +1080,16 @@ export async function onRequest(context) {
         }
       } catch {}
     }
+    if (!globalThis.__dailyScheduleTracker.sig && sheetsUrl) {
+      const sheetSaved = await fetchFromGoogleSheetsCF({ type: 'outage', date: todayStr });
+      if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && (sheetSaved.count > 0 || sheetSaved.sig)) {
+        globalThis.__dailyScheduleTracker = {
+          date: todayStr,
+          sig: String(sheetSaved.sig || ''),
+          count: Number(sheetSaved.count) || 0,
+        };
+      }
+    }
     if (todaySched.status !== 'WaitingForSchedule') {
       let schedChanged = false;
       if (!globalThis.__dailyScheduleTracker.sig) {
@@ -1066,6 +1099,14 @@ export async function onRequest(context) {
         globalThis.__dailyScheduleTracker.sig = matrixSig;
         globalThis.__dailyScheduleTracker.count += 1;
         schedChanged = true;
+      }
+      if (schedChanged) {
+        context.waitUntil(syncToGoogleSheetsCF({
+          type: 'outage',
+          date: todayStr,
+          count: globalThis.__dailyScheduleTracker.count,
+          sig: globalThis.__dailyScheduleTracker.sig,
+        }));
       }
       if (schedChanged && typeof caches !== 'undefined' && caches.default) {
         try {
@@ -1527,6 +1568,132 @@ function deduplicateAddressResults(items) {
     return new Response(JSON.stringify({ success: true, results: matches.slice(0, 10) }), { headers: corsHeaders });
   }
 
+  if (pathname.endsWith('/address/streets')) {
+    const rawStreet = (url.searchParams.get('q') || '').trim();
+    const cityFilter = (url.searchParams.get('city') || '').trim();
+    if (rawStreet.length < 2) {
+      return new Response(JSON.stringify({ success: true, streets: [] }), { headers: corsHeaders });
+    }
+    const city = await resolveYasnoCity(cityFilter);
+    const streetPrefixRegex = /^(вул\.|вулиця|просп\.|проспект|пр-т|пров\.|провулок|бул\.|бульвар|ж\/м|шосе|пл\.|площа|ул\.|улица|пер\.|переулок)\s+/i;
+    const cleanedStreet = rawStreet.replace(streetPrefixRegex, '').trim();
+    const candidateQueries = [];
+    if (cleanedStreet.length >= 2) candidateQueries.push(cleanedStreet);
+    if (rawStreet && rawStreet !== cleanedStreet) candidateQueries.push(rawStreet);
+    const translit = ruStreetToUa(cleanedStreet);
+    if (translit && translit !== cleanedStreet && !candidateQueries.includes(translit)) {
+      candidateQueries.push(translit);
+    }
+    let streets = [];
+    for (const q of candidateQueries) {
+      const data = await fetchYasnoAddressJson(
+        `https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/streets?regionId=3&dsoId=301&cityId=${city.id}&query=${encodeURIComponent(q)}`
+      );
+      if (Array.isArray(data) && data.length > 0) {
+        streets = data;
+        break;
+      }
+    }
+    const sorted = [...streets].sort((a, b) => {
+      const av = String(a.value || '').toLowerCase();
+      const bv = String(b.value || '').toLowerCase();
+      const aCorner = av.startsWith('ріг ') ? 1 : 0;
+      const bCorner = bv.startsWith('ріг ') ? 1 : 0;
+      if (aCorner !== bCorner) return aCorner - bCorner;
+      return av.length - bv.length;
+    });
+    const mapped = sorted.map(st => ({
+      id: st.id,
+      value: st.value,
+      street: st.value,
+      city: city.name,
+      cityId: city.id,
+      group: '',
+      needsBuilding: true,
+    }));
+    const deduped = deduplicateAddressResults(mapped).slice(0, 15).map(({ id, value, city: cName, cityId }) => ({
+      id,
+      value,
+      city: cName,
+      cityId,
+    }));
+    return new Response(JSON.stringify({ success: true, streets: deduped }), { headers: corsHeaders });
+  }
+
+  if (pathname.endsWith('/address/houses')) {
+    const streetId = (url.searchParams.get('streetId') || '').trim();
+    const cityIdParam = (url.searchParams.get('cityId') || '').trim();
+    const cityFilter = (url.searchParams.get('city') || '').trim();
+    const q = (url.searchParams.get('q') || '').trim();
+    if (!streetId) {
+      return new Response(JSON.stringify({ success: true, houses: [] }), { headers: corsHeaders });
+    }
+    const cityId = cityIdParam || String((await resolveYasnoCity(cityFilter)).id);
+    const data = await fetchYasnoAddressJson(
+      `https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/houses?regionId=3&dsoId=301&cityId=${encodeURIComponent(cityId)}&streetId=${encodeURIComponent(streetId)}&query=${encodeURIComponent(q)}`
+    );
+    const rawHouses = Array.isArray(data) ? data : [];
+    const normQ = q.toLowerCase();
+    const sorted = [...rawHouses].sort((a, b) => {
+      const av = String(a.value || '').trim();
+      const bv = String(b.value || '').trim();
+      if (normQ) {
+        const al = av.toLowerCase();
+        const bl = bv.toLowerCase();
+        const aScore = al === normQ ? 2 : (al.startsWith(normQ) ? 1 : 0);
+        const bScore = bl === normQ ? 2 : (bl.startsWith(normQ) ? 1 : 0);
+        if (aScore !== bScore) return bScore - aScore;
+      }
+      return av.localeCompare(bv, 'uk', { numeric: true, sensitivity: 'base' });
+    });
+    return new Response(JSON.stringify({
+      success: true,
+      houses: sorted.slice(0, 40).map(h => ({ id: h.id, value: h.value })),
+    }), { headers: corsHeaders });
+  }
+
+  if (pathname.endsWith('/address/group')) {
+    const streetId = (url.searchParams.get('streetId') || '').trim();
+    const houseId = (url.searchParams.get('houseId') || '').trim();
+    const streetName = (url.searchParams.get('street') || '').trim();
+    const houseName = (url.searchParams.get('house') || '').trim();
+    const cityIdParam = (url.searchParams.get('cityId') || '').trim();
+    const cityFilter = (url.searchParams.get('city') || '').trim();
+    if (!streetId || !houseId) {
+      return new Response(JSON.stringify({ success: false, error: 'streetId and houseId are required' }), { status: 400, headers: corsHeaders });
+    }
+    const resolvedCity = await resolveYasnoCity(cityFilter);
+    const cityId = cityIdParam || String(resolvedCity.id);
+    const cityName = resolvedCity.name || cityFilter || 'м. Дніпро';
+    const [yasno, dtekMirror, emerg, grp] = await Promise.all([
+      fetchLiveYasno(),
+      fetchLiveDtekMirror(),
+      checkEmergencyStatus(),
+      fetchYasnoAddressJson(
+        `https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/group?regionId=3&dsoId=301&cityId=${encodeURIComponent(cityId)}&streetId=${encodeURIComponent(streetId)}&houseId=${encodeURIComponent(houseId)}`
+      ),
+    ]);
+    if (!grp || grp.group === undefined || grp.subgroup === undefined) {
+      return new Response(JSON.stringify({ success: true, result: null }), { headers: corsHeaders });
+    }
+    const assignedGroup = `${grp.group}.${grp.subgroup}`;
+    return new Response(JSON.stringify({
+      success: true,
+      result: {
+        street: streetName,
+        city: cityName,
+        provider: 'dtek_dnipro',
+        group: assignedGroup,
+        building: `буд. ${houseName}`,
+        matchedRange: `буд. ${houseName}`,
+        needsBuilding: false,
+        isLiveAddress: true,
+        ranges: [],
+        outage: buildAddressOutageInfo(assignedGroup, yasno, dtekMirror, emerg),
+      },
+    }), { headers: corsHeaders });
+  }
+
   if (pathname.endsWith('/tts-alert')) {
     const rawText = String(url.searchParams.get('text') || '').trim();
     if (!rawText) {
@@ -1896,6 +2063,18 @@ function deduplicateAddressResults(items) {
     return { dateStr, startOfDayUtcMs };
   };
 
+  if (pathname.endsWith('/air-threats/history')) {
+    const dateStr = (url.searchParams.get('date') || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid date format (YYYY-MM-DD)' }), { status: 400, headers: corsHeaders });
+    }
+    const sheetRes = await fetchFromGoogleSheetsCF({ type: 'threats', date: dateStr });
+    if (sheetRes && sheetRes.success && sheetRes.data) {
+      return new Response(JSON.stringify({ success: true, data: sheetRes.data }), { headers: corsHeaders });
+    }
+    return new Response(JSON.stringify({ success: true, data: null }), { headers: corsHeaders });
+  }
+
   if (pathname.endsWith('/air-threats')) {
     const now = Date.now();
     const { dateStr, startOfDayUtcMs } = getKyivDayInfoCF(now);
@@ -1905,9 +2084,11 @@ function deduplicateAddressResults(items) {
           date: dateStr,
           seenKeys: new Set(),
           counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+          hourly: {},
           officialShotDown: 0,
         };
       }
+      if (!dailyThreatStatsCF.hourly) dailyThreatStatsCF.hourly = {};
     };
     const parseOfficialShotDownCF = (text) => {
       const lower = String(text || '').toLowerCase();
@@ -1933,6 +2114,7 @@ function deduplicateAddressResults(items) {
               date: dateStr,
               seenKeys: new Set(saved.seenKeys),
               counts: saved.counts,
+              hourly: saved.hourly && typeof saved.hourly === 'object' ? saved.hourly : {},
               officialShotDown: Number(saved.officialShotDown) || 0,
             };
           }
@@ -1951,6 +2133,7 @@ function deduplicateAddressResults(items) {
         dailyThreatStatsCF.officialShotDown = (dailyThreatStatsCF.officialShotDown || 0) + os.count;
         changed = true;
       }
+      const backfillHourly = Object.keys(dailyThreatStatsCF.hourly || {}).length === 0;
       for (const item of items) {
         const pubMs = Date.parse(item.publishedAt) || now;
         if (getKyivDayInfoCF(pubMs).dateStr !== dateStr) continue;
@@ -1959,10 +2142,21 @@ function deduplicateAddressResults(items) {
           : item.label;
         const bucket = Math.floor(pubMs / (15 * 60 * 1000));
         const key = `${item.kind}|${toKey}|${bucket}`;
-        if (dailyThreatStatsCF.seenKeys.has(key)) continue;
-        dailyThreatStatsCF.seenKeys.add(key);
-        dailyThreatStatsCF.counts[item.kind] = (dailyThreatStatsCF.counts[item.kind] || 0) + 1;
-        changed = true;
+        const alreadySeen = dailyThreatStatsCF.seenKeys.has(key);
+        if (!alreadySeen) {
+          dailyThreatStatsCF.seenKeys.add(key);
+          dailyThreatStatsCF.counts[item.kind] = (dailyThreatStatsCF.counts[item.kind] || 0) + 1;
+          changed = true;
+        }
+        if (!alreadySeen || backfillHourly) {
+          const hrKey = String(Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date(pubMs))) % 24);
+          if (!dailyThreatStatsCF.hourly[hrKey]) dailyThreatStatsCF.hourly[hrKey] = {};
+          dailyThreatStatsCF.hourly[hrKey][item.kind] = (dailyThreatStatsCF.hourly[hrKey][item.kind] || 0) + 1;
+          changed = true;
+        }
+      }
+      if (changed) {
+        context.waitUntil(syncToGoogleSheetsCF({ type: 'threats', ...getDailyPayloadCF() }));
       }
       if (changed && typeof caches !== 'undefined' && caches.default) {
         try {
@@ -1972,6 +2166,7 @@ function deduplicateAddressResults(items) {
               date: dailyThreatStatsCF.date,
               seenKeys: Array.from(dailyThreatStatsCF.seenKeys),
               counts: dailyThreatStatsCF.counts,
+              hourly: dailyThreatStatsCF.hourly || {},
               officialShotDown: dailyThreatStatsCF.officialShotDown || 0,
             }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } })
           );
@@ -1983,7 +2178,7 @@ function deduplicateAddressResults(items) {
       const c = dailyThreatStatsCF.counts;
       const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
       const shotDown = (dailyThreatStatsCF.officialShotDown || 0) + (c.ppo || 0);
-      return { date: dailyThreatStatsCF.date, total, shotDown, counts: { ...c } };
+      return { date: dailyThreatStatsCF.date, total, shotDown, counts: { ...c }, hourly: dailyThreatStatsCF.hourly || {} };
     };
     const computeThreatForecastCF = (threats, alertsData, recentPosts, nowMs) => {
       let mig31k = false;

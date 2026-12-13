@@ -162,8 +162,8 @@ async function checkEmergencyStatus(): Promise<{ isEmergency: boolean; reason: s
     }
   } catch (err) {}
 
-  // 2. Always check official @dtek_ua / @Ukrenergo feeds for grid accidents or local emergency outages (within last 6h)
-  if (!isEmergency) {
+  // 2. Fallback to @dtek_ua / @Ukrenergo feeds ONLY if YASNO Live API did not provide an authoritative status
+  if (!isEmergency && !yasnoAuthoritative) {
     try {
       const urls = ['https://t.me/s/dtek_ua', 'https://t.me/s/Ukrenergo'];
       const cutoffMs = Date.now() - 6 * 60 * 60 * 1000;
@@ -634,6 +634,33 @@ app.post('/api/sync-live', async (_req, res) => {
   res.json({ success: true, status: 'Синхронізовано з YASNO/ДТЕК Live', lastSync: new Date().toISOString() });
 });
 
+const SHEETS_WEBHOOK_URL = (process.env.SHEETS_WEBHOOK_URL || '').trim();
+const SHEETS_SECRET = (process.env.SHEETS_SECRET || '').trim();
+
+async function fetchFromGoogleSheets(params: Record<string, string>): Promise<any> {
+  if (!SHEETS_WEBHOOK_URL || !SHEETS_SECRET) return null;
+  try {
+    const qs = new URLSearchParams({ ...params, token: SHEETS_SECRET }).toString();
+    const res = await fetch(`${SHEETS_WEBHOOK_URL}?${qs}`, { signal: AbortSignal.timeout(4500) });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function syncToGoogleSheets(payload: Record<string, any>): Promise<void> {
+  if (!SHEETS_WEBHOOK_URL || !SHEETS_SECRET) return;
+  try {
+    await fetch(SHEETS_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, token: SHEETS_SECRET }),
+      signal: AbortSignal.timeout(4500),
+    });
+  } catch { /* ignore */ }
+}
+
 const DAILY_SCHED_FILE = path.join(process.cwd(), '.cache', 'daily-schedule-tracker.json');
 let dailyScheduleTracker: { date: string; sig: string; count: number } = { date: '', sig: '', count: 0 };
 try {
@@ -666,12 +693,19 @@ app.get('/api/schedule', async (req, res) => {
   const matrixSig = `${todayData.status}|${JSON.stringify(todayMatrix)}`;
   if (todayData.status !== 'WaitingForSchedule') {
     if (dailyScheduleTracker.date !== todayStr) {
-      dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0 };
+      const sheetSaved = await fetchFromGoogleSheets({ type: 'outage', date: todayStr });
+      if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && (sheetSaved.count > 0 || sheetSaved.sig)) {
+        dailyScheduleTracker = { date: todayStr, sig: String(sheetSaved.sig || matrixSig), count: Number(sheetSaved.count) || 0 };
+      } else {
+        dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0 };
+        void syncToGoogleSheets({ type: 'outage', date: todayStr, count: 0, sig: matrixSig });
+      }
       try { fs.mkdirSync(path.dirname(DAILY_SCHED_FILE), { recursive: true }); fs.writeFileSync(DAILY_SCHED_FILE, JSON.stringify(dailyScheduleTracker)); } catch {}
     } else if (dailyScheduleTracker.sig && dailyScheduleTracker.sig !== matrixSig) {
       dailyScheduleTracker.sig = matrixSig;
       dailyScheduleTracker.count += 1;
       try { fs.mkdirSync(path.dirname(DAILY_SCHED_FILE), { recursive: true }); fs.writeFileSync(DAILY_SCHED_FILE, JSON.stringify(dailyScheduleTracker)); } catch {}
+      void syncToGoogleSheets({ type: 'outage', date: todayStr, count: dailyScheduleTracker.count, sig: matrixSig });
     }
   }
 
@@ -1145,6 +1179,137 @@ app.get('/api/search', async (req, res) => {
   }
 
   res.json({ success: true, results: matches.slice(0, 10) });
+});
+
+app.get('/api/address/streets', async (req, res) => {
+  const rawStreet = String(req.query.q || '').trim();
+  const cityFilter = String(req.query.city || '').trim();
+  if (rawStreet.length < 2) return res.json({ success: true, streets: [] });
+
+  const city = await resolveYasnoCity(cityFilter);
+  const streetPrefixRegex = /^(вул\.|вулиця|просп\.|проспект|пр-т|пров\.|провулок|бул\.|бульвар|ж\/м|шосе|пл\.|площа|ул\.|улица|пер\.|переулок)\s+/i;
+  const cleanedStreet = rawStreet.replace(streetPrefixRegex, '').trim();
+  const candidateQueries: string[] = [];
+  if (cleanedStreet.length >= 2) candidateQueries.push(cleanedStreet);
+  if (rawStreet && rawStreet !== cleanedStreet) candidateQueries.push(rawStreet);
+  const translit = ruStreetToUa(cleanedStreet);
+  if (translit && translit !== cleanedStreet && !candidateQueries.includes(translit)) {
+    candidateQueries.push(translit);
+  }
+
+  let streets: any[] = [];
+  for (const q of candidateQueries) {
+    const data = await fetchYasnoAddressJson(
+      `https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/streets?regionId=3&dsoId=301&cityId=${city.id}&query=${encodeURIComponent(q)}`
+    );
+    if (Array.isArray(data) && data.length > 0) {
+      streets = data;
+      break;
+    }
+  }
+
+  const sorted = [...streets].sort((a: any, b: any) => {
+    const av = String(a.value || '').toLowerCase();
+    const bv = String(b.value || '').toLowerCase();
+    const aCorner = av.startsWith('ріг ') ? 1 : 0;
+    const bCorner = bv.startsWith('ріг ') ? 1 : 0;
+    if (aCorner !== bCorner) return aCorner - bCorner;
+    return av.length - bv.length;
+  });
+
+  const mapped = sorted.map((st: any) => ({
+    id: st.id,
+    value: st.value,
+    street: st.value,
+    city: city.name,
+    cityId: city.id,
+    group: '',
+    needsBuilding: true,
+  }));
+  const deduped = deduplicateAddressResults(mapped).slice(0, 15).map(({ id, value, city: cName, cityId }) => ({
+    id,
+    value,
+    city: cName,
+    cityId,
+  }));
+
+  res.json({ success: true, streets: deduped });
+});
+
+app.get('/api/address/houses', async (req, res) => {
+  const streetId = String(req.query.streetId || '').trim();
+  const cityIdParam = String(req.query.cityId || '').trim();
+  const cityFilter = String(req.query.city || '').trim();
+  const q = String(req.query.q || '').trim();
+  if (!streetId) return res.json({ success: true, houses: [] });
+
+  const cityId = cityIdParam || String((await resolveYasnoCity(cityFilter)).id);
+  const data = await fetchYasnoAddressJson(
+    `https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/houses?regionId=3&dsoId=301&cityId=${encodeURIComponent(cityId)}&streetId=${encodeURIComponent(streetId)}&query=${encodeURIComponent(q)}`
+  );
+  const rawHouses = Array.isArray(data) ? data : [];
+  const normQ = q.toLowerCase();
+  const sorted = [...rawHouses].sort((a: any, b: any) => {
+    const av = String(a.value || '').trim();
+    const bv = String(b.value || '').trim();
+    if (normQ) {
+      const al = av.toLowerCase();
+      const bl = bv.toLowerCase();
+      const aScore = al === normQ ? 2 : (al.startsWith(normQ) ? 1 : 0);
+      const bScore = bl === normQ ? 2 : (bl.startsWith(normQ) ? 1 : 0);
+      if (aScore !== bScore) return bScore - aScore;
+    }
+    return av.localeCompare(bv, 'uk', { numeric: true, sensitivity: 'base' });
+  });
+
+  res.json({
+    success: true,
+    houses: sorted.slice(0, 40).map((h: any) => ({ id: h.id, value: h.value })),
+  });
+});
+
+app.get('/api/address/group', async (req, res) => {
+  const streetId = String(req.query.streetId || '').trim();
+  const houseId = String(req.query.houseId || '').trim();
+  const streetName = String(req.query.street || '').trim();
+  const houseName = String(req.query.house || '').trim();
+  const cityIdParam = String(req.query.cityId || '').trim();
+  const cityFilter = String(req.query.city || '').trim();
+  if (!streetId || !houseId) {
+    return res.status(400).json({ success: false, error: 'streetId and houseId are required' });
+  }
+
+  const resolvedCity = await resolveYasnoCity(cityFilter);
+  const cityId = cityIdParam || String(resolvedCity.id);
+  const cityName = resolvedCity.name || cityFilter || 'м. Дніпро';
+  const [yasno, dtekMirror, grp] = await Promise.all([
+    fetchLiveYasno(),
+    fetchLiveDtekMirror(),
+    fetchYasnoAddressJson(
+      `https://app.yasno.ua/api/blackout-service/public/shutdowns/addresses/v2/group?regionId=3&dsoId=301&cityId=${encodeURIComponent(cityId)}&streetId=${encodeURIComponent(streetId)}&houseId=${encodeURIComponent(houseId)}`
+    ),
+  ]);
+
+  if (!grp || grp.group === undefined || grp.subgroup === undefined) {
+    return res.json({ success: true, result: null });
+  }
+
+  const assignedGroup = `${grp.group}.${grp.subgroup}`;
+  return res.json({
+    success: true,
+    result: {
+      street: streetName,
+      city: cityName,
+      provider: 'dtek_dnipro',
+      group: assignedGroup,
+      building: `буд. ${houseName}`,
+      matchedRange: `буд. ${houseName}`,
+      needsBuilding: false,
+      isLiveAddress: true,
+      ranges: [],
+      outage: buildAddressOutageInfo(assignedGroup, yasno, dtekMirror),
+    },
+  });
 });
 
 interface TelegramOutagePost {
@@ -1898,11 +2063,13 @@ let dailyThreatStats: {
   date: string;
   seenKeys: Set<string>;
   counts: Record<string, number>;
+  hourly: Record<string, Record<string, number>>;
   officialShotDown: number;
 } = {
   date: '',
   seenKeys: new Set(),
   counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+  hourly: {},
   officialShotDown: 0,
 };
 
@@ -1914,6 +2081,7 @@ try {
         date: String(saved.date),
         seenKeys: new Set(saved.seenKeys),
         counts: saved.counts,
+        hourly: saved.hourly && typeof saved.hourly === 'object' ? saved.hourly : {},
         officialShotDown: Number(saved.officialShotDown) || 0,
       };
     }
@@ -1961,6 +2129,7 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
       date: dateStr,
       seenKeys: new Set(),
       counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+      hourly: {},
       officialShotDown: 0,
     };
   }
@@ -1972,6 +2141,7 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
     dailyThreatStats.seenKeys.add(oKey);
     dailyThreatStats.officialShotDown = (dailyThreatStats.officialShotDown || 0) + os.count;
   }
+  const backfillHourly = Object.keys(dailyThreatStats.hourly).length === 0;
   for (const item of items) {
     const pubMs = Date.parse(item.publishedAt) || nowMs;
     if (getKyivDayInfo(pubMs).dateStr !== dateStr) continue;
@@ -1980,9 +2150,16 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
       : item.label;
     const bucket = Math.floor(pubMs / (15 * 60 * 1000));
     const key = `${item.kind}|${toKey}|${bucket}`;
-    if (dailyThreatStats.seenKeys.has(key)) continue;
-    dailyThreatStats.seenKeys.add(key);
-    dailyThreatStats.counts[item.kind] = (dailyThreatStats.counts[item.kind] || 0) + 1;
+    const alreadySeen = dailyThreatStats.seenKeys.has(key);
+    if (!alreadySeen) {
+      dailyThreatStats.seenKeys.add(key);
+      dailyThreatStats.counts[item.kind] = (dailyThreatStats.counts[item.kind] || 0) + 1;
+    }
+    if (!alreadySeen || backfillHourly) {
+      const hrKey = String(Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date(pubMs))) % 24);
+      if (!dailyThreatStats.hourly[hrKey]) dailyThreatStats.hourly[hrKey] = {};
+      dailyThreatStats.hourly[hrKey][item.kind] = (dailyThreatStats.hourly[hrKey][item.kind] || 0) + 1;
+    }
   }
   try {
     fs.mkdirSync(path.dirname(DAILY_STATS_FILE), { recursive: true });
@@ -1990,8 +2167,27 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
       date: dailyThreatStats.date,
       seenKeys: Array.from(dailyThreatStats.seenKeys),
       counts: dailyThreatStats.counts,
+      hourly: dailyThreatStats.hourly,
       officialShotDown: dailyThreatStats.officialShotDown || 0,
     }));
+  } catch { /* ignore */ }
+}
+
+const DAILY_HISTORY_FILE = path.join(process.cwd(), '.cache', 'daily-threat-history.json');
+let lastThreatSheetSyncMs = 0;
+
+function saveDailyThreatHistoryLocal(payload: { date: string; total: number; shotDown: number; counts: Record<string, number>; hourly: Record<string, Record<string, number>> }) {
+  try {
+    let hist: Record<string, any> = {};
+    if (fs.existsSync(DAILY_HISTORY_FILE)) {
+      hist = JSON.parse(fs.readFileSync(DAILY_HISTORY_FILE, 'utf-8')) || {};
+    }
+    hist[payload.date] = payload;
+    const keys = Object.keys(hist).sort().reverse().slice(0, 45);
+    const trimmed: Record<string, any> = {};
+    keys.forEach((k) => { trimmed[k] = hist[k]; });
+    fs.mkdirSync(path.dirname(DAILY_HISTORY_FILE), { recursive: true });
+    fs.writeFileSync(DAILY_HISTORY_FILE, JSON.stringify(trimmed));
   } catch { /* ignore */ }
 }
 
@@ -1999,7 +2195,7 @@ function getDailyStatsPayload() {
   const c = dailyThreatStats.counts;
   const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
   const shotDown = (dailyThreatStats.officialShotDown || 0) + (c.ppo || 0);
-  return { date: dailyThreatStats.date, total, shotDown, counts: { ...c } };
+  return { date: dailyThreatStats.date, total, shotDown, counts: { ...c }, hourly: dailyThreatStats.hourly || {} };
 }
 
 function computeThreatForecast(
@@ -2228,13 +2424,41 @@ app.get('/api/air-threats', async (_req, res) => {
     });
 
     recordDailyThreatItems(dailyItems, now, officialSummaries);
+    const dailyPayload = getDailyStatsPayload();
+    saveDailyThreatHistoryLocal(dailyPayload);
+    if (now - lastThreatSheetSyncMs > 60000) {
+      lastThreatSheetSyncMs = now;
+      void syncToGoogleSheets({ type: 'threats', ...dailyPayload });
+    }
     cachedAirThreats = parsed;
     cachedThreatForecast = computeThreatForecast(parsed, alertsData, recentPosts, now);
     lastAirThreatsFetch = now;
-    res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyStatsPayload(), forecast: cachedThreatForecast });
+    res.json({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: dailyPayload, forecast: cachedThreatForecast });
   } catch {
     res.json({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyStatsPayload(), forecast: cachedThreatForecast });
   }
+});
+
+app.get('/api/air-threats/history', async (req, res) => {
+  const dateStr = String(req.query.date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return res.status(400).json({ success: false, error: 'Invalid date format (YYYY-MM-DD)' });
+  }
+  const todayStr = getKyivDayInfo(Date.now()).dateStr;
+  if (dateStr === todayStr) {
+    return res.json({ success: true, data: getDailyStatsPayload() });
+  }
+  const sheetRes = await fetchFromGoogleSheets({ type: 'threats', date: dateStr });
+  if (sheetRes && sheetRes.success && sheetRes.data) {
+    return res.json({ success: true, data: sheetRes.data });
+  }
+  try {
+    if (fs.existsSync(DAILY_HISTORY_FILE)) {
+      const hist = JSON.parse(fs.readFileSync(DAILY_HISTORY_FILE, 'utf-8')) || {};
+      if (hist[dateStr]) return res.json({ success: true, data: hist[dateStr] });
+    }
+  } catch { /* ignore */ }
+  return res.json({ success: true, data: null });
 });
 
 // Geolocation & Regional Telegram Alert Chats (/api/geo-region & /api/region-threats)

@@ -748,9 +748,13 @@
         const tData = await threatsRes.json();
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
-          if (tData.dailyStats) latestDailyStats = tData.dailyStats;
+          if (tData.dailyStats) {
+            latestDailyStats = tData.dailyStats;
+            window.latestDailyStats = tData.dailyStats;
+          }
           if (tData.forecast) latestForecast = tData.forecast;
           renderThreats();
+          if (typeof window.renderThreatCharts === 'function') window.renderThreatCharts();
         }
       }
     } catch (e) {
@@ -1786,7 +1790,10 @@
       threatsPromise.then((tData) => {
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
-          if (tData.dailyStats) latestDailyStats = tData.dailyStats;
+          if (tData.dailyStats) {
+            latestDailyStats = tData.dailyStats;
+            window.latestDailyStats = tData.dailyStats;
+          }
           if (tData.forecast) latestForecast = tData.forecast;
           renderMapAndList();
           renderThreats();
@@ -2648,8 +2655,13 @@
     }
   }
 
+  function hasBankCardNumber(raw) {
+    if (!raw) return false;
+    return /(?<!\d)\d{4}(?:[\s\u00A0\-–—.]?\d{4}){3}(?!\d)|(?<!\d)\d{4}[\s\u00A0\-–—.]\d{4}[\s\u00A0\-–—.]\*{4}[\s\u00A0\-–—.]\d{4}(?!\d)/.test(String(raw));
+  }
+
   function sanitizeChatText(raw) {
-    if (!raw) return '';
+    if (!raw || hasBankCardNumber(raw)) return '';
     const lines = String(raw)
       .split(/\r?\n/)
       .map((line) => {
@@ -3004,4 +3016,189 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+
+// Air Threats Charts Renderer (Overall + By Target Type + Date History)
+(function () {
+  let activeChartKind = 'all';
+  let selectedChartDate = '';
+  let historicalDailyStats = null;
+
+  function getKyivTodayStr() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
+  }
+
+  const KIND_META = [
+    { key: 'drone', color: '#f59e0b', uk: '🛸 Шахеди (БПЛА)', ru: '🛸 Шахеды (БПЛА)', en: '🛸 Shahed UAVs' },
+    { key: 'missile', color: '#ef4444', uk: '🚀 Крилаті ракети', ru: '🚀 Крылатые ракеты', en: '🚀 Cruise Missiles' },
+    { key: 'ballistic', color: '#f43f5e', uk: '☄️ Балістика', ru: '☄️ Баллистика', en: '☄️ Ballistic' },
+    { key: 'kab', color: '#a855f7', uk: '💣 КАБи', ru: '💣 КАБы', en: '💣 Guided Bombs (KAB)' },
+    { key: 'recon', color: '#38bdf8', uk: '📡 Розвід-БПЛА', ru: '📡 Развед-БПЛА', en: '📡 Recon UAVs' },
+    { key: 'jet', color: '#ec4899', uk: '⚡ Реактивні / Бандероль', ru: '⚡ Реактивные / Бандероль', en: '⚡ Jet UAV / Banderol' },
+  ];
+
+  function getHourCount(hourObj, kind) {
+    if (!hourObj) return 0;
+    if (kind === 'all') {
+      return (hourObj.drone || 0) + (hourObj.jet_drone || 0) + (hourObj.missile || 0) +
+        (hourObj.banderol || 0) + (hourObj.ballistic || 0) + (hourObj.kab || 0) + (hourObj.recon || 0);
+    }
+    if (kind === 'jet') return (hourObj.jet_drone || 0) + (hourObj.banderol || 0);
+    return hourObj[kind] || 0;
+  }
+
+  function getTotalByKind(counts, kind) {
+    if (!counts) return 0;
+    if (kind === 'jet') return (counts.jet_drone || 0) + (counts.banderol || 0);
+    return counts[kind] || 0;
+  }
+
+  function getKindColor(kind) {
+    if (kind === 'all') return '#38bdf8';
+    const found = KIND_META.find((m) => m.key === kind);
+    return found ? found.color : '#38bdf8';
+  }
+
+  function renderThreatCharts() {
+    const barsEl = document.getElementById('threatHourlyBars');
+    const breakdownEl = document.getElementById('threatTypeBreakdown');
+    const summaryEl = document.getElementById('threatChartsSummary');
+    const peakEl = document.getElementById('threatHourlyPeak');
+    if (!barsEl || !breakdownEl) return;
+
+    const lang = (document.documentElement.lang || 'uk').toLowerCase().startsWith('ru')
+      ? 'ru'
+      : ((document.documentElement.lang || 'uk').toLowerCase().startsWith('en') ? 'en' : 'uk');
+
+    const todayStr = getKyivTodayStr();
+    const isHistoryView = Boolean(selectedChartDate && selectedChartDate !== todayStr);
+    const stats = isHistoryView
+      ? historicalDailyStats
+      : (window.latestDailyStats || (typeof latestDailyStats !== 'undefined' ? latestDailyStats : null));
+    const counts = (stats && stats.counts) || {};
+    const hourly = (stats && stats.hourly) || {};
+    const total = Number(stats && stats.total) || 0;
+    const shotDown = Number(stats && stats.shotDown) || 0;
+
+    if (summaryEl) {
+      if (isHistoryView && !stats) {
+        summaryEl.textContent = lang === 'en'
+          ? `No archived data for ${selectedChartDate}`
+          : (lang === 'ru'
+            ? `Нет сохранённых данных за ${selectedChartDate}`
+            : `Немає збережених даних за ${selectedChartDate}`);
+      } else {
+        const dateLbl = isHistoryView ? selectedChartDate : (lang === 'en' ? 'today' : (lang === 'ru' ? 'за сутки' : 'за добу'));
+        summaryEl.textContent = lang === 'en'
+          ? `Detected (${dateLbl}): ${total} • Shot down / neutralized: ${shotDown}`
+          : (lang === 'ru'
+            ? `Зафиксировано (${dateLbl}): ${total} • Сбито ПВО: ${shotDown}`
+            : `Зафіксовано (${dateLbl}): ${total} • Збито ППО: ${shotDown}`);
+      }
+    }
+
+    const nowKyivHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date())) % 24;
+    const hourVals = [];
+    let maxVal = 0;
+    let peakHour = -1;
+    for (let h = 0; h < 24; h++) {
+      const val = getHourCount(hourly[String(h)], activeChartKind);
+      hourVals.push(val);
+      if (val > maxVal) { maxVal = val; peakHour = h; }
+    }
+
+    if (peakEl) {
+      peakEl.textContent = maxVal > 0
+        ? (lang === 'en' ? `Peak: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})` : (lang === 'ru' ? `Пик: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})` : `Пік: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})`))
+        : '';
+    }
+
+    const barColor = getKindColor(activeChartKind);
+    barsEl.innerHTML = hourVals.map((val, h) => {
+      const pct = maxVal > 0 ? Math.max(val > 0 ? 10 : 3, Math.round((val / maxVal) * 100)) : 3;
+      const lbl = h % 3 === 0 || h === nowKyivHour ? String(h).padStart(2, '0') : '';
+      return `
+        <div class="hourly-bar-col" title="${String(h).padStart(2, '0')}:00 — ${val}">
+          ${val > 0 ? `<span class="hourly-bar-val">${val}</span>` : ''}
+          <div class="hourly-bar-fill ${val > 0 ? 'has-data' : ''}" style="height:${pct}%; background:${val > 0 ? barColor : 'rgba(148,163,184,0.14)'};"></div>
+          <span class="hourly-bar-lbl ${h === nowKyivHour ? 'is-now' : ''}">${lbl}</span>
+        </div>`;
+    }).join('');
+
+    const maxType = Math.max(1, ...KIND_META.map((m) => getTotalByKind(counts, m.key)));
+    breakdownEl.innerHTML = KIND_META.map((m) => {
+      const c = getTotalByKind(counts, m.key);
+      const pct = total > 0 ? Math.round((c / total) * 100) : 0;
+      const w = c > 0 ? Math.max(6, Math.round((c / maxType) * 100)) : 0;
+      const isAct = activeChartKind === m.key;
+      return `
+        <div class="type-breakdown-row ${isAct ? 'is-active' : ''}" data-kind="${m.key}">
+          <div class="type-breakdown-top">
+            <span>${m[lang] || m.uk}</span>
+            <span class="type-breakdown-count">${c}${total > 0 ? ` (${pct}%)` : ''}</span>
+          </div>
+          <div class="type-breakdown-track">
+            <div class="type-breakdown-fill" style="width:${w}%; background:${m.color};"></div>
+          </div>
+        </div>`;
+    }).join('');
+
+    breakdownEl.querySelectorAll('.type-breakdown-row').forEach((row) => {
+      row.addEventListener('click', () => {
+        const k = row.getAttribute('data-kind');
+        activeChartKind = activeChartKind === k ? 'all' : k;
+        document.querySelectorAll('.threat-chart-tab').forEach((t) => {
+          t.classList.toggle('is-active', t.getAttribute('data-kind') === activeChartKind);
+        });
+        renderThreatCharts();
+      });
+    });
+  }
+
+  window.renderThreatCharts = renderThreatCharts;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const dateInput = document.getElementById('threatChartDate');
+    const todayBtn = document.getElementById('threatChartTodayBtn');
+    const todayStr = getKyivTodayStr();
+    if (dateInput) {
+      dateInput.value = todayStr;
+      dateInput.max = todayStr;
+      dateInput.addEventListener('change', async () => {
+        selectedChartDate = dateInput.value || todayStr;
+        if (selectedChartDate === todayStr) {
+          historicalDailyStats = null;
+          renderThreatCharts();
+          return;
+        }
+        try {
+          const res = await fetch(`/api/air-threats/history?date=${encodeURIComponent(selectedChartDate)}`);
+          const json = await res.json();
+          historicalDailyStats = (json && json.success && json.data) ? json.data : null;
+        } catch {
+          historicalDailyStats = null;
+        }
+        renderThreatCharts();
+      });
+    }
+    if (todayBtn && dateInput) {
+      todayBtn.addEventListener('click', () => {
+        const curToday = getKyivTodayStr();
+        dateInput.value = curToday;
+        selectedChartDate = curToday;
+        historicalDailyStats = null;
+        renderThreatCharts();
+      });
+    }
+    document.querySelectorAll('.threat-chart-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeChartKind = tab.getAttribute('data-kind') || 'all';
+        document.querySelectorAll('.threat-chart-tab').forEach((t) => {
+          t.classList.toggle('is-active', t === tab);
+        });
+        renderThreatCharts();
+      });
+    });
+    renderThreatCharts();
+  });
 })();

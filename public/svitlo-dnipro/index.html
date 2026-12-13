@@ -107,7 +107,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./style.css?v=6.1">
+  <link rel="stylesheet" href="./style.css?v=6.5">
   <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="./vendor/leaflet/leaflet.css"></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,8 +212,8 @@
             <div class="city-filter-row">
               <div class="select-wrapper city-select-wrapper">
                 <select id="citySelect" aria-label="Оберіть місто">
-                  <option value="all" data-i18n="cityAll">🌐 Усі міста області</option>
-                  <option value="Дніпро" selected data-i18n="cityDnipro">🏙️ м. Дніпро</option>
+                  <option value="all" selected data-i18n="cityAll">🌐 Усі міста області</option>
+                  <option value="Дніпро" data-i18n="cityDnipro">🏙️ м. Дніпро</option>
                   <option value="Кривий Ріг" data-i18n="cityKryvyiRih">⛏️ м. Кривий Ріг</option>
                   <option value="Кам'янське" data-i18n="cityKamianske">🏭 м. Кам'янське</option>
                   <option value="Павлоград" data-i18n="cityPavlohrad">⚒️ м. Павлоград</option>
@@ -224,11 +224,13 @@
 
             <div class="address-inputs-row">
               <div class="search-input-wrapper street-input-wrapper">
+                <div class="field-error-tooltip" id="streetErrorTip" hidden></div>
                 <input type="text" id="addressSearch" placeholder="Вулиця (напр. Мандриківська, Миру, Гагаріна)..." data-i18n-placeholder="placeholderStreet" autocomplete="off">
                 <button class="search-clear-btn" id="clearSearch" style="display: none;">✕</button>
               </div>
               <div class="building-input-wrapper">
-                <input type="text" id="buildingInput" placeholder="Буд...." data-i18n-placeholder="placeholderBld" autocomplete="off">
+                <div class="field-error-tooltip" id="buildingErrorTip" hidden></div>
+                <input type="text" id="buildingInput" placeholder="Буд...." data-i18n-placeholder="placeholderBld" autocomplete="off" disabled>
               </div>
               <button class="btn-find-address" id="btnFindAddress" data-i18n="btnFind">Знайти</button>
             </div>
@@ -429,7 +431,8 @@
           <div class="live-auto-update">
             <span class="live-pulse"></span>
             <span id="liveSyncStatusLabel" data-i18n="autoSyncLabel">Автоматичне оновлення з ДТЕК Дніпро</span>
-            <span id="scheduleChangesBadge" class="schedule-changes-badge" title="Кількість змін графіка за поточну добу">Змін за день: <strong>0</strong></span>
+            <span id="scheduleChangesBadge" class="schedule-changes-badge" title="Час останнього оновлення графіка ДТЕК/YASNO">Оновлено: <strong>—</strong></span>
+            <span id="scheduleChangesCountBadge" class="schedule-changes-badge" title="Кількість змін графіка за поточну добу">Змін за день: <strong>0</strong></span>
             <button class="btn-refresh" id="btnManualRefresh" title="Оновити зараз">🔄</button>
           </div>
         </div>
@@ -796,8 +799,8 @@
 
   <script defer src="/shared/site-footer.js"></script>
   <script src="./vendor/leaflet/leaflet.js"></script>
-  <script src="./i18n.js?v=4.9"></script>
-  <script src="./app.js?v=6.6"></script>
+  <script src="./i18n.js?v=5.0"></script>
+  <script src="./app.js?v=7.5"></script>
   <script src="./map.js?v=5.1"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ const CACHE_KEY_BUILDING = 'kray_light_building';
 // State with cache restoration
 let currentProvider = localStorage.getItem(CACHE_KEY_PROVIDER) || 'dtek_dnipro';
 let currentGroup = localStorage.getItem(CACHE_KEY_GROUP) || '';
-let currentCity = localStorage.getItem(CACHE_KEY_CITY) || 'Дніпро';
+let currentCity = localStorage.getItem(CACHE_KEY_CITY) || 'all';
 let savedStreet = localStorage.getItem(CACHE_KEY_STREET) || '';
 let savedBuilding = localStorage.getItem(CACHE_KEY_BUILDING) || '';
 if (savedStreet && savedStreet.toLowerCase().includes('мандрик') && currentGroup === '6.1') {
@@ -253,18 +253,11 @@ function notifyCacheSaved() {
 }
 
 function updateActiveAddressChip() {
+  if (activeAddressChip) activeAddressChip.style.display = 'none';
   if (savedStreet) {
-    const bldPrefix = window.i18n ? window.i18n.t('buildingPrefix') : 'буд.';
-    const subPrefix = window.i18n ? window.i18n.t('subgroupPrefix') : 'Підгрупа';
-    const fullText = savedBuilding ? `${savedStreet}, ${bldPrefix} ${savedBuilding}` : savedStreet;
-    chipAddressText.textContent = fullText;
-    chipGroupBadge.textContent = `${subPrefix} ${currentGroup}`;
-    activeAddressChip.style.display = 'flex';
-    addressSearch.value = savedStreet;
-    if (savedBuilding) buildingInput.value = savedBuilding;
-    clearSearch.style.display = 'block';
-  } else {
-    activeAddressChip.style.display = 'none';
+    if (addressSearch && !addressSearch.value) addressSearch.value = savedStreet;
+    if (savedBuilding && buildingInput && !buildingInput.value) buildingInput.value = savedBuilding;
+    if (clearSearch) clearSearch.style.display = 'block';
   }
 }
 
@@ -313,15 +306,22 @@ async function loadProviders() {
 // Render 18 Subgroup Buttons (1.1 - 18.1)
 function renderSubgroupButtons() {
   subgroupGrid.innerHTML = '';
+  const lang = (window.i18n && window.i18n.current) || 'ua';
   const subPrefix = window.i18n ? window.i18n.t('subgroupPrefix') : 'Підгрупа';
+  const isCitySpecific = Boolean(citySelect && citySelect.value && citySelect.value !== 'all');
+  const lockedTitle = lang === 'en'
+    ? 'For a selected city, subgroup is determined by address search'
+    : (lang === 'ru' ? 'Для выбранного города очередь определяется по адресу' : 'Для обраного міста черга визначається за адресою');
   allSubgroups.forEach(g => {
     const btn = document.createElement('button');
-    btn.className = `subgroup-btn ${g === currentGroup ? 'active' : ''}`;
+    btn.className = `subgroup-btn ${g === currentGroup ? 'active' : ''}${isCitySpecific ? ' is-locked' : ''}`;
     btn.dataset.group = g;
     btn.textContent = g;
-    btn.title = `${subPrefix} ${g}`;
+    btn.disabled = isCitySpecific;
+    btn.title = isCitySpecific ? lockedTitle : `${subPrefix} ${g}`;
 
     btn.addEventListener('click', () => {
+      if (isCitySpecific) return;
       document.querySelectorAll('.subgroup-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       currentGroup = g;
@@ -416,46 +416,28 @@ function showScheduleUpdateToast(message, targetDay) {
   }, 8000);
 }
 
-function updateDailyScheduleChangesBadge(data, todaySig, effectiveGroup) {
+function updateDailyScheduleChangesBadge(data) {
   const badge = document.getElementById('scheduleChangesBadge');
-  if (!badge) return;
-  const todayDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
-  const todayStatus = (data && data.today && data.today.status) || '';
-  const matrixSig = (data && data.todayMatrix)
-    ? `${todayStatus}|${JSON.stringify(data.todayMatrix)}`
-    : `${todayStatus}|${effectiveGroup}|${todaySig}`;
-  const storageKey = `kray_sched_changes_v2_${currentProvider}`;
-  let record = { date: todayDate, sig: '', count: 0 };
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.date === todayDate) {
-        record = {
-          date: todayDate,
-          sig: typeof parsed.sig === 'string' ? parsed.sig : '',
-          count: Number(parsed.count) || 0
-        };
-      }
-    }
-    if (todayStatus !== 'WaitingForSchedule') {
-      if (!record.sig) {
-        record.sig = matrixSig;
-      } else if (record.sig !== matrixSig) {
-        record.count += 1;
-        record.sig = matrixSig;
-      }
-    }
-    const serverCount = Number((data && data.scheduleChangesToday) || 0);
-    if (serverCount > record.count) {
-      record.count = serverCount;
-    }
-    localStorage.setItem(storageKey, JSON.stringify(record));
-  } catch {}
-  const totalCount = Math.max(Number((data && data.scheduleChangesToday) || 0), Number(record.count || 0));
+  const countBadge = document.getElementById('scheduleChangesCountBadge');
   const lang = (window.i18n && window.i18n.current) || 'uk';
-  const lbl = lang === 'en' ? 'Changes today:' : (lang === 'ru' ? 'Изменений за день:' : 'Змін за день:');
-  badge.innerHTML = `${lbl} <strong>${totalCount}</strong>`;
+  if (badge) {
+    const updatedTime = (data && data.today && data.today.lastUpdate)
+      || (systemStatus && systemStatus.lastSync)
+      || '—';
+    const lbl = lang === 'en' ? 'Updated:' : (lang === 'ru' ? 'Обновлено:' : 'Оновлено:');
+    badge.title = lang === 'en'
+      ? 'Last DTEK/YASNO schedule update time'
+      : (lang === 'ru' ? 'Время последнего обновления графика ДТЭК/YASNO' : 'Час останнього оновлення графіка ДТЕК/YASNO');
+    badge.innerHTML = `${lbl} <strong>${updatedTime}</strong>`;
+  }
+  if (countBadge) {
+    const serverCount = Number((data && data.scheduleChangesToday) || 0);
+    const cntLbl = lang === 'en' ? 'Changes today:' : (lang === 'ru' ? 'Изменений за день:' : 'Змін за день:');
+    countBadge.title = lang === 'en'
+      ? 'Schedule changes recorded today'
+      : (lang === 'ru' ? 'Количество изменений графика за сегодня' : 'Кількість змін графіка за поточну добу');
+    countBadge.innerHTML = `${cntLbl} <strong>${serverCount}</strong>`;
+  }
 }
 
 function checkScheduleChangeAndNotify(data) {
@@ -1256,6 +1238,13 @@ function updateLiveStatusCard() {
   const isEmergency = isEmergencyModeActive();
   const isAddressEmergency = Boolean(currentAddressOutage && currentAddressOutage.hasOutage);
   const lang = (window.i18n && window.i18n.current) || 'ua';
+  const hasPublishedSchedule = Boolean(
+    scheduleData &&
+    scheduleData.today &&
+    Array.isArray(scheduleData.today.hours) &&
+    scheduleData.today.hours.length > 0 &&
+    scheduleData.today.status !== 'WaitingForSchedule'
+  );
 
   updateLocationInfo();
 
@@ -1264,34 +1253,23 @@ function updateLiveStatusCard() {
       setEmergencyBannerVisible(!isEmergencyBannerDismissed);
       const bTitle = emergencyBanner.querySelector('.emergency-text strong') || emergencyBanner.querySelector('strong');
       const bSub = emergencyBanner.querySelector('.emergency-text span');
-      if (isAddressEmergency && currentAddressOutage) {
-        const reason = lang === 'en' ? currentAddressOutage.reasonEn : (lang === 'ru' ? currentAddressOutage.reasonRu : currentAddressOutage.reasonUa);
-        const restore = currentAddressOutage.estimatedRestore || 'до 12:25';
-        const addrStr = savedBuilding ? `${savedStreet}, ${savedBuilding}` : (savedStreet || 'м. Дніпро');
-        if (bTitle) {
-          bTitle.textContent = lang === 'en' 
-            ? `ATTENTION: ${reason.toUpperCase()} AT ${addrStr.toUpperCase()}!` 
-            : (lang === 'ru' 
-              ? `ВНИМАНИЕ: ПО АДРЕСУ ${addrStr.toUpperCase()} ВЕДУТСЯ ${reason.toUpperCase()}!` 
-              : `УВАГА: ЗА АДРЕСОЮ ${addrStr.toUpperCase()} ТРИВАЮТЬ ${reason.toUpperCase()}!`);
-        }
-        if (bSub) {
-          bSub.textContent = lang === 'en'
-            ? `Estimated power restoration: ${restore}. Scheduled hourly outages do NOT apply.`
-            : (lang === 'ru'
-              ? `Ориентировочное время восстановления: ${restore}. Почасовые графики отключений НЕ ДЕЙСТВУЮТ.`
-              : `Орієнтовний час відновлення: ${restore}. Погодинні графіки відключень НЕ ДІЮТЬ.`);
-        }
-      } else {
-        if (bTitle && window.i18n) bTitle.textContent = window.i18n.t('emergencyBannerTitle');
-        if (bSub && window.i18n) bSub.textContent = window.i18n.t('emergencyBannerSub');
+      if (bTitle) {
+        bTitle.textContent = lang === 'en'
+          ? 'EMERGENCY SHUTDOWNS ACTIVE — DATA MAY BE INACCURATE'
+          : (lang === 'ru'
+            ? 'ДЕЙСТВУЮТ ЭКСТРЕННЫЕ ОТКЛЮЧЕНИЯ — ДАННЫЕ МОГУТ БЫТЬ НЕТОЧНЫМИ'
+            : 'ДІЮТЬ ЕКСТРЕНІ ВІДКЛЮЧЕННЯ — ДАНІ МОЖУТЬ БУТИ НЕТОЧНИМИ');
+      }
+      if (bSub) {
+        bSub.textContent = lang === 'en'
+          ? 'Schedules are shown as published, but actual power switching may differ due to emergency grid commands.'
+          : (lang === 'ru'
+            ? 'Графики показаны по опубликованным данным, но фактическое время включения/отключения может отличаться.'
+            : 'Графік показано за опублікованими даними, але фактичний час увімкнення та відключення може відрізнятися.');
       }
     }
-    statusCard.className = 'current-status-card status-off emergency-active';
-    statusIcon.textContent = '⚠️';
-    statusTitle.textContent = window.i18n ? window.i18n.t('statusEmergencyTitle') : 'Аварійні та екстрені відключення';
 
-    // Render dynamic DTEK-style detailed notice block
+    // Render dynamic DTEK-style notice block with inaccuracy warning (never claim power is off if schedule is published)
     const dtekNotice = document.getElementById('dtekOfficialNotice');
     if (dtekNotice) {
       const details = (isAddressEmergency && currentAddressOutage)
@@ -1300,7 +1278,7 @@ function updateLiveStatusCard() {
 
       const reason = details
         ? (lang === 'en' ? details.reasonEn : (lang === 'ru' ? details.reasonRu : details.reasonUa))
-        : (lang === 'en' ? 'Emergency shutdowns (Emergency outage without hourly schedule)' : (lang === 'ru' ? 'Экстренные отключения (Аварийное без применения графика почасовых отключений)' : 'Екстрені відключення (Аварійне без застосування графіку погодинних відключень)'));
+        : (lang === 'en' ? 'Emergency shutdowns active' : (lang === 'ru' ? 'Действуют экстренные отключения' : 'Діють екстрені відключення'));
       const startTime = (details && details.startTime) || '—';
       const restore = details
         ? (lang === 'en' ? (details.estimatedRestoreEn || details.estimatedRestore) : (lang === 'ru' ? (details.estimatedRestoreRu || details.estimatedRestore) : (details.estimatedRestoreUa || details.estimatedRestore)))
@@ -1320,47 +1298,54 @@ function updateLiveStatusCard() {
 
       if (leadEl) {
         leadEl.textContent = lang === 'en'
-          ? (savedStreet ? 'Power is currently cut at your address' : 'Emergency shutdowns are currently active for this subgroup')
+          ? 'Emergency shutdowns are active — schedule data may be inaccurate'
           : (lang === 'ru'
-            ? (savedStreet ? 'По вашему адресу в данный момент отсутствует электроэнергия' : 'По выбранной подгруппе в данный момент действуют экстренные отключения')
-            : (savedStreet ? 'За вашою адресою в даний момент відсутня електроенергія' : 'За обраною підгрупою в даний момент діють екстрені відключення'));
+            ? 'Действуют экстренные отключения — данные графика могут быть неточными'
+            : 'Діють екстрені відключення — дані графіка можуть бути неточними');
       }
       if (lReason) lReason.textContent = lang === 'en' ? 'Reason:' : 'Причина:';
       if (vReason) vReason.textContent = reason;
       if (lStart) lStart.textContent = lang === 'en' ? 'Start time –' : (lang === 'ru' ? 'Время начала –' : 'Час початку –');
       if (vStart) vStart.textContent = startTime;
-      if (lRestore) lRestore.textContent = lang === 'en' ? 'Estimated restoration time –' : (lang === 'ru' ? 'Ориентировочное время восстановления электроэнергии –' : 'Орієнтовний час відновлення електроенергії –');
+      if (lRestore) lRestore.textContent = lang === 'en' ? 'Estimated restoration time –' : (lang === 'ru' ? 'Ориентировочное время восстановления –' : 'Орієнтовний час відновлення –');
       if (vRestore) vRestore.textContent = restore;
       if (updEl) updEl.textContent = lang === 'en' ? `Information updated – ${updated}` : (lang === 'ru' ? `Дата обновления информации – ${updated}` : `Дата оновлення інформації – ${updated}`);
       if (attTitle) attTitle.textContent = lang === 'en' ? 'Attention!' : (lang === 'ru' ? 'Внимание!' : 'Увага!');
       if (attText) {
         attText.textContent = lang === 'en'
-          ? 'Stabilization outage schedules are not in effect. Power restoration time may change depending on the grid situation and NEC Ukrenergo commands.'
+          ? 'The schedule is shown from published DTEK/YASNO data, but due to emergency shutdowns actual power times may differ.'
           : (lang === 'ru'
-            ? 'Графики стабилизационных отключений не действуют. Время восстановления света может меняться в зависимости от ситуации в энергосистеме и команд НЭК Укрэнерго.'
-            : 'Графіки стабілізаційних відключень не діють. Час відновлення світла може змінюватись відповідно до ситуації в енергосистемі та команд НЕК Укренерго');
+            ? 'График отображается по опубликованным данным ДТЭК/YASNO, но из-за экстренных отключений фактическое наличие света может отличаться.'
+            : 'Графік відображається за опублікованими даними ДТЕК/YASNO, але через екстрені відключення фактична наявність світла може відрізнятися.');
       }
 
       dtekNotice.hidden = false;
       dtekNotice.style.display = 'block';
     }
-    
-    // Приховуємо таймер в аварійному режимі
-    if (countdownCol) {
-      countdownCol.style.display = 'none';
-    }
-    return;
-  }
 
-  // Як тільки графіки стають стабілізаційні — приховуємо червоний банер, детальну картку і ОДРАЗУ виводимо таймер
-  const dtekNotice = document.getElementById('dtekOfficialNotice');
-  if (dtekNotice) {
-    dtekNotice.hidden = true;
-    dtekNotice.style.display = 'none';
-  }
-  setEmergencyBannerVisible(false);
-  if (countdownCol) {
-    countdownCol.style.display = 'block';
+    if (!hasPublishedSchedule) {
+      statusCard.className = 'current-status-card status-off emergency-active';
+      statusIcon.textContent = '⚠️';
+      statusTitle.textContent = window.i18n ? window.i18n.t('statusEmergencyTitle') : 'Аварійні та екстрені відключення';
+      if (countdownCol) {
+        countdownCol.style.display = 'none';
+      }
+      return;
+    }
+
+    if (countdownCol) {
+      countdownCol.style.display = 'block';
+    }
+  } else {
+    const dtekNotice = document.getElementById('dtekOfficialNotice');
+    if (dtekNotice) {
+      dtekNotice.hidden = true;
+      dtekNotice.style.display = 'none';
+    }
+    setEmergencyBannerVisible(false);
+    if (countdownCol) {
+      countdownCol.style.display = 'block';
+    }
   }
 
   const now = new Date();
@@ -1616,136 +1601,201 @@ window.selectSubgroupExternal = function(group) {
   fetchSchedule();
 };
 
-// Search Logic
+// Search Logic (Strict 2-step: select street from list -> select house from list -> result)
 let searchRequestSeq = 0;
-async function performAddressSearch() {
+let selectedStreetObj = null;
+let selectedHouseObj = null;
+const streetErrorTip = document.getElementById('streetErrorTip');
+const buildingErrorTip = document.getElementById('buildingErrorTip');
+
+function clearFieldErrors() {
+  if (streetErrorTip) { streetErrorTip.hidden = true; streetErrorTip.style.display = 'none'; }
+  if (buildingErrorTip) { buildingErrorTip.hidden = true; buildingErrorTip.style.display = 'none'; }
+  if (addressSearch) addressSearch.classList.remove('input-error');
+  if (buildingInput) buildingInput.classList.remove('input-error');
+}
+
+function showFieldError(tipEl, inputEl, msg) {
+  if (tipEl) {
+    tipEl.textContent = msg;
+    tipEl.hidden = false;
+    tipEl.style.display = 'block';
+  }
+  if (inputEl) inputEl.classList.add('input-error');
+}
+
+function syncBuildingInputLock() {
+  if (!buildingInput) return;
+  buildingInput.disabled = !selectedStreetObj;
+}
+syncBuildingInputLock();
+
+async function fetchStreetSuggestions() {
   const streetQuery = addressSearch.value.trim();
-  const bldQuery = buildingInput.value.trim();
-  const selectedCity = citySelect ? citySelect.value : 'all';
-
+  const selectedCity = citySelect ? citySelect.value : 'Дніпро';
+  const lang = (window.i18n && window.i18n.current) || 'ua';
   clearSearch.style.display = streetQuery ? 'block' : 'none';
+  clearFieldErrors();
 
-  if (!streetQuery) {
+  if (streetQuery.length < 2) {
     searchRequestSeq++;
     searchResults.style.display = 'none';
     return;
   }
 
   const reqId = ++searchRequestSeq;
-
   try {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(streetQuery)}&building=${encodeURIComponent(bldQuery)}&city=${encodeURIComponent(selectedCity)}`);
+    const res = await fetch(`/api/address/streets?q=${encodeURIComponent(streetQuery)}&city=${encodeURIComponent(selectedCity)}`);
     const data = await res.json();
     if (reqId !== searchRequestSeq) return;
-    if (data.results && data.results.length > 0) {
-      const dedupedResults = [];
-      const seenKeys = new Set();
-      const parseCanon = (str) => {
-        let s = String(str || '').toLowerCase().replace(/[’'`.,]/g, ' ').replace(/\s+/g, ' ').trim();
-        let type = '';
-        for (const [re, canon] of [
-          [/^(?:вулиця|вул|улица|ул)\s+/, 'вул'],
-          [/^(?:проспект|просп|пр-т|пр)\s+/, 'просп'],
-          [/^(?:провулок|пров|переулок|пер)\s+/, 'пров'],
-          [/^(?:бульвар|бул)\s+/, 'бул'],
-          [/^(?:площа|площадь|пл)\s+/, 'пл'],
-        ]) {
-          if (re.test(s)) { type = canon; s = s.replace(re, '').trim(); break; }
-        }
-        const words = s.split(/\s+/).filter(Boolean).sort();
-        return { type, words, sortedKey: `${type}|${words.join(' ')}` };
-      };
-      data.results.forEach(item => {
-        if (!item || !item.street) return;
-        const c = parseCanon(item.street);
-        const cityKey = String(item.city || '').toLowerCase().trim();
-        const bldKey = String(item.matchedRange || item.building || '').toLowerCase().trim();
-        const exactKey = `${cityKey}|${c.sortedKey}|${bldKey}`;
-        if (seenKeys.has(exactKey)) return;
-        const dupSub = dedupedResults.some(kept => {
-          if (String(kept.city || '').toLowerCase().trim() !== cityKey) return false;
-          if (String(kept.matchedRange || kept.building || '').toLowerCase().trim() !== bldKey) return false;
-          if (!item.needsBuilding && String(kept.group) !== String(item.group)) return false;
-          const kc = parseCanon(kept.street);
-          return kc.type === c.type && kc.words.length > 0 && c.words.length > 0 &&
-            (kc.words.every(w => c.words.includes(w)) || c.words.every(w => kc.words.includes(w)));
-        });
-        if (dupSub) return;
-        seenKeys.add(exactKey);
-        dedupedResults.push(item);
-      });
-      searchResults.innerHTML = '';
-      dedupedResults.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'search-result-item';
 
-        const isOutage = item.outage && item.outage.hasOutage;
-        const outageBadge = isOutage
-          ? `<span style="font-size:10px; padding:2px 7px; border-radius:4px; background:rgba(239,68,68,0.25); color:#f87171; border:1px solid #ef4444; font-weight:700; margin-left:6px;">🚨 ${window.i18n ? window.i18n.t('searchEmergencyBadge') : 'Аварійні роботи'} (${item.outage.estimatedRestore || 'до 12:25'})`
-          : '';
-        const lang = (window.i18n && window.i18n.current) || 'ua';
-        const providerName = (window.i18n && window.i18n.dict && window.i18n.dict.providerDtek) || 'ДТЕК Дніпровські електромережі';
-        const subPrefix = (window.i18n && window.i18n.dict && window.i18n.dict.subgroupPrefix) || 'Підгрупа';
-        const bldLabel = lang === 'en' ? 'bld.' : (lang === 'ru' ? 'д.' : 'буд.');
-
-        let bldSubtitle = '';
-        if (item.matchedRange) {
-          bldSubtitle = `<span style="color:#38bdf8; font-weight:600;">${item.matchedRange}</span>`;
-        } else if (bldQuery) {
-          bldSubtitle = `<span style="color:#38bdf8; font-weight:600;">${bldLabel} ${bldQuery}</span>`;
-        } else if (item.needsBuilding) {
-          const hintTxt = lang === 'en' ? 'Enter building # for exact queue' : (lang === 'ru' ? 'Укажите № дома для точной очереди' : 'Вкажіть № будинку для точної черги');
-          bldSubtitle = `<div style="font-size:11px; color:#94a3b8; margin-top:2px;">${hintTxt}</div>`;
-        } else if (item.ranges && item.ranges.length > 1) {
-          const numPrefix = lang === 'en' ? 'Numbers' : (lang === 'ru' ? 'Номера' : 'Номери');
-          bldSubtitle = `<div style="font-size:11px; opacity:0.8; margin-top:2px;">${numPrefix}: ${item.ranges.map(r => `${r.buildings} → гр.${r.group}`).join(', ')}</div>`;
-        } else if (item.ranges && item.ranges.length === 1) {
-          bldSubtitle = `<div style="font-size:11px; opacity:0.75; margin-top:1px;">${item.ranges[0].buildings}</div>`;
-        }
-
-        const liveBadge = item.isLiveAddress
-          ? `<span style="font-size:10px; padding:2px 6px; border-radius:4px; background:rgba(16,185,129,0.18); color:#34d399; border:1px solid rgba(16,185,129,0.35); font-weight:700; margin-left:6px;">LIVE YASNO</span>`
-          : '';
-        const calculatedBadge = item.isCalculated ? '<span style="font-size:10px; padding:2px 5px; border-radius:4px; background:rgba(234,179,8,0.2); color:#facc15; margin-left:6px;">розрахункова</span>' : '';
-
-        div.innerHTML = `
-          <div style="flex:1; padding-right:10px;">
-            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-              <strong style="color:#f8fafc; font-size:13px;">${item.street}</strong>
-              ${liveBadge}
-              ${calculatedBadge}
-              ${outageBadge}
-            </div>
-            ${bldSubtitle ? `<div style="margin-top:2px;">${bldSubtitle}</div>` : ''}
-            <div style="color:var(--brand-cyan); font-size:11px; font-weight:600; margin-top:3px;">${item.city} • ${providerName}</div>
-          </div>
-          <span class="search-result-group" style="white-space:nowrap;">${subPrefix} ${item.group}</span>
-        `;
-
-        div.addEventListener('click', () => {
-          const pickedBld = item.matchedRange ? item.matchedRange.replace(/^буд\.\s*/i, '') : bldQuery;
-          applyAddressSelection(item, pickedBld);
-          if (pickedBld && buildingInput) {
-            buildingInput.value = pickedBld;
-          }
-        });
-
-        searchResults.appendChild(div);
-      });
-      searchResults.style.display = 'block';
-    } else {
-      const lang = (window.i18n && window.i18n.current) || 'ua';
+    const streets = Array.isArray(data.streets) ? data.streets : [];
+    if (streets.length === 0) {
       const notFoundMsg = lang === 'en'
-        ? 'Street not found in this city. Check the spelling or clear the street name.'
-        : (lang === 'ru'
-          ? 'Улица не найдена в выбранном городе. Проверьте название (например: "Хмельницкого", "Поля").'
-          : 'Вулицю не знайдено в обраному місті. Перевірте назву (напр. "Хмельницького", "Поля").');
+        ? 'Street not found in this city.'
+        : (lang === 'ru' ? 'Улица не найдена в выбранном городе.' : 'Вулицю не знайдено в обраному місті.');
       searchResults.innerHTML = `<div style="padding:10px 14px; font-size:12px; color:#94a3b8;">${notFoundMsg}</div>`;
       searchResults.style.display = 'block';
+      return;
+    }
+
+    searchResults.innerHTML = '';
+    const pickHint = lang === 'en' ? 'Click to select street, then choose house #' : (lang === 'ru' ? 'Нажмите для выбора улицы' : 'Натисніть, щоб обрати вулицю');
+    streets.forEach((st) => {
+      const div = document.createElement('div');
+      div.className = 'search-result-item';
+      div.innerHTML = `
+        <div style="flex:1;">
+          <strong style="color:#f8fafc; font-size:13px;">${st.value}</strong>
+          <div style="color:var(--brand-cyan); font-size:11px; font-weight:600; margin-top:2px;">${st.city} • ${pickHint}</div>
+        </div>
+      `;
+      div.addEventListener('click', () => {
+        selectedStreetObj = st;
+        selectedHouseObj = null;
+        addressSearch.value = st.value;
+        buildingInput.value = '';
+        syncBuildingInputLock();
+        clearFieldErrors();
+        searchResults.style.display = 'none';
+        buildingInput.focus();
+      });
+      searchResults.appendChild(div);
+    });
+    searchResults.style.display = 'block';
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function fetchHouseSuggestions(houseQuery) {
+  if (!selectedStreetObj) return;
+  const q = String(houseQuery || '').trim();
+  if (!q) {
+    searchResults.style.display = 'none';
+    return;
+  }
+  const lang = (window.i18n && window.i18n.current) || 'ua';
+  const reqId = ++searchRequestSeq;
+
+  try {
+    const res = await fetch(`/api/address/houses?cityId=${encodeURIComponent(selectedStreetObj.cityId || '')}&streetId=${encodeURIComponent(selectedStreetObj.id)}&city=${encodeURIComponent(selectedStreetObj.city || '')}&q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (reqId !== searchRequestSeq) return;
+
+    const houses = (Array.isArray(data.houses) ? data.houses : []).slice(0, 8);
+    if (houses.length === 0) {
+      const notFoundMsg = lang === 'en'
+        ? 'No matching house numbers found on this street.'
+        : (lang === 'ru' ? 'Подходящие номера домов на этой улице не найдены.' : 'Відповідні номери будинків на цій вулиці не знайдено.');
+      searchResults.innerHTML = `<div style="padding:10px 14px; font-size:12px; color:#94a3b8;">${notFoundMsg}</div>`;
+      searchResults.style.display = 'block';
+      return;
+    }
+
+    const confirmHint = lang === 'en'
+      ? 'Click to confirm address'
+      : (lang === 'ru' ? 'Нажмите для подтверждения' : 'Натисніть для підтвердження');
+    searchResults.innerHTML = '';
+    houses.forEach((h) => {
+      const div = document.createElement('div');
+      div.className = 'search-result-item';
+      div.innerHTML = `
+        <div style="flex:1;">
+          <strong style="color:#f8fafc; font-size:13px;">${selectedStreetObj.value}, ${lang === 'en' ? 'bld.' : (lang === 'ru' ? 'д.' : 'буд.')} ${h.value}</strong>
+          <div style="color:var(--brand-cyan); font-size:11px; font-weight:600; margin-top:2px;">${selectedStreetObj.city} • ${confirmHint}</div>
+        </div>
+      `;
+      div.addEventListener('click', () => {
+        selectedHouseObj = h;
+        buildingInput.value = h.value;
+        clearFieldErrors();
+        resolveSelectedAddressGroup();
+      });
+      searchResults.appendChild(div);
+    });
+    searchResults.style.display = 'block';
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function resolveSelectedAddressGroup() {
+  if (!selectedStreetObj || !selectedHouseObj) return;
+  const reqId = ++searchRequestSeq;
+  try {
+    const res = await fetch(`/api/address/group?cityId=${encodeURIComponent(selectedStreetObj.cityId || '')}&streetId=${encodeURIComponent(selectedStreetObj.id)}&houseId=${encodeURIComponent(selectedHouseObj.id)}&street=${encodeURIComponent(selectedStreetObj.value)}&house=${encodeURIComponent(selectedHouseObj.value)}&city=${encodeURIComponent(selectedStreetObj.city || '')}`);
+    const data = await res.json();
+    if (reqId !== searchRequestSeq) return;
+    if (data && data.result) {
+      applyAddressSelection(data.result, selectedHouseObj.value);
     }
   } catch (err) {
     console.error(err);
   }
+}
+
+async function submitAddressSearch() {
+  const lang = (window.i18n && window.i18n.current) || 'ua';
+  clearFieldErrors();
+  const streetVal = addressSearch.value.trim();
+  const bldVal = buildingInput.value.trim();
+
+  if (!streetVal) {
+    const msg = lang === 'en' ? 'You have not entered this field' : (lang === 'ru' ? 'Вы не ввели это поле' : 'Ви не ввели це поле');
+    showFieldError(streetErrorTip, addressSearch, msg);
+    return;
+  }
+  if (!selectedStreetObj) {
+    const msg = lang === 'en' ? 'Select a street from the list' : (lang === 'ru' ? 'Выберите улицу из списка' : 'Оберіть вулицю зі списку');
+    showFieldError(streetErrorTip, addressSearch, msg);
+    fetchStreetSuggestions();
+    return;
+  }
+  if (!bldVal) {
+    const msg = lang === 'en' ? 'You have not filled in this field' : (lang === 'ru' ? 'Вы не заполнили это поле' : 'Ви не заповнили це поле');
+    showFieldError(buildingErrorTip, buildingInput, msg);
+    return;
+  }
+  if (!selectedHouseObj) {
+    try {
+      const res = await fetch(`/api/address/houses?cityId=${encodeURIComponent(selectedStreetObj.cityId || '')}&streetId=${encodeURIComponent(selectedStreetObj.id)}&city=${encodeURIComponent(selectedStreetObj.city || '')}&q=${encodeURIComponent(bldVal)}`);
+      const data = await res.json();
+      const houses = Array.isArray(data.houses) ? data.houses : [];
+      const exact = houses.find(h => String(h.value || '').trim().toLowerCase() === bldVal.toLowerCase());
+      if (exact) {
+        selectedHouseObj = exact;
+        buildingInput.value = exact.value;
+        resolveSelectedAddressGroup();
+        return;
+      }
+    } catch {}
+    const msg = lang === 'en' ? 'Select a house from the list' : (lang === 'ru' ? 'Выберите дом из списка' : 'Оберіть будинок зі списку');
+    showFieldError(buildingErrorTip, buildingInput, msg);
+    fetchHouseSuggestions(bldVal);
+    return;
+  }
+  resolveSelectedAddressGroup();
 }
 
 function applyAddressSelection(item, buildingVal) {
@@ -1799,17 +1849,26 @@ if (citySelect) {
     currentCity = citySelect.value;
     localStorage.setItem(CACHE_KEY_CITY, currentCity);
     searchRequestSeq++;
+    selectedStreetObj = null;
+    selectedHouseObj = null;
     addressSearch.value = '';
     buildingInput.value = '';
+    syncBuildingInputLock();
     clearSearch.style.display = 'none';
     searchResults.style.display = 'none';
+    clearFieldErrors();
+    currentGroup = '';
+    window.currentGroup = '';
     savedStreet = '';
     savedBuilding = '';
     currentAddressOutage = null;
     window.currentAddressOutage = null;
     localStorage.removeItem('kray_address_outage');
+    localStorage.removeItem(CACHE_KEY_GROUP);
     localStorage.removeItem(CACHE_KEY_STREET);
     localStorage.removeItem(CACHE_KEY_BUILDING);
+    renderSubgroupButtons();
+    updateGroupSelectionVisibility();
     updateActiveAddressChip();
     updateLocationInfo();
     updateLiveStatusCard();
@@ -1819,45 +1878,54 @@ if (citySelect) {
 
 let searchTimeout = null;
 addressSearch.addEventListener('input', () => {
+  selectedStreetObj = null;
+  selectedHouseObj = null;
+  buildingInput.value = '';
+  syncBuildingInputLock();
   clearTimeout(searchTimeout);
-  searchTimeout = setTimeout(performAddressSearch, 200);
+  searchTimeout = setTimeout(fetchStreetSuggestions, 220);
+});
+
+buildingInput.addEventListener('focus', () => {
+  if (selectedStreetObj) {
+    fetchHouseSuggestions(buildingInput.value.trim());
+  }
 });
 
 buildingInput.addEventListener('input', () => {
+  if (!selectedStreetObj) return;
+  selectedHouseObj = null;
+  clearFieldErrors();
   clearTimeout(searchTimeout);
-  searchTimeout = setTimeout(performAddressSearch, 250);
+  searchTimeout = setTimeout(() => fetchHouseSuggestions(buildingInput.value.trim()), 200);
 });
 
 btnFindAddress.addEventListener('click', (e) => {
   e.preventDefault();
-  performAddressSearch();
+  submitAddressSearch();
 });
 
 clearSearch.addEventListener('click', () => {
+  selectedStreetObj = null;
+  selectedHouseObj = null;
   addressSearch.value = '';
   buildingInput.value = '';
+  syncBuildingInputLock();
   clearSearch.style.display = 'none';
   searchResults.style.display = 'none';
-  savedStreet = '';
-  savedBuilding = '';
-  currentAddressOutage = null;
-  window.currentAddressOutage = null;
-  localStorage.removeItem('kray_address_outage');
-  localStorage.removeItem(CACHE_KEY_STREET);
-  localStorage.removeItem(CACHE_KEY_BUILDING);
-  updateActiveAddressChip();
-  updateLocationInfo();
-  updateLiveStatusCard();
-  renderActiveSchedule();
-  renderFullMatrixTable();
-  notifyCacheSaved();
+  clearFieldErrors();
+  addressSearch.focus();
 });
 
 btnRemoveSavedAddress.addEventListener('click', () => {
+  selectedStreetObj = null;
+  selectedHouseObj = null;
   savedStreet = '';
   savedBuilding = '';
   addressSearch.value = '';
   buildingInput.value = '';
+  syncBuildingInputLock();
+  clearFieldErrors();
   clearSearch.style.display = 'none';
   currentAddressOutage = null;
   window.currentAddressOutage = null;

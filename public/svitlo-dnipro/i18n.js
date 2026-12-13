@@ -367,49 +367,23 @@
       }
     }
 
-    // Status Title and Banner update in active language
-    const statusTitleEl = document.getElementById('statusTitle');
-    if (statusTitleEl && isEmerg) {
-      const isAddr = Boolean(window.currentAddressOutage && window.currentAddressOutage.hasOutage);
-      if (isAddr && window.currentAddressOutage) {
-        const o = window.currentAddressOutage;
-        const reason = lang === 'en' ? (o.reasonEn || 'Emergency repairs') : (lang === 'ru' ? (o.reasonRu || 'Аварийные ремонтные работы') : (o.reasonUa || 'Аварійні ремонтні роботи'));
-        const powerCut = lang === 'en' ? 'Power Cut' : (lang === 'ru' ? 'Свет отсутствует' : 'Світло відсутнє');
-        statusTitleEl.textContent = `${reason} (${powerCut})`;
-      } else {
-        statusTitleEl.textContent = dict.statusEmergencyTitle;
-      }
-    }
-
     const emergencyBannerEl = document.getElementById('emergencyBanner');
     if (emergencyBannerEl && isEmerg) {
       const bTitle = emergencyBannerEl.querySelector('.emergency-text strong') || emergencyBannerEl.querySelector('strong');
       const bSub = emergencyBannerEl.querySelector('.emergency-text span');
-      const isAddr = Boolean(window.currentAddressOutage && window.currentAddressOutage.hasOutage);
-      if (isAddr && window.currentAddressOutage) {
-        const o = window.currentAddressOutage;
-        const reason = lang === 'en' ? (o.reasonEn || 'Emergency repairs') : (lang === 'ru' ? (o.reasonRu || 'Аварийные ремонтные работы') : (o.reasonUa || 'Аварійні ремонтні роботи'));
-        const restore = o.estimatedRestore || 'до 12:25';
-        const street = localStorage.getItem('kray_light_street') || '';
-        const bld = localStorage.getItem('kray_light_building') || '';
-        const addrStr = bld ? `${street}, ${bld}` : (street || 'м. Дніпро');
-        if (bTitle) {
-          bTitle.textContent = lang === 'en'
-            ? `ATTENTION: ${reason.toUpperCase()} AT ${addrStr.toUpperCase()}!`
-            : (lang === 'ru'
-              ? `ВНИМАНИЕ: ПО АДРЕСУ ${addrStr.toUpperCase()} ВЕДУТСЯ ${reason.toUpperCase()}!`
-              : `УВАГА: ЗА АДРЕСОЮ ${addrStr.toUpperCase()} ТРИВАЮТЬ ${reason.toUpperCase()}!`);
-        }
-        if (bSub) {
-          bSub.textContent = lang === 'en'
-            ? `Estimated power restoration: ${restore}. Scheduled hourly outages do NOT apply.`
-            : (lang === 'ru'
-              ? `Ориентировочное время восстановления: ${restore}. Почасовые графики отключений НЕ ДЕЙСТВУЮТ.`
-              : `Орієнтовний час відновлення: ${restore}. Погодинні графіки відключень НЕ ДІЮТЬ.`);
-        }
-      } else {
-        if (bTitle) bTitle.textContent = dict.emergencyBannerTitle;
-        if (bSub) bSub.textContent = dict.emergencyBannerSub;
+      if (bTitle) {
+        bTitle.textContent = lang === 'en'
+          ? 'EMERGENCY SHUTDOWNS ACTIVE — DATA MAY BE INACCURATE'
+          : (lang === 'ru'
+            ? 'ДЕЙСТВУЮТ ЭКСТРЕННЫЕ ОТКЛЮЧЕНИЯ — ДАННЫЕ МОГУТ БЫТЬ НЕТОЧНЫМИ'
+            : 'ДІЮТЬ ЕКСТРЕНІ ВІДКЛЮЧЕННЯ — ДАНІ МОЖУТЬ БУТИ НЕТОЧНИМИ');
+      }
+      if (bSub) {
+        bSub.textContent = lang === 'en'
+          ? 'Schedules are shown as published, but actual power switching may differ due to emergency grid commands.'
+          : (lang === 'ru'
+            ? 'Графики показаны по опубликованным данным, но фактическое время включения/отключения может отличаться.'
+            : 'Графік показано за опублікованими даними, але фактичний час увімкнення та відключення може відрізнятися.');
       }
     }
 

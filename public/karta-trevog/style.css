@@ -2420,3 +2420,249 @@ body.is-tg-webapp .region-chat-launcher {
   bottom: 66px;
   right: 16px;
 }
+
+/* Air Threats Charts Section (Right under the map) */
+.threat-charts-card {
+  margin-top: 18px;
+  background: rgba(17, 24, 39, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 16px;
+  padding: 18px 20px;
+  backdrop-filter: blur(10px);
+}
+
+.threat-charts-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-bottom: 16px;
+}
+
+.threat-charts-title-wrap h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.threat-charts-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.threat-chart-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.threat-chart-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.threat-chart-date-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.threat-chart-date {
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-family: inherit;
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.threat-chart-today-btn {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.threat-chart-today-btn:hover {
+  background: rgba(56, 189, 248, 0.25);
+  color: #fff;
+}
+
+.threat-chart-tab {
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.threat-chart-tab:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #fff;
+}
+
+.threat-chart-tab.is-active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.threat-charts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.threat-chart-panel {
+  background: rgba(12, 17, 29, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.threat-chart-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-bottom: 12px;
+}
+
+.threat-chart-peak {
+  font-size: 11.5px;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.threat-hourly-bars {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 150px;
+  padding-top: 18px;
+}
+
+.hourly-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  position: relative;
+}
+
+.hourly-bar-val {
+  font-size: 9.5px;
+  color: #e2e8f0;
+  font-weight: 700;
+  margin-bottom: 2px;
+  line-height: 1;
+}
+
+.hourly-bar-fill {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 4px 4px 2px 2px;
+  background: rgba(56, 189, 248, 0.22);
+  transition: height 0.25s ease, background 0.2s ease;
+}
+
+.hourly-bar-fill.has-data {
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+}
+
+.hourly-bar-lbl {
+  margin-top: 5px;
+  font-size: 9.5px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.hourly-bar-lbl.is-now {
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.threat-type-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.type-breakdown-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.type-breakdown-row:hover,
+.type-breakdown-row.is-active {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.type-breakdown-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #e2e8f0;
+}
+
+.type-breakdown-count {
+  font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-breakdown-track {
+  width: 100%;
+  height: 7px;
+  background: rgba(148, 163, 184, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.type-breakdown-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+@media (max-width: 900px) {
+  .threat-charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .threat-hourly-bars {
+    gap: 2px;
+    height: 130px;
+  }
+  .hourly-bar-lbl {
+    font-size: 8px;
+  }
+}
