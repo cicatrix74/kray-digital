@@ -751,6 +751,7 @@
           if (tData.dailyStats) {
             latestDailyStats = tData.dailyStats;
             window.latestDailyStats = tData.dailyStats;
+            try { localStorage.setItem('kray_karta_daily_stats_v1', JSON.stringify(tData.dailyStats)); } catch {}
           }
           if (tData.forecast) latestForecast = tData.forecast;
           renderThreats();
@@ -1793,6 +1794,7 @@
           if (tData.dailyStats) {
             latestDailyStats = tData.dailyStats;
             window.latestDailyStats = tData.dailyStats;
+            try { localStorage.setItem('kray_karta_daily_stats_v1', JSON.stringify(tData.dailyStats)); } catch {}
           }
           if (tData.forecast) latestForecast = tData.forecast;
           renderMapAndList();
@@ -3066,6 +3068,90 @@
     return found ? found.color : '#38bdf8';
   }
 
+  function buildSmoothPath(pts) {
+    if (!pts.length) return '';
+    if (pts.length === 1) return `M${pts[0].x},${pts[0].y}`;
+    let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      const cx = ((p0.x + p1.x) / 2).toFixed(1);
+      d += ` C${cx},${p0.y.toFixed(1)} ${cx},${p1.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function renderStackedAndLines(buckets, maxVal, lang) {
+    const barsEl = document.getElementById('threatHourlyBars');
+    const svgEl = document.getElementById('threatLinesSvg');
+    const legendEl = document.getElementById('threatChartLegend');
+    if (!barsEl) return;
+
+    const kindsToPlot = activeChartKind === 'all'
+      ? KIND_META
+      : KIND_META.filter((m) => m.key === activeChartKind);
+
+    barsEl.style.gridTemplateColumns = `repeat(${Math.max(1, buckets.length)}, minmax(0, 1fr))`;
+    barsEl.innerHTML = buckets.map((b) => {
+      const totalB = b.total;
+      const pct = maxVal > 0 && totalB > 0 ? Math.max(8, Math.round((totalB / maxVal) * 100)) : 2;
+      const segsHtml = totalB > 0
+        ? kindsToPlot.map((m) => {
+            const v = b.byKind[m.key] || 0;
+            if (!v) return '';
+            const segPct = (v / totalB) * 100;
+            return `<div class="hourly-bar-seg" style="height:${segPct.toFixed(1)}%; background:${m.color};"></div>`;
+          }).join('')
+        : '';
+      const tipParts = kindsToPlot
+        .map((m) => (b.byKind[m.key] ? `${m[lang] || m.uk}: ${b.byKind[m.key]}` : ''))
+        .filter(Boolean)
+        .join(' | ');
+      const titleTxt = totalB > 0 ? `${b.fullLabel} — ${totalB} (${tipParts})` : `${b.fullLabel} — 0`;
+      return `
+        <div class="hourly-bar-col" title="${titleTxt}">
+          ${totalB > 0 ? `<span class="hourly-bar-val">${totalB}</span>` : ''}
+          <div class="hourly-bar-stack" style="height:${pct}%;">${segsHtml}</div>
+          <span class="hourly-bar-lbl ${b.isNow ? 'is-now' : ''}">${b.shortLabel}</span>
+        </div>`;
+    }).join('');
+
+    if (svgEl) {
+      if (!buckets.length || maxVal <= 0) {
+        svgEl.innerHTML = '';
+      } else {
+        const W = 1000;
+        const H = 132;
+        const n = buckets.length;
+        const step = W / n;
+        const paths = [];
+        kindsToPlot.forEach((m) => {
+          const vals = buckets.map((b) => b.byKind[m.key] || 0);
+          if (!vals.some((v) => v > 0)) return;
+          const pts = vals.map((v, idx) => ({
+            x: step * idx + step / 2,
+            y: H - 4 - (v / maxVal) * (H - 14),
+            v,
+          }));
+          const pathD = buildSmoothPath(pts);
+          paths.push(`<path d="${pathD}" fill="none" stroke="${m.color}" stroke-width="2.4" stroke-linecap="round" opacity="0.92"/>`);
+          pts.forEach((p) => {
+            if (p.v > 0) {
+              paths.push(`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="${m.color}" stroke="#0c111d" stroke-width="1.2"/>`);
+            }
+          });
+        });
+        svgEl.innerHTML = paths.join('');
+      }
+    }
+
+    if (legendEl) {
+      legendEl.innerHTML = kindsToPlot.map((m) =>
+        `<span class="threat-legend-item"><span class="threat-legend-dot" style="background:${m.color};"></span><span>${m[lang] || m.uk}</span></span>`
+      ).join('');
+    }
+  }
+
   function renderThreatCharts() {
     const barsEl = document.getElementById('threatHourlyBars');
     const breakdownEl = document.getElementById('threatTypeBreakdown');
@@ -3102,79 +3188,89 @@
         const periodLbl = isRangeMode
           ? `${(historicalResponse && historicalResponse.from) || ''} – ${(historicalResponse && historicalResponse.to) || ''}`
           : (isHistoryDay ? selectedChartDate : (lang === 'en' ? 'today' : (lang === 'ru' ? 'за сутки' : 'за добу')));
+        const shotPart = shotDown > 0
+          ? (lang === 'en' ? ` • Shot down: ${shotDown}` : (lang === 'ru' ? ` • Сбито ПВО: ${shotDown}` : ` • Збито ППО: ${shotDown}`))
+          : '';
         summaryEl.textContent = lang === 'en'
-          ? `Detected (${periodLbl}): ${total} • Shot down / neutralized: ${shotDown}`
+          ? `Detected (${periodLbl}): ${total}${shotPart}`
           : (lang === 'ru'
-            ? `Зафиксировано (${periodLbl}): ${total} • Сбито ПВО: ${shotDown}`
-            : `Зафіксовано (${periodLbl}): ${total} • Збито ППО: ${shotDown}`);
+            ? `Зафиксировано (${periodLbl}): ${total}${shotPart}`
+            : `Зафіксовано (${periodLbl}): ${total}${shotPart}`);
       }
     }
 
-    const barColor = getKindColor(activeChartKind);
     if (isRangeMode) {
       const days = (historicalResponse && Array.isArray(historicalResponse.days)) ? historicalResponse.days : [];
       if (chartTitleEl) {
         chartTitleEl.textContent = lang === 'en'
-          ? 'Daily activity for selected period'
-          : (lang === 'ru' ? 'Активность по дням за период' : 'Активність по днях за період');
+          ? 'Daily activity (bars & lines by target type)'
+          : (lang === 'ru' ? 'Активность по дням (линии и полосы по целям)' : 'Активність по днях (лінії та смуги за цілями)');
       }
-      const dayVals = days.map((d) => ({
-        date: d.date,
-        val: activeChartKind === 'all' ? (Number(d.total) || 0) : getTotalByKind(d.counts || {}, activeChartKind),
-      }));
-      const maxDay = Math.max(0, ...dayVals.map((x) => x.val));
-      const peakDay = dayVals.find((x) => x.val === maxDay && maxDay > 0);
+      const buckets = days.map((d) => {
+        const byKind = {};
+        let t = 0;
+        KIND_META.forEach((m) => {
+          const v = getTotalByKind(d.counts || {}, m.key);
+          byKind[m.key] = v;
+          if (activeChartKind === 'all' || activeChartKind === m.key) t += v;
+        });
+        return {
+          fullLabel: d.date,
+          shortLabel: `${d.date.slice(8, 10)}.${d.date.slice(5, 7)}`,
+          total: t,
+          byKind,
+          isNow: d.date === todayStr,
+        };
+      });
+      const maxDay = Math.max(0, ...buckets.map((x) => x.total));
+      const peakDay = buckets.find((x) => x.total === maxDay && maxDay > 0);
       if (peakEl) {
         peakEl.textContent = peakDay
-          ? (lang === 'en' ? `Peak: ${peakDay.date.slice(5)} (${peakDay.val})` : (lang === 'ru' ? `Пик: ${peakDay.date.slice(5)} (${peakDay.val})` : `Пік: ${peakDay.date.slice(5)} (${peakDay.val})`))
+          ? (lang === 'en' ? `Peak: ${peakDay.shortLabel} (${peakDay.total})` : (lang === 'ru' ? `Пик: ${peakDay.shortLabel} (${peakDay.total})` : `Пік: ${peakDay.shortLabel} (${peakDay.total})`))
           : '';
       }
-      barsEl.style.gridTemplateColumns = `repeat(${Math.max(1, dayVals.length)}, minmax(0, 1fr))`;
-      barsEl.innerHTML = dayVals.length
-        ? dayVals.map((d) => {
-            const pct = maxDay > 0 ? Math.max(d.val > 0 ? 10 : 3, Math.round((d.val / maxDay) * 100)) : 3;
-            const shortLbl = `${d.date.slice(8, 10)}.${d.date.slice(5, 7)}`;
-            return `
-              <div class="hourly-bar-col" title="${d.date} — ${d.val}">
-                ${d.val > 0 ? `<span class="hourly-bar-val">${d.val}</span>` : ''}
-                <div class="hourly-bar-fill ${d.val > 0 ? 'has-data' : ''}" style="height:${pct}%; background:${d.val > 0 ? barColor : 'rgba(148,163,184,0.14)'};"></div>
-                <span class="hourly-bar-lbl ${d.date === todayStr ? 'is-now' : ''}">${shortLbl}</span>
-              </div>`;
-          }).join('')
-        : `<div style="grid-column:1/-1;text-align:center;color:#64748b;font-size:12px;align-self:center;">${lang === 'en' ? 'No data for this period yet' : (lang === 'ru' ? 'Данных за этот период пока нет' : 'Даних за цей період ще немає')}</div>`;
+      if (!buckets.length) {
+        const svgEl = document.getElementById('threatLinesSvg');
+        if (svgEl) svgEl.innerHTML = '';
+        barsEl.style.gridTemplateColumns = '1fr';
+        barsEl.innerHTML = `<div style="text-align:center;color:#64748b;font-size:12px;align-self:center;">${lang === 'en' ? 'No data for this period yet' : (lang === 'ru' ? 'Данных за этот период пока нет' : 'Даних за цей період ще немає')}</div>`;
+      } else {
+        renderStackedAndLines(buckets, maxDay, lang);
+      }
     } else {
       if (chartTitleEl) {
         chartTitleEl.textContent = lang === 'en'
-          ? 'Hourly activity (00:00 – 23:00)'
-          : (lang === 'ru' ? 'Почасовая активность (00:00 – 23:00)' : 'Погодинна активність (00:00 – 23:00)');
+          ? 'Hourly activity (bars & lines by target type)'
+          : (lang === 'ru' ? 'Почасовая активность (линии и полосы по целям)' : 'Погодинна активність (лінії та смуги за цілями)');
       }
-      barsEl.style.gridTemplateColumns = 'repeat(24, minmax(0, 1fr))';
       const nowKyivHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date())) % 24;
-      const hourVals = [];
+      const buckets = [];
       let maxVal = 0;
       let peakHour = -1;
       for (let h = 0; h < 24; h++) {
-        const val = getHourCount(hourly[String(h)], activeChartKind);
-        hourVals.push(val);
-        if (val > maxVal) { maxVal = val; peakHour = h; }
+        const hObj = hourly[String(h)] || {};
+        const byKind = {};
+        let t = 0;
+        KIND_META.forEach((m) => {
+          const v = getHourCount(hObj, m.key);
+          byKind[m.key] = v;
+          if (activeChartKind === 'all' || activeChartKind === m.key) t += v;
+        });
+        if (t > maxVal) { maxVal = t; peakHour = h; }
+        buckets.push({
+          fullLabel: `${String(h).padStart(2, '0')}:00`,
+          shortLabel: h % 3 === 0 || h === nowKyivHour ? String(h).padStart(2, '0') : '',
+          total: t,
+          byKind,
+          isNow: h === nowKyivHour,
+        });
       }
-
       if (peakEl) {
         peakEl.textContent = maxVal > 0
           ? (lang === 'en' ? `Peak: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})` : (lang === 'ru' ? `Пик: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})` : `Пік: ${String(peakHour).padStart(2, '0')}:00 (${maxVal})`))
           : '';
       }
-
-      barsEl.innerHTML = hourVals.map((val, h) => {
-        const pct = maxVal > 0 ? Math.max(val > 0 ? 10 : 3, Math.round((val / maxVal) * 100)) : 3;
-        const lbl = h % 3 === 0 || h === nowKyivHour ? String(h).padStart(2, '0') : '';
-        return `
-          <div class="hourly-bar-col" title="${String(h).padStart(2, '0')}:00 — ${val}">
-            ${val > 0 ? `<span class="hourly-bar-val">${val}</span>` : ''}
-            <div class="hourly-bar-fill ${val > 0 ? 'has-data' : ''}" style="height:${pct}%; background:${val > 0 ? barColor : 'rgba(148,163,184,0.14)'};"></div>
-            <span class="hourly-bar-lbl ${h === nowKyivHour ? 'is-now' : ''}">${lbl}</span>
-          </div>`;
-      }).join('');
+      renderStackedAndLines(buckets, maxVal, lang);
     }
 
     const maxType = Math.max(1, ...KIND_META.map((m) => getTotalByKind(counts, m.key)));
@@ -3221,6 +3317,15 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const cachedRaw = localStorage.getItem('kray_karta_daily_stats_v1');
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (parsed && parsed.date === getKyivTodayStr()) {
+          window.latestDailyStats = parsed;
+        }
+      }
+    } catch {}
     const dateInput = document.getElementById('threatChartDate');
     const customRangeEl = document.getElementById('threatCustomRange');
     const fromInput = document.getElementById('threatChartFrom');

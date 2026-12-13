@@ -92,7 +92,7 @@
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=3.6">
+  <link rel="stylesheet" href="./style.css?v=3.9">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -232,11 +232,13 @@
                 <button type="button" class="threat-period-btn" data-period="month">Місяць</button>
                 <button type="button" class="threat-period-btn" data-period="custom">Інший період</button>
               </div>
-              <input type="date" id="threatChartDate" class="threat-chart-date" aria-label="Оберіть дату" />
-              <div class="threat-custom-range" id="threatCustomRange" hidden>
-                <input type="date" id="threatChartFrom" class="threat-chart-date" aria-label="Дата від" />
-                <span style="color:#64748b;font-size:12px;">—</span>
-                <input type="date" id="threatChartTo" class="threat-chart-date" aria-label="Дата до" />
+              <div class="threat-date-slot">
+                <input type="date" id="threatChartDate" class="threat-chart-date" aria-label="Оберіть дату" />
+                <div class="threat-custom-range" id="threatCustomRange" hidden>
+                  <input type="date" id="threatChartFrom" class="threat-chart-date" aria-label="Дата від" />
+                  <span style="color:#64748b;font-size:12px;">—</span>
+                  <input type="date" id="threatChartTo" class="threat-chart-date" aria-label="Дата до" />
+                </div>
               </div>
             </div>
             <div class="threat-chart-tabs" id="threatChartTabs" role="tablist" aria-label="Фільтр типів цілей">
@@ -256,7 +258,11 @@
               <span id="threatHourlyChartTitle">Погодинна активність (00:00 – 23:00)</span>
               <span class="threat-chart-peak" id="threatHourlyPeak"></span>
             </div>
-            <div class="threat-hourly-bars" id="threatHourlyBars"></div>
+            <div class="threat-chart-stage" id="threatChartStage">
+              <svg class="threat-lines-svg" id="threatLinesSvg" viewBox="0 0 1000 132" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="threat-hourly-bars" id="threatHourlyBars"></div>
+            </div>
+            <div class="threat-chart-legend" id="threatChartLegend"></div>
           </div>
           <div class="threat-chart-panel">
             <div class="threat-chart-panel-head">
@@ -349,7 +355,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=3.6"></script>
+  <script defer src="./app.js?v=3.8"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>

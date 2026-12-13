@@ -2345,7 +2345,10 @@ function deduplicateAddressResults(items) {
       const [alertsData, ...htmlResponses] = await Promise.all([
         fetchLiveAirAlerts(),
         ...threatSources.map((src) =>
-          fetch(`https://t.me/s/${src.handle}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' } })
+          fetch(`https://t.me/s/${src.handle}`, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+            signal: AbortSignal.timeout(3500),
+          })
             .then((r) => (r.ok ? r.text() : ''))
             .catch(() => '')
         )
