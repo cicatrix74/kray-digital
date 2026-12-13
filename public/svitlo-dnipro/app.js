@@ -1777,7 +1777,7 @@ async function submitAddressSearch() {
   const bldVal = buildingInput.value.trim();
 
   if (!streetVal) {
-    const msg = lang === 'en' ? 'You have not entered this field' : (lang === 'ru' ? 'Вы не ввели это поле' : 'Ви не ввели це поле');
+    const msg = lang === 'en' ? 'Please fill in this field' : (lang === 'ru' ? 'Заполните это поле' : 'Заповніть це поле');
     showFieldError(streetErrorTip, addressSearch, msg);
     return;
   }
@@ -1788,7 +1788,7 @@ async function submitAddressSearch() {
     return;
   }
   if (!bldVal) {
-    const msg = lang === 'en' ? 'You have not filled in this field' : (lang === 'ru' ? 'Вы не заполнили это поле' : 'Ви не заповнили це поле');
+    const msg = lang === 'en' ? 'Please fill in this field' : (lang === 'ru' ? 'Заполните это поле' : 'Заповніть це поле');
     showFieldError(buildingErrorTip, buildingInput, msg);
     return;
   }
