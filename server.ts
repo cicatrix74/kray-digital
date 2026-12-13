@@ -1721,6 +1721,8 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['безлюд'], label: 'Безлюдівка', oblast: 'Харківська область', raion: 'Харківський', coords: [49.869, 36.271] },
   { patterns: ['введенк'], label: 'Введенка', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.811, 36.494] },
   { patterns: ['дергач'], label: 'Дергачі', oblast: 'Харківська область', raion: 'Харківський', coords: [50.114, 36.119] },
+  { patterns: ['люботин'], label: 'Люботин', oblast: 'Харківська область', raion: 'Харківський', coords: [49.948, 35.930] },
+  { patterns: ['вільшан'], label: 'Вільшани', oblast: 'Харківська область', raion: 'Харківський', coords: [50.055, 35.885] },
   { patterns: ['кегичів'], label: 'Кегичівка', oblast: 'Харківська область', raion: 'Берестинський', coords: [49.286, 35.764] },
   { patterns: ['берестин', 'красноград'], label: 'Берестин', oblast: 'Харківська область', raion: 'Берестинський', coords: [49.372, 35.457] },
   { patterns: ['краснопіл'], label: 'Краснопілля', oblast: 'Сумська область', raion: 'Сумський', coords: [50.774, 35.258] },
@@ -1941,11 +1943,14 @@ function parseThreatItemsFromText(opts: {
       const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
       const firstIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(firstPrefix);
       const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
+      const secondIsParallel = /(?:(?:^|\s)(?:та|і|й|або)|,)\s*$/i.test(secondPrefix) && !/(?:^|\s)(?:на|в|у|до|через|бік|напрямку)\s*$/i.test(secondPrefix);
       secondWasSource = secondIsSource;
       const westSwap = explicitWest && filteredMatched[0].coords[1] < filteredMatched[1].coords[1] - 0.15;
       const eastSwap = explicitEast && filteredMatched[0].coords[1] > filteredMatched[1].coords[1] + 0.15;
       if ((firstIsTarget && secondIsSource) || (secondIsSource && (westSwap || eastSwap))) {
         filteredMatched = [filteredMatched[1], filteredMatched[0]];
+      } else if (secondIsParallel) {
+        filteredMatched = [filteredMatched[filteredMatched.length - 1]];
       }
     }
 
@@ -2039,6 +2044,7 @@ function parseThreatItemsFromText(opts: {
       else if (kind !== 'kab' && /(?:з\s+півдня|із\s+півдня|з\s+моря|з\s+акваторії|токмак|мелітоп)/i.test(lower)) { dLat = -0.85; dLng = 0.25; }
       else if (kind !== 'kab' && /(?:з\s+півночі|із\s+півночі)/i.test(lower)) { dLat = 0.85; dLng = 0.2; }
       else if (kind !== 'kab' && /(?:зі\s+сходу|з\s+сходу)/i.test(lower)) { dLat = 0.15; dLng = 0.95; }
+      else if (kind !== 'kab' && /(?:із\s+заходу|з\s+заходу)/i.test(lower)) { dLat = 0.1; dLng = -0.95; }
       from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
     }
 
