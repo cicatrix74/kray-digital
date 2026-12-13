@@ -130,17 +130,31 @@
     setText('i18nStatRed', dict.statRed);
     setText('i18nStatYellow', dict.statYellow);
     setText('i18nStatGreen', dict.statGreen);
-    setText('i18nLegRed', dict.legRed);
-    setText('i18nLegYellow', dict.legYellow);
-    setText('i18nLegGreen', dict.legGreen);
-    document.querySelectorAll('.map-legend button').forEach((btn) => {
-      const lbl = btn.querySelector('span[id^="i18n"]');
-      if (lbl && lbl.textContent) {
-        const txt = lbl.textContent.trim();
-        btn.setAttribute('data-full-label', txt);
-        btn.setAttribute('title', txt);
+    const legTips = {
+      red: dict.legRed,
+      yellow: dict.legYellow,
+      green: dict.legGreen,
+      threats: lang === 'en' ? 'Missiles / UAVs on map' : (lang === 'ru' ? 'Ракеты / БПЛА на карте' : 'Ракети / БПЛА на карті'),
+      forecast: lang === 'en' ? 'Air threat forecast' : (lang === 'ru' ? 'Прогноз воздушной угрозы' : 'Прогноз повітряної загрози'),
+    };
+    setText('i18nLegThreats', lang === 'en' ? 'Targets' : (lang === 'ru' ? 'Цели' : 'Цілі'));
+    setText('i18nLegFrontline', 'DeepState');
+    setText('i18nLegForecast', lang === 'en' ? 'Forecast' : (lang === 'ru' ? 'Прогноз' : 'Прогноз'));
+    document.querySelectorAll('.map-legend [data-legend-action]').forEach((btn) => {
+      const act = btn.getAttribute('data-legend-action');
+      const tip = legTips[act];
+      if (tip) {
+        btn.setAttribute('data-full-label', tip);
+        btn.setAttribute('title', tip);
+        btn.setAttribute('aria-label', tip);
       }
     });
+    const dsBtn = document.getElementById('btnToggleMapDetails');
+    if (dsBtn) {
+      const dsTip = lang === 'en' ? 'Frontline (DeepStateMap)' : (lang === 'ru' ? 'Линия фронта (DeepStateMap)' : 'Лінія фронту (DeepStateMap)');
+      dsBtn.setAttribute('data-full-label', dsTip);
+      dsBtn.setAttribute('title', dsTip);
+    }
     setText('i18nListTitle', dict.listTitle);
     setText('i18nListHint', dict.listHint);
     setText('i18nNoteTitle', dict.noteTitle);
@@ -214,6 +228,8 @@
   let activeThreatAnimations = [];
   let renderedThreatSnapshots = new Map();
   let showThreats = true;
+  let showFrontline = true;
+  let showForecast = true;
   let liveFrontlineData = null;
   const featureLayersByUkName = {};
 
@@ -1098,19 +1114,22 @@
     }
 
     const forecastEl = document.getElementById('legendCountForecast');
-    if (forecastEl && latestForecast) {
-      const isRu = lang === 'ru';
-      const isEn = lang === 'en';
-      const shortLabels = {
-        low: isEn ? 'Low' : (isRu ? 'Низк.' : 'Низьк.'),
-        elevated: isEn ? 'Elev.' : (isRu ? 'Повыш.' : 'Підвищ.'),
-        high: isEn ? 'High' : (isRu ? 'Высок.' : 'Високий'),
-        critical: isEn ? 'Crit.' : (isRu ? 'Крит.' : 'Критич.')
-      };
-      const lvl = latestForecast.level || 'low';
-      forecastEl.textContent = shortLabels[lvl] || `${latestForecast.score || 0}%`;
-      forecastEl.classList.remove('is-low', 'is-elevated', 'is-high', 'is-critical');
-      forecastEl.classList.add(`is-${lvl}`);
+    if (forecastEl) {
+      forecastEl.hidden = !showForecast;
+      if (showForecast && latestForecast) {
+        const isRu = lang === 'ru';
+        const isEn = lang === 'en';
+        const shortLabels = {
+          low: isEn ? 'Low' : (isRu ? 'Низк.' : 'Низьк.'),
+          elevated: isEn ? 'Elev.' : (isRu ? 'Повыш.' : 'Підвищ.'),
+          high: isEn ? 'High' : (isRu ? 'Высок.' : 'Високий'),
+          critical: isEn ? 'Crit.' : (isRu ? 'Крит.' : 'Критич.')
+        };
+        const lvl = latestForecast.level || 'low';
+        forecastEl.textContent = shortLabels[lvl] || `${latestForecast.score || 0}%`;
+        forecastEl.classList.remove('is-low', 'is-elevated', 'is-high', 'is-critical');
+        forecastEl.classList.add(`is-${lvl}`);
+      }
     }
   }
 
@@ -1813,7 +1832,15 @@
 
   function renderFrontlineLine() {
     if (!map || typeof L === 'undefined') return;
+    if (!showFrontline) {
+      if (frontlineLayer) {
+        frontlineLayer.clearLayers();
+        if (map.hasLayer(frontlineLayer)) map.removeLayer(frontlineLayer);
+      }
+      return;
+    }
     if (!frontlineLayer) frontlineLayer = L.layerGroup().addTo(map);
+    else if (!map.hasLayer(frontlineLayer)) frontlineLayer.addTo(map);
     frontlineLayer.clearLayers();
 
     let drawnLive = false;
@@ -2263,9 +2290,38 @@
 
   const toggleThreatsEl = document.getElementById('toggleThreats');
   if (toggleThreatsEl) {
+    toggleThreatsEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
     toggleThreatsEl.addEventListener('change', () => {
       showThreats = toggleThreatsEl.checked;
       renderThreats();
+    });
+  }
+
+  const toggleFrontlineEl = document.getElementById('toggleFrontline');
+  if (toggleFrontlineEl) {
+    toggleFrontlineEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    toggleFrontlineEl.addEventListener('change', () => {
+      showFrontline = toggleFrontlineEl.checked;
+      renderFrontlineLine();
+    });
+  }
+
+  const toggleForecastEl = document.getElementById('toggleForecast');
+  if (toggleForecastEl) {
+    toggleForecastEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    toggleForecastEl.addEventListener('change', () => {
+      showForecast = toggleForecastEl.checked;
+      if (!showForecast && activeLegendDetail === 'forecast') {
+        activeLegendDetail = null;
+        renderLegendDetailPanel();
+      }
+      updateLegendCounts();
     });
   }
 
@@ -3038,12 +3094,62 @@
   }
 
   const KIND_META = [
-    { key: 'drone', color: '#f59e0b', uk: '🛸 Шахеди (БПЛА)', ru: '🛸 Шахеды (БПЛА)', en: '🛸 Shahed UAVs' },
-    { key: 'missile', color: '#ef4444', uk: '🚀 Крилаті ракети', ru: '🚀 Крылатые ракеты', en: '🚀 Cruise Missiles' },
-    { key: 'ballistic', color: '#f43f5e', uk: '☄️ Балістика', ru: '☄️ Баллистика', en: '☄️ Ballistic' },
-    { key: 'kab', color: '#a855f7', uk: '💣 КАБи', ru: '💣 КАБы', en: '💣 Guided Bombs (KAB)' },
-    { key: 'recon', color: '#38bdf8', uk: '📡 Розвід-БПЛА', ru: '📡 Развед-БПЛА', en: '📡 Recon UAVs' },
-    { key: 'jet', color: '#ec4899', uk: '⚡ Реактивні / Бандероль', ru: '⚡ Реактивные / Бандероль', en: '⚡ Jet UAV / Banderol' },
+    {
+      key: 'recon',
+      color: '#38bdf8',
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/></svg>',
+      uk: 'Розвід-БПЛА',
+      ru: 'Развед-БПЛА',
+      en: 'Recon UAVs',
+    },
+    {
+      key: 'drone',
+      color: '#facc15',
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>',
+      uk: 'Шахеди (БПЛА)',
+      ru: 'Шахеды (БПЛА)',
+      en: 'Shahed UAVs',
+    },
+    {
+      key: 'jet_drone',
+      color: '#ef4444',
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 4px #f97316)" aria-hidden="true"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.6"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>',
+      uk: 'Реактивний Шахед',
+      ru: 'Реактивный Шахед',
+      en: 'Jet Shahed',
+    },
+    {
+      key: 'kab',
+      color: '#a855f7',
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>',
+      uk: 'КАБи',
+      ru: 'КАБы',
+      en: 'Guided Bombs (KAB)',
+    },
+    {
+      key: 'banderol',
+      color: '#22c55e',
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.5"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>',
+      uk: 'Бандероль',
+      ru: 'Бандероль',
+      en: 'Banderol',
+    },
+    {
+      key: 'missile',
+      color: '#f97316',
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>',
+      uk: 'Крилаті ракети',
+      ru: 'Крылатые ракеты',
+      en: 'Cruise Missiles',
+    },
+    {
+      key: 'ballistic',
+      color: '#e2e8f0',
+      svg: '<svg width="16" height="16" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 4px #ef4444)" aria-hidden="true"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.6"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>',
+      uk: 'Балістика',
+      ru: 'Баллистика',
+      en: 'Ballistic',
+    },
   ];
 
   function getHourCount(hourObj, kind) {
@@ -3052,13 +3158,11 @@
       return (hourObj.drone || 0) + (hourObj.jet_drone || 0) + (hourObj.missile || 0) +
         (hourObj.banderol || 0) + (hourObj.ballistic || 0) + (hourObj.kab || 0) + (hourObj.recon || 0);
     }
-    if (kind === 'jet') return (hourObj.jet_drone || 0) + (hourObj.banderol || 0);
     return hourObj[kind] || 0;
   }
 
   function getTotalByKind(counts, kind) {
     if (!counts) return 0;
-    if (kind === 'jet') return (counts.jet_drone || 0) + (counts.banderol || 0);
     return counts[kind] || 0;
   }
 
@@ -3147,7 +3251,7 @@
 
     if (legendEl) {
       legendEl.innerHTML = kindsToPlot.map((m) =>
-        `<span class="threat-legend-item"><span class="threat-legend-dot" style="background:${m.color};"></span><span>${m[lang] || m.uk}</span></span>`
+        `<span class="threat-legend-item"><span class="threat-legend-dot" style="background:${m.color};"></span>${m.svg}<span>${m[lang] || m.uk}</span></span>`
       ).join('');
     }
   }
@@ -3273,8 +3377,20 @@
       renderStackedAndLines(buckets, maxVal, lang);
     }
 
+    const allLbl = lang === 'en' ? '📊 All targets' : (lang === 'ru' ? '📊 Все цели' : '📊 Всі цілі');
+    const allRowHtml = `
+      <div class="type-breakdown-row ${activeChartKind === 'all' ? 'is-active' : ''}" data-kind="all">
+        <div class="type-breakdown-top">
+          <span>${allLbl}</span>
+          <span class="type-breakdown-count">${total}${total > 0 ? ' (100%)' : ''}</span>
+        </div>
+        <div class="type-breakdown-track">
+          <div class="type-breakdown-fill" style="width:${total > 0 ? 100 : 0}%; background:#38bdf8;"></div>
+        </div>
+      </div>`;
+
     const maxType = Math.max(1, ...KIND_META.map((m) => getTotalByKind(counts, m.key)));
-    breakdownEl.innerHTML = KIND_META.map((m) => {
+    breakdownEl.innerHTML = allRowHtml + KIND_META.map((m) => {
       const c = getTotalByKind(counts, m.key);
       const pct = total > 0 ? Math.round((c / total) * 100) : 0;
       const w = c > 0 ? Math.max(6, Math.round((c / maxType) * 100)) : 0;
@@ -3282,7 +3398,7 @@
       return `
         <div class="type-breakdown-row ${isAct ? 'is-active' : ''}" data-kind="${m.key}">
           <div class="type-breakdown-top">
-            <span>${m[lang] || m.uk}</span>
+            <span class="type-breakdown-label">${m.svg}<span>${m[lang] || m.uk}</span></span>
             <span class="type-breakdown-count">${c}${total > 0 ? ` (${pct}%)` : ''}</span>
           </div>
           <div class="type-breakdown-track">
@@ -3293,11 +3409,8 @@
 
     breakdownEl.querySelectorAll('.type-breakdown-row').forEach((row) => {
       row.addEventListener('click', () => {
-        const k = row.getAttribute('data-kind');
-        activeChartKind = activeChartKind === k ? 'all' : k;
-        document.querySelectorAll('.threat-chart-tab').forEach((t) => {
-          t.classList.toggle('is-active', t.getAttribute('data-kind') === activeChartKind);
-        });
+        const k = row.getAttribute('data-kind') || 'all';
+        activeChartKind = k === 'all' ? 'all' : (activeChartKind === k ? 'all' : k);
         renderThreatCharts();
       });
     });
@@ -3326,18 +3439,83 @@
         }
       }
     } catch {}
+    const dropdownEl = document.getElementById('threatDateDropdown');
+    const menuBtn = document.getElementById('threatDateMenuBtn');
+    const menuEl = document.getElementById('threatDateMenu');
+    const menuLabelEl = document.getElementById('threatDateMenuLabel');
     const dateInput = document.getElementById('threatChartDate');
     const customRangeEl = document.getElementById('threatCustomRange');
+    const customCloseBtn = document.getElementById('threatCustomClose');
     const fromInput = document.getElementById('threatChartFrom');
     const toInput = document.getElementById('threatChartTo');
     const todayStr = getKyivTodayStr();
 
+    function formatDisplayDate(iso) {
+      if (!iso || iso.length < 10) return iso || '';
+      const [y, m, d] = iso.slice(0, 10).split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso || iso.length < 10) return iso || '';
+      const [, m, d] = iso.slice(0, 10).split('-');
+      return `${d}.${m}`;
+    }
+
+    function updateMenuLabel() {
+      if (menuBtn) menuBtn.hidden = activePeriod === 'custom';
+      if (!menuLabelEl) return;
+      if (activePeriod === 'day') {
+        menuLabelEl.hidden = false;
+        menuLabelEl.textContent = formatDisplayDate(selectedChartDate || (dateInput && dateInput.value) || todayStr);
+      } else if (activePeriod === 'week') {
+        menuLabelEl.hidden = false;
+        menuLabelEl.textContent = 'Тиждень (7 дн.)';
+      } else if (activePeriod === 'month') {
+        menuLabelEl.hidden = false;
+        menuLabelEl.textContent = 'Місяць (30 дн.)';
+      } else if (activePeriod === 'custom') {
+        menuLabelEl.hidden = true;
+        menuLabelEl.textContent = '';
+      }
+    }
+
+    function setMenuOpen(open) {
+      if (!menuEl || !menuBtn) return;
+      menuEl.hidden = !open;
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    if (menuBtn && menuEl) {
+      menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMenuOpen(menuEl.hidden);
+      });
+      document.addEventListener('click', (e) => {
+        if (dropdownEl && !dropdownEl.contains(e.target)) {
+          setMenuOpen(false);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setMenuOpen(false);
+      });
+    }
+
     if (dateInput) {
       dateInput.value = todayStr;
       dateInput.max = todayStr;
+      selectedChartDate = todayStr;
       dateInput.addEventListener('change', async () => {
-        selectedChartDate = dateInput.value || todayStr;
-        if (selectedChartDate === todayStr) {
+        const curToday = getKyivTodayStr();
+        selectedChartDate = dateInput.value || curToday;
+        activePeriod = 'day';
+        document.querySelectorAll('.threat-period-btn').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-period') === 'day');
+        });
+        if (customRangeEl) customRangeEl.hidden = true;
+        updateMenuLabel();
+        setMenuOpen(false);
+        if (selectedChartDate === curToday) {
           historicalResponse = null;
           renderThreatCharts();
           return;
@@ -3360,11 +3538,35 @@
       toInput.max = todayStr;
       const onCustomChange = () => {
         if (activePeriod === 'custom' && fromInput.value && toInput.value) {
+          updateMenuLabel();
           loadChartRange(fromInput.value, toInput.value);
         }
       };
       fromInput.addEventListener('change', onCustomChange);
       toInput.addEventListener('change', onCustomChange);
+      [fromInput, toInput].forEach((inp) => {
+        inp.addEventListener('click', () => {
+          if (typeof inp.showPicker === 'function') {
+            try { inp.showPicker(); } catch {}
+          }
+        });
+      });
+    }
+
+    if (customCloseBtn) {
+      customCloseBtn.addEventListener('click', () => {
+        const curToday = getKyivTodayStr();
+        activePeriod = 'day';
+        document.querySelectorAll('.threat-period-btn').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-period') === 'day');
+        });
+        if (customRangeEl) customRangeEl.hidden = true;
+        if (dateInput) dateInput.value = curToday;
+        selectedChartDate = curToday;
+        historicalResponse = null;
+        updateMenuLabel();
+        renderThreatCharts();
+      });
     }
 
     document.querySelectorAll('.threat-period-btn').forEach((btn) => {
@@ -3372,22 +3574,38 @@
         activePeriod = btn.getAttribute('data-period') || 'day';
         document.querySelectorAll('.threat-period-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
         const curToday = getKyivTodayStr();
-        if (dateInput) dateInput.hidden = activePeriod !== 'day';
         if (customRangeEl) customRangeEl.hidden = activePeriod !== 'custom';
         if (activePeriod === 'day') {
           if (dateInput) dateInput.value = curToday;
           selectedChartDate = curToday;
           historicalResponse = null;
+          updateMenuLabel();
+          setMenuOpen(false);
           renderThreatCharts();
+          if (dateInput) {
+            try {
+              if (typeof dateInput.showPicker === 'function') dateInput.showPicker();
+              else dateInput.click();
+            } catch {
+              try { dateInput.click(); } catch {}
+            }
+          }
         } else if (activePeriod === 'week') {
+          updateMenuLabel();
+          setMenuOpen(false);
           loadChartRange(shiftDateStr(curToday, -6), curToday);
         } else if (activePeriod === 'month') {
+          updateMenuLabel();
+          setMenuOpen(false);
           loadChartRange(shiftDateStr(curToday, -29), curToday);
         } else if (activePeriod === 'custom' && fromInput && toInput) {
+          updateMenuLabel();
+          setMenuOpen(false);
           loadChartRange(fromInput.value || shiftDateStr(curToday, -6), toInput.value || curToday);
         }
       });
     });
+    updateMenuLabel();
     document.querySelectorAll('.threat-chart-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
         activeChartKind = tab.getAttribute('data-kind') || 'all';

@@ -80,7 +80,7 @@
   <!-- Performance Preloads & Non-blocking Styles -->
   <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin>
   <link rel="preload" as="script" href="/svitlo-dnipro/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=3.3">
+  <link rel="preload" as="script" href="./app.js?v=5.2">
   <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://b.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://c.tile.openstreetmap.org">
@@ -92,7 +92,7 @@
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=3.9">
+  <link rel="stylesheet" href="./style.css?v=4.7">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -176,25 +176,23 @@
             <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" hidden></div>
           </div>
           <div class="map-legend">
-            <button type="button" class="legend-item legend-action-btn" data-legend-action="red" data-full-label="Червона — тривога по всій області" title="Червона — тривога по всій області" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span> <span id="i18nLegRed">Червона — тривога по всій області</span> <span class="legend-count is-red" id="legendCountRed">0</span></button>
-            <button type="button" class="legend-item legend-action-btn" data-legend-action="yellow" data-full-label="Жовта — часткова тривога (окремі райони)" title="Жовта — часткова тривога (окремі райони)" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-yellow"></span> <span id="i18nLegYellow">Жовта — часткова тривога (окремі райони)</span> <span class="legend-count is-yellow" id="legendCountYellow">0</span></button>
-            <button type="button" class="legend-item legend-action-btn" data-legend-action="green" data-full-label="Зелена — тривоги немає" title="Зелена — тривоги немає" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-green"></span> <span id="i18nLegGreen">Зелена — тривоги немає</span> <span class="legend-count is-green" id="legendCountGreen">0</span></button>
-            <div class="legend-item legend-threats-wrap">
+            <button type="button" class="legend-item legend-action-btn" data-legend-action="red" data-full-label="Червона — тривога по всій області" title="Червона — тривога по всій області" aria-label="Червона — тривога по всій області" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span><span class="legend-count is-red" id="legendCountRed">0</span></button>
+            <button type="button" class="legend-item legend-action-btn" data-legend-action="yellow" data-full-label="Жовта — часткова тривога (окремі райони)" title="Жовта — часткова тривога (окремі райони)" aria-label="Жовта — часткова тривога (окремі райони)" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-yellow"></span><span class="legend-count is-yellow" id="legendCountYellow">0</span></button>
+            <button type="button" class="legend-item legend-action-btn" data-legend-action="green" data-full-label="Зелена — тривоги немає" title="Зелена — тривоги немає" aria-label="Зелена — тривоги немає" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-green"></span><span class="legend-count is-green" id="legendCountGreen">0</span></button>
+            <button type="button" class="legend-item legend-threats-info-btn legend-action-btn" data-legend-action="threats" data-full-label="Ракети / БПЛА на карті" title="Ракети / БПЛА на карті" aria-expanded="false" aria-controls="legendDetailPanel">
               <input type="checkbox" id="toggleThreats" checked aria-label="Показати або приховати цілі на карті">
-              <button type="button" class="legend-threats-info-btn legend-action-btn" data-legend-action="threats" data-full-label="🚀 Ракети / 🛸 БПЛА" title="🚀 Ракети / 🛸 БПЛА" aria-expanded="false" aria-controls="legendDetailPanel">
-                <span class="dot dot-threat"></span>
-                <span class="legend-emoji" aria-hidden="true">🚀</span>
-                <span id="i18nLegThreats">Ракети / 🛸 БПЛА</span>
-                <span class="legend-count is-threats" id="legendCountThreats">0</span>
-              </button>
-            </div>
-            <button type="button" class="legend-item legend-details-toggle" id="btnToggleMapDetails" data-full-label="⚔️ Лінія фронту (DeepStateMap)" title="⚔️ Лінія фронту (DeepStateMap)" aria-expanded="false" aria-controls="mapExtraDetails">
-              <span class="dot dot-combat"></span>
+              <span class="legend-emoji" aria-hidden="true">🚀</span>
+              <span id="i18nLegThreats">Цілі</span>
+              <span class="legend-count is-threats" id="legendCountThreats">0</span>
+            </button>
+            <button type="button" class="legend-item legend-details-toggle" id="btnToggleMapDetails" data-full-label="Лінія фронту (DeepStateMap)" title="Лінія фронту (DeepStateMap)" aria-expanded="false" aria-controls="mapExtraDetails">
+              <input type="checkbox" id="toggleFrontline" checked aria-label="Показати або приховати лінію фронту">
               <span class="legend-emoji" aria-hidden="true">⚔️</span>
-              <span id="i18nLegFrontline">Лінія фронту (DeepStateMap)</span>
+              <span id="i18nLegFrontline">DeepState</span>
               <span class="legend-chevron" aria-hidden="true">▾</span>
             </button>
-            <button type="button" class="legend-item legend-action-btn legend-forecast-btn" data-legend-action="forecast" data-full-label="📊 Прогноз загрози" title="📊 Прогноз загрози" aria-expanded="false" aria-controls="legendDetailPanel">
+            <button type="button" class="legend-item legend-action-btn legend-forecast-btn" data-legend-action="forecast" data-full-label="Прогноз повітряної загрози" title="Прогноз повітряної загрози" aria-expanded="false" aria-controls="legendDetailPanel">
+              <input type="checkbox" id="toggleForecast" checked aria-label="Показати або приховати прогноз">
               <span class="legend-emoji" aria-hidden="true">📊</span>
               <span id="i18nLegForecast">Прогноз</span>
               <span class="legend-count is-forecast" id="legendCountForecast">—</span>
@@ -225,31 +223,40 @@
             <p class="threat-charts-sub" id="threatChartsSummary">Завантаження статистики цілей...</p>
           </div>
           <div class="threat-chart-controls">
-            <div class="threat-chart-date-row">
-              <div class="threat-period-tabs" id="threatPeriodTabs">
-                <button type="button" class="threat-period-btn is-active" data-period="day">День</button>
-                <button type="button" class="threat-period-btn" data-period="week">Тиждень</button>
-                <button type="button" class="threat-period-btn" data-period="month">Місяць</button>
-                <button type="button" class="threat-period-btn" data-period="custom">Інший період</button>
-              </div>
-              <div class="threat-date-slot">
-                <input type="date" id="threatChartDate" class="threat-chart-date" aria-label="Оберіть дату" />
+            <div class="threat-date-dropdown" id="threatDateDropdown">
+              <div class="threat-date-top-row">
                 <div class="threat-custom-range" id="threatCustomRange" hidden>
                   <input type="date" id="threatChartFrom" class="threat-chart-date" aria-label="Дата від" />
                   <span style="color:#64748b;font-size:12px;">—</span>
                   <input type="date" id="threatChartTo" class="threat-chart-date" aria-label="Дата до" />
+                  <button type="button" id="threatCustomClose" class="threat-custom-close" aria-label="Закрити вибір періоду" title="Повернутися до вибору періоду">✕</button>
                 </div>
+                <button type="button" class="threat-date-menu-btn" id="threatDateMenuBtn" aria-expanded="false" aria-controls="threatDateMenu">
+                  <span class="threat-date-menu-label" id="threatDateMenuLabel">13.12.2026</span>
+                  <span class="threat-date-menu-icon" aria-hidden="true">📅</span>
+                  <span class="threat-date-menu-caret" aria-hidden="true">▾</span>
+                </button>
+              </div>
+              <input type="date" id="threatChartDate" class="threat-chart-date-hidden" aria-label="Оберіть дату" />
+              <div class="threat-date-menu" id="threatDateMenu" hidden>
+                <button type="button" class="threat-period-btn is-active" data-period="day">
+                  <span>День</span>
+                  <span class="threat-period-hint">Обрати дату</span>
+                </button>
+                <button type="button" class="threat-period-btn" data-period="week">
+                  <span>Тиждень</span>
+                  <span class="threat-period-hint">7 днів</span>
+                </button>
+                <button type="button" class="threat-period-btn" data-period="month">
+                  <span>Місяць</span>
+                  <span class="threat-period-hint">30 днів</span>
+                </button>
+                <button type="button" class="threat-period-btn" data-period="custom">
+                  <span>Інший період</span>
+                  <span class="threat-period-hint">Діапазон дат</span>
+                </button>
               </div>
             </div>
-            <div class="threat-chart-tabs" id="threatChartTabs" role="tablist" aria-label="Фільтр типів цілей">
-            <button type="button" class="threat-chart-tab is-active" data-kind="all">Всі цілі</button>
-            <button type="button" class="threat-chart-tab" data-kind="drone">🛸 Шахеди</button>
-            <button type="button" class="threat-chart-tab" data-kind="missile">🚀 Ракети</button>
-            <button type="button" class="threat-chart-tab" data-kind="ballistic">☄️ Балістика</button>
-            <button type="button" class="threat-chart-tab" data-kind="kab">💣 КАБи</button>
-            <button type="button" class="threat-chart-tab" data-kind="recon">📡 Розвід-БПЛА</button>
-            <button type="button" class="threat-chart-tab" data-kind="jet">⚡ Реактивні</button>
-          </div>
           </div>
         </div>
         <div class="threat-charts-grid">
@@ -355,7 +362,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=3.8"></script>
+  <script defer src="./app.js?v=5.2"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>

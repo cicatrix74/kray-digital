@@ -2014,13 +2014,19 @@ function deduplicateAddressResults(items) {
         const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
         let dLat = isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55));
         let dLng = isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95);
-        if (explicitWest) { dLat = 0.08; dLng = 0.95; }
+        const courseMatch = lower.match(/(?:курс(?:ом)?(?:\s+на)?|напрям(?:ок|ком)?(?:\s+на)?|рух(?:\s+на)?|в\s+бік)\s+([а-яіїєґ\-]+)/i);
+        const cw = courseMatch ? courseMatch[1] : '';
+        if (/південн?о[\-\s]?захід/.test(cw)) { dLat = 0.72; dLng = 0.72; }
+        else if (/південн?о[\-\s]?схід/.test(cw)) { dLat = 0.72; dLng = -0.72; }
+        else if (/північн?о[\-\s]?захід/.test(cw)) { dLat = -0.72; dLng = 0.72; }
+        else if (/північн?о[\-\s]?схід/.test(cw)) { dLat = -0.72; dLng = -0.72; }
+        else if (explicitWest) { dLat = 0.08; dLng = 0.95; }
         else if (explicitEast) { dLat = 0.08; dLng = -0.95; }
         else if (explicitSouth) { dLat = 0.85; dLng = 0.15; }
         else if (explicitNorth) { dLat = -0.85; dLng = 0.15; }
-        else if (kind !== 'kab' && (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп'))) { dLat = -0.85; dLng = 0.25; }
-        else if (kind !== 'kab' && lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
-        else if (kind !== 'kab' && (lower.includes('захід') || lower.includes('заход'))) { dLat = 0.2; dLng = -0.95; }
+        else if (kind !== 'kab' && /(?:з\s+півдня|із\s+півдня|з\s+моря|з\s+акваторії|токмак|мелітоп)/i.test(lower)) { dLat = -0.85; dLng = 0.25; }
+        else if (kind !== 'kab' && /(?:з\s+півночі|із\s+півночі)/i.test(lower)) { dLat = 0.85; dLng = 0.2; }
+        else if (kind !== 'kab' && /(?:зі\s+сходу|з\s+сходу)/i.test(lower)) { dLat = 0.15; dLng = 0.95; }
         from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
       }
       const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;

@@ -343,7 +343,12 @@ nav[aria-label*="breadcrumb" i] {
 }
 .map-legend .legend-item {
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 0;
+  justify-content: center;
+}
+.map-legend .legend-threats-wrap .legend-threats-info-btn {
+  flex: 1 1 auto;
+  justify-content: center;
 }
 .legend-emoji {
   flex-shrink: 0;
@@ -354,6 +359,9 @@ nav[aria-label*="breadcrumb" i] {
     flex-wrap: wrap;
     gap: 6px;
     justify-content: flex-start;
+  }
+  .map-legend .legend-item {
+    flex: 1 1 auto;
   }
   .map-legend .legend-action-btn > span[id^="i18n"],
   .map-legend .legend-threats-info-btn > span[id^="i18n"],
@@ -701,7 +709,7 @@ nav[aria-label*="breadcrumb" i] {
 .legend-details-toggle .dot,
 .legend-count,
 .legend-chevron,
-.legend-threats-wrap input[type="checkbox"] {
+.legend-threats-info-btn input[type="checkbox"] {
   flex-shrink: 0;
 }
 .legend-action-btn > span[id^="i18n"],
@@ -844,9 +852,13 @@ nav[aria-label*="breadcrumb" i] {
   align-items: center;
   gap: 6px;
 }
-.legend-threats-wrap input[type="checkbox"] {
+.legend-threats-info-btn input[type="checkbox"],
+.legend-details-toggle input[type="checkbox"],
+.legend-forecast-btn input[type="checkbox"] {
   accent-color: #38bdf8;
   cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
 }
 .legend-detail-panel {
   position: absolute;
@@ -2466,44 +2478,145 @@ body.is-tg-webapp .region-chat-launcher {
   gap: 8px;
 }
 
-.threat-chart-date-row {
+.threat-date-dropdown {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.threat-date-top-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
 }
 
-.threat-period-tabs {
+.threat-date-menu-btn {
   display: inline-flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
   background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 8px;
-  padding: 2px;
-}
-
-.threat-period-btn {
-  background: transparent;
-  color: #cbd5e1;
-  border: none;
-  border-radius: 6px;
-  padding: 4px 10px;
-  min-width: 72px;
-  text-align: center;
-  white-space: nowrap;
-  font-size: 11.5px;
+  color: #e2e8f0;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 13px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
-.threat-date-slot {
-  width: 266px;
+.threat-date-menu-btn:hover,
+.threat-date-menu-btn[aria-expanded="true"] {
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(15, 23, 42, 0.98);
+}
+
+.threat-date-menu-btn[hidden] {
+  display: none;
+}
+
+.threat-custom-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.85);
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.threat-custom-close:hover {
+  color: #f8fafc;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.threat-date-menu-caret {
+  font-size: 11px;
+  color: #94a3b8;
+  transition: transform 0.16s ease;
+}
+
+.threat-date-menu-btn[aria-expanded="true"] .threat-date-menu-caret {
+  transform: rotate(180deg);
+}
+
+.threat-date-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 268px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: rgba(12, 17, 29, 0.98);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+}
+
+.threat-date-menu[hidden] {
+  display: none;
+}
+
+.threat-period-btn {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  flex-shrink: 0;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  color: #cbd5e1;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 7px 10px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.threat-period-btn:hover {
+  background: rgba(148, 163, 184, 0.1);
+  color: #f8fafc;
+}
+
+.threat-period-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.threat-period-btn.is-active .threat-period-hint {
+  color: rgba(56, 189, 248, 0.85);
+}
+
+.threat-chart-date-hidden {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+  color-scheme: dark;
 }
 
 @media (max-width: 768px) {
@@ -2512,30 +2625,25 @@ body.is-tg-webapp .region-chat-launcher {
   }
   .threat-chart-controls {
     width: 100%;
-    align-items: stretch;
+    align-items: flex-start;
   }
-  .threat-chart-date-row {
+  .threat-date-dropdown {
+    width: 100%;
+    align-items: flex-start;
+  }
+  .threat-date-top-row {
     width: 100%;
     justify-content: flex-start;
+    flex-wrap: wrap;
   }
-  .threat-period-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: 100%;
-  }
-  .threat-period-btn {
-    min-width: 0;
-    padding: 5px 4px;
-    font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .threat-date-slot {
-    width: 100%;
-    justify-content: flex-start;
+  .threat-date-menu {
+    left: 0;
+    right: auto;
+    width: min(100%, 280px);
   }
   .threat-custom-range {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
   }
   .threat-custom-range .threat-chart-date {
     flex: 1;
@@ -2554,7 +2662,8 @@ body.is-tg-webapp .region-chat-launcher {
 }
 
 .threat-period-btn.is-active {
-  background: rgba(56, 189, 248, 0.2);
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.32);
   color: #38bdf8;
 }
 
@@ -2783,6 +2892,18 @@ body.is-tg-webapp .region-chat-launcher {
   justify-content: space-between;
   font-size: 12.5px;
   color: #e2e8f0;
+}
+
+.type-breakdown-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.type-breakdown-label svg,
+.threat-legend-item svg {
+  flex-shrink: 0;
+  vertical-align: middle;
 }
 
 .type-breakdown-count {

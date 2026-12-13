@@ -2026,13 +2026,19 @@ function parseThreatItemsFromText(opts: {
       let dLat = isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55));
       let dLng = isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95);
       const regionSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
-      if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${regionSuffix}(?:$|[^а-яіїєґ])|(?:західн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+західн))`, 'i').test(lower)) { dLat = 0.08; dLng = 0.95; }
+      const courseMatch = lower.match(/(?:курс(?:ом)?(?:\s+на)?|напрям(?:ок|ком)?(?:\s+на)?|рух(?:\s+на)?|в\s+бік)\s+([а-яіїєґ\-]+)/i);
+      const cw = courseMatch ? courseMatch[1] : '';
+      if (/південн?о[\-\s]?захід/.test(cw)) { dLat = 0.72; dLng = 0.72; }
+      else if (/південн?о[\-\s]?схід/.test(cw)) { dLat = 0.72; dLng = -0.72; }
+      else if (/північн?о[\-\s]?захід/.test(cw)) { dLat = -0.72; dLng = 0.72; }
+      else if (/північн?о[\-\s]?схід/.test(cw)) { dLat = -0.72; dLng = -0.72; }
+      else if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${regionSuffix}(?:$|[^а-яіїєґ])|(?:західн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+західн))`, 'i').test(lower)) { dLat = 0.08; dLng = 0.95; }
       else if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${regionSuffix}(?:$|[^а-яіїєґ])|(?:східн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+східн))`, 'i').test(lower)) { dLat = 0.08; dLng = -0.95; }
       else if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${regionSuffix}(?:$|[^а-яіїєґ])|(?:південн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+південн))`, 'i').test(lower)) { dLat = 0.85; dLng = 0.15; }
       else if (new RegExp(`(?:(?:курс(?:ом)?\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${regionSuffix}(?:$|[^а-яіїєґ])|(?:північн(?:им|ім|ого|ому|ий)\\s+(?:курсом|напрям)|курс(?:ом)?\\s+північн))`, 'i').test(lower)) { dLat = -0.85; dLng = 0.15; }
-      else if (kind !== 'kab' && (lower.includes('півд') || lower.includes('моря') || lower.includes('токмак') || lower.includes('мелітоп'))) { dLat = -0.85; dLng = 0.25; }
-      else if (kind !== 'kab' && lower.includes('півн')) { dLat = 0.85; dLng = 0.2; }
-      else if (kind !== 'kab' && (lower.includes('захід') || lower.includes('заход'))) { dLat = 0.2; dLng = -0.95; }
+      else if (kind !== 'kab' && /(?:з\s+півдня|із\s+півдня|з\s+моря|з\s+акваторії|токмак|мелітоп)/i.test(lower)) { dLat = -0.85; dLng = 0.25; }
+      else if (kind !== 'kab' && /(?:з\s+півночі|із\s+півночі)/i.test(lower)) { dLat = 0.85; dLng = 0.2; }
+      else if (kind !== 'kab' && /(?:зі\s+сходу|з\s+сходу)/i.test(lower)) { dLat = 0.15; dLng = 0.95; }
       from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
     }
 
@@ -2143,7 +2149,6 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
     dailyThreatStats.seenKeys.add(oKey);
     dailyThreatStats.officialShotDown = (dailyThreatStats.officialShotDown || 0) + os.count;
   }
-  const backfillHourly = Object.keys(dailyThreatStats.hourly).length === 0;
   for (const item of items) {
     const pubMs = Date.parse(item.publishedAt) || nowMs;
     if (getKyivDayInfo(pubMs).dateStr !== dateStr) continue;
@@ -2156,13 +2161,12 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
     if (!alreadySeen) {
       dailyThreatStats.seenKeys.add(key);
       dailyThreatStats.counts[item.kind] = (dailyThreatStats.counts[item.kind] || 0) + 1;
-    }
-    if (!alreadySeen || backfillHourly) {
       const hrKey = String(Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date(pubMs))) % 24);
       if (!dailyThreatStats.hourly[hrKey]) dailyThreatStats.hourly[hrKey] = {};
       dailyThreatStats.hourly[hrKey][item.kind] = (dailyThreatStats.hourly[hrKey][item.kind] || 0) + 1;
     }
   }
+  reconcileDailyHourly();
   try {
     fs.mkdirSync(path.dirname(DAILY_STATS_FILE), { recursive: true });
     fs.writeFileSync(DAILY_STATS_FILE, JSON.stringify({
@@ -2193,7 +2197,40 @@ function saveDailyThreatHistoryLocal(payload: { date: string; total: number; sho
   } catch { /* ignore */ }
 }
 
+function reconcileDailyHourly() {
+  const c = dailyThreatStats.counts || {};
+  const h = dailyThreatStats.hourly || {};
+  const kinds = ['drone', 'jet_drone', 'missile', 'banderol', 'ballistic', 'kab', 'recon'];
+  for (const k of kinds) {
+    const target = c[k] || 0;
+    const hrs = Object.keys(h).sort((a, b) => Number(b) - Number(a));
+    let sum = hrs.reduce((acc, hr) => acc + (h[hr]?.[k] || 0), 0);
+    while (sum > target) {
+      let changed = false;
+      for (const hr of hrs) {
+        if (sum <= target) break;
+        if (h[hr] && (h[hr][k] || 0) > 0) {
+          h[hr][k] -= 1;
+          sum -= 1;
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    if (sum < target) {
+      const diff = target - sum;
+      const ascHrs = Object.keys(h).sort((a, b) => Number(a) - Number(b));
+      const targetHr = ascHrs.find((hr) => (h[hr]?.[k] || 0) > 0)
+        || ascHrs[0]
+        || String(Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date())) % 24);
+      if (!h[targetHr]) h[targetHr] = {};
+      h[targetHr][k] = (h[targetHr][k] || 0) + diff;
+    }
+  }
+}
+
 function getDailyStatsPayload() {
+  reconcileDailyHourly();
   const c = dailyThreatStats.counts;
   const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
   const shotDown = (dailyThreatStats.officialShotDown || 0) + (c.ppo || 0);
