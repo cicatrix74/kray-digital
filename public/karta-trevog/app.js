@@ -3534,7 +3534,7 @@
         regionSelectEl.hidden = true;
       } else {
         regionSelectEl.hidden = false;
-        const allUkrLbl = lang === 'en' ? '🇺🇦 All Ukraine' : (lang === 'ru' ? '🇺🇦 Вся Украина' : '🇺🇦 Вся Україна');
+        const allUkrLbl = lang === 'en' ? 'All Ukraine' : (lang === 'ru' ? 'Вся Украина' : 'Вся Україна');
         const allTotal = Number(stats && stats.total) || 0;
         if (activeChartRegion !== 'all' && (!byOblastMap || !byOblastMap[activeChartRegion])) {
           activeChartRegion = 'all';

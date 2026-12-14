@@ -1523,6 +1523,18 @@ body.kray-map-fullscreen .main-content {
   border-top-color: rgba(15, 23, 42, 0.95);
 }
 
+.leaflet-tooltip-bottom.alert-tooltip::before {
+  border-bottom-color: rgba(15, 23, 42, 0.95);
+}
+
+.leaflet-tooltip-left.alert-tooltip::before {
+  border-left-color: rgba(15, 23, 42, 0.95);
+}
+
+.leaflet-tooltip-right.alert-tooltip::before {
+  border-right-color: rgba(15, 23, 42, 0.95);
+}
+
 @media (max-width: 960px) {
   .map-layout {
     grid-template-columns: 1fr;
