@@ -2922,6 +2922,70 @@ body.is-tg-webapp .region-chat-launcher {
   display: none;
 }
 
+@keyframes threatShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.threat-skeleton-chart {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 0 8px;
+}
+
+.threat-skeleton-line {
+  height: 2px;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.08) 25%, rgba(56, 189, 248, 0.28) 50%, rgba(148, 163, 184, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: threatShimmer 1.5s infinite linear;
+}
+
+.threat-skeleton-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.threat-skeleton-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.25);
+  border-top-color: #38bdf8;
+  animation: threatSpin 0.8s linear infinite;
+}
+
+@keyframes threatSpin {
+  to { transform: rotate(360deg); }
+}
+
+.threat-skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+}
+
+.threat-skeleton-bar {
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.08) 25%, rgba(56, 189, 248, 0.18) 50%, rgba(148, 163, 184, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: threatShimmer 1.5s infinite linear;
+}
+
 .threat-hourly-bars {
   position: relative;
   z-index: 2;

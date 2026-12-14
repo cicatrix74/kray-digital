@@ -3394,6 +3394,39 @@
         ? (historicalResponse && historicalResponse.data)
         : (window.latestDailyStats || (typeof latestDailyStats !== 'undefined' ? latestDailyStats : null)));
 
+    if (!stats && !isHistoryDay && !isRangeMode) {
+      const stageEl = document.getElementById('threatChartStage');
+      const gridEl = stageEl ? stageEl.querySelector('.threat-chart-grid') : null;
+      const svgEl = document.getElementById('threatLinesSvg');
+      const legendEl = document.getElementById('threatChartLegend');
+      const lineTipEl = stageEl ? stageEl.querySelector('#threatLineTooltip') : null;
+      if (gridEl) gridEl.innerHTML = '';
+      if (svgEl) svgEl.innerHTML = '';
+      if (lineTipEl) lineTipEl.hidden = true;
+      if (peakEl) peakEl.textContent = '';
+      if (summaryEl) {
+        summaryEl.textContent = lang === 'en'
+          ? 'Loading air threats statistics...'
+          : (lang === 'ru' ? 'Загрузка статистики воздушных целей...' : 'Завантаження статистики повітряних цілей...');
+      }
+      const loadTxt = lang === 'en' ? 'Updating chart data...' : (lang === 'ru' ? 'Обновление данных графика...' : 'Оновлення даних графіка...');
+      barsEl.style.gridTemplateColumns = '1fr';
+      barsEl.innerHTML = `
+        <div class="threat-skeleton-chart">
+          <div class="threat-skeleton-line"></div>
+          <div class="threat-skeleton-line" style="animation-delay:0.2s;"></div>
+          <div class="threat-skeleton-line" style="animation-delay:0.4s;"></div>
+          <div class="threat-skeleton-status"><span class="threat-skeleton-spinner"></span><span>${loadTxt}</span></div>
+        </div>`;
+      if (legendEl) legendEl.innerHTML = '';
+      breakdownEl.innerHTML = [92, 74, 58, 42, 30].map((w) => `
+        <div class="threat-skeleton-row">
+          <div class="threat-skeleton-bar" style="width:${Math.max(36, w - 25)}%; height:11px;"></div>
+          <div class="threat-skeleton-bar" style="width:${w}%; height:7px;"></div>
+        </div>`).join('');
+      return;
+    }
+
     const regionSelectEl = document.getElementById('threatRegionFilter');
     const byOblastMap = (stats && stats.byOblast && typeof stats.byOblast === 'object') ? stats.byOblast : null;
     if (regionSelectEl) {
