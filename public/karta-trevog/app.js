@@ -1617,11 +1617,12 @@
         ? [from[0] + (to[0] - from[0]) * 0.35, from[1] + (to[1] - from[1]) * 0.35]
         : to;
       const startCoords = isOrbit ? [to[0] + 0.024, to[1]] : approachFrom;
+      const pulseHtml = isStaticEvent ? '' : '<span class="threat-pulse"></span>';
       const marker = L.marker(startCoords, {
         zIndexOffset: isStaticEvent ? 950 : 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
-          html: `<div class="threat-marker-wrap ${isEntering ? 'is-entering ' : ''}${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : (isJetDrone ? 'threat-jet-drone' : 'threat-drone')))))}"><span class="threat-pulse"></span>${svgHtml}</div>`,
+          html: `<div class="threat-marker-wrap ${isEntering ? 'is-entering ' : ''}${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : (isJetDrone ? 'threat-jet-drone' : 'threat-drone')))))}">${pulseHtml}${svgHtml}</div>`,
           iconSize: [34, 34],
           iconAnchor: [iconAnchorX, iconAnchorY],
         }),
@@ -3116,6 +3117,7 @@
 // Air Threats Charts Renderer (Overall + By Target Type + Day / Week / Month / Custom Period)
 (function () {
   let activeChartKind = 'all';
+  let activeChartRegion = 'all';
   let activePeriod = 'day'; // 'day' | 'week' | 'month' | 'custom'
   let selectedChartDate = '';
   let historicalResponse = null;
@@ -3223,74 +3225,151 @@
   }
 
   function renderStackedAndLines(buckets, maxVal, lang, orderedKinds) {
+    const stageEl = document.getElementById('threatChartStage');
     const barsEl = document.getElementById('threatHourlyBars');
     const svgEl = document.getElementById('threatLinesSvg');
     const legendEl = document.getElementById('threatChartLegend');
     if (!barsEl) return;
 
     const baseKinds = orderedKinds || KIND_META;
-    const kindsToPlot = activeChartKind === 'all'
-      ? baseKinds
-      : baseKinds.filter((m) => m.key === activeChartKind);
+    const allActiveKinds = baseKinds.filter((m) => buckets.some((b) => (b.byKind[m.key] || 0) > 0));
+    const maxLineVal = Math.max(0, ...buckets.flatMap((b) => allActiveKinds.map((m) => b.byKind[m.key] || 0)));
+
+    if (stageEl) {
+      let gridEl = stageEl.querySelector('.threat-chart-grid');
+      if (!gridEl) {
+        gridEl = document.createElement('div');
+        gridEl.className = 'threat-chart-grid';
+        stageEl.insertBefore(gridEl, stageEl.firstChild);
+      }
+      if (maxLineVal > 0) {
+        const midVal = Math.round(maxLineVal / 2);
+        gridEl.innerHTML = `
+          <span class="threat-grid-lbl" style="top:0%;">${maxLineVal}</span>
+          <div class="threat-grid-line" style="top:0%;"></div>
+          ${midVal > 0 && midVal < maxLineVal ? `<span class="threat-grid-lbl" style="top:50%;">${midVal}</span><div class="threat-grid-line" style="top:50%;"></div>` : ''}
+          <span class="threat-grid-lbl" style="top:100%;">0</span>
+          <div class="threat-grid-line" style="top:100%;"></div>
+        `;
+      } else {
+        gridEl.innerHTML = '';
+      }
+    }
 
     barsEl.style.gridTemplateColumns = `repeat(${Math.max(1, buckets.length)}, minmax(0, 1fr))`;
-    barsEl.innerHTML = buckets.map((b) => {
-      const totalB = b.total;
-      const pct = maxVal > 0 && totalB > 0 ? Math.max(8, Math.round((totalB / maxVal) * 100)) : 2;
-      const segsHtml = totalB > 0
-        ? kindsToPlot.map((m) => {
-            const v = b.byKind[m.key] || 0;
-            if (!v) return '';
-            const segPct = (v / totalB) * 100;
-            return `<div class="hourly-bar-seg" style="height:${segPct.toFixed(1)}%; background:${m.color};"></div>`;
-          }).join('')
-        : '';
-      const tipParts = kindsToPlot
-        .map((m) => (b.byKind[m.key] ? `${m[lang] || m.uk}: ${b.byKind[m.key]}` : ''))
-        .filter(Boolean)
-        .join(' | ');
-      const titleTxt = totalB > 0 ? `${b.fullLabel} — ${totalB} (${tipParts})` : `${b.fullLabel} — 0`;
-      return `
-        <div class="hourly-bar-col" title="${titleTxt}">
-          ${totalB > 0 ? `<span class="hourly-bar-val">${totalB}</span>` : ''}
-          <div class="hourly-bar-stack" style="height:${pct}%;">${segsHtml}</div>
-          <span class="hourly-bar-lbl ${b.isNow ? 'is-now' : ''}">${b.shortLabel}</span>
-        </div>`;
-    }).join('');
+    barsEl.innerHTML = buckets.map((b) => `
+      <div class="hourly-bar-col is-line-col">
+        <span class="hourly-bar-lbl ${b.isNow ? 'is-now' : ''}">${b.shortLabel}</span>
+      </div>`).join('');
+
+    let lineTipEl = stageEl ? stageEl.querySelector('#threatLineTooltip') : null;
+    if (stageEl && !lineTipEl) {
+      lineTipEl = document.createElement('div');
+      lineTipEl.id = 'threatLineTooltip';
+      lineTipEl.className = 'threat-line-tooltip';
+      lineTipEl.hidden = true;
+      stageEl.appendChild(lineTipEl);
+    }
+    if (lineTipEl) lineTipEl.hidden = true;
+
+    const getDefaultVisOpacity = (k) => (activeChartKind === 'all' || activeChartKind === k ? '1' : '0.22');
+    const getDefaultVisWidth = (k) => (activeChartKind !== 'all' && activeChartKind === k ? '3.5' : '2.6');
 
     if (svgEl) {
-      if (!buckets.length || maxVal <= 0) {
+      if (!buckets.length || maxLineVal <= 0 || !allActiveKinds.length) {
         svgEl.innerHTML = '';
       } else {
         const W = 1000;
         const H = 132;
         const n = buckets.length;
         const step = W / n;
-        const paths = [];
-        kindsToPlot.forEach((m) => {
-          const vals = buckets.map((b) => b.byKind[m.key] || 0);
-          if (!vals.some((v) => v > 0)) return;
-          const pts = vals.map((v, idx) => ({
-            x: step * idx + step / 2,
-            y: H - 4 - (v / maxVal) * (H - 14),
-            v,
-          }));
-          const pathD = buildSmoothPath(pts);
-          paths.push(`<path d="${pathD}" fill="none" stroke="${m.color}" stroke-width="2.4" stroke-linecap="round" opacity="0.92"/>`);
-          pts.forEach((p) => {
-            if (p.v > 0) {
-              paths.push(`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="${m.color}" stroke="#0c111d" stroke-width="1.2"/>`);
+        const orderedForDraw = activeChartKind === 'all'
+          ? allActiveKinds
+          : [...allActiveKinds.filter((m) => m.key !== activeChartKind), ...allActiveKinds.filter((m) => m.key === activeChartKind)];
+        const parts = [];
+        orderedForDraw.forEach((m) => {
+          const pts = buckets.map((b, idx) => {
+            const v = b.byKind[m.key] || 0;
+            return {
+              x: step * idx + step / 2,
+              y: H - 2 - (v / maxLineVal) * (H - 10),
+              v,
+            };
+          });
+          const polyD = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+          parts.push(`<path class="threat-line-visible" data-vis-kind="${m.key}" d="${polyD}" fill="none" stroke="${m.color}" stroke-width="${getDefaultVisWidth(m.key)}" opacity="${getDefaultVisOpacity(m.key)}" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,0.45))"/>`);
+          parts.push(`<path class="threat-line-hit" data-line-kind="${m.key}" d="${polyD}" fill="none" stroke="transparent" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" style="cursor:pointer;"/>`);
+        });
+        svgEl.innerHTML = parts.join('');
+
+        svgEl.querySelectorAll('.threat-line-hit').forEach((hitEl) => {
+          const k = hitEl.getAttribute('data-line-kind');
+          const meta = allActiveKinds.find((x) => x.key === k);
+          if (!meta) return;
+
+          hitEl.addEventListener('mousemove', (e) => {
+            const rect = svgEl.getBoundingClientRect();
+            const relX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const idx = Math.min(buckets.length - 1, Math.max(0, Math.floor((relX / Math.max(1, rect.width)) * buckets.length)));
+            const b = buckets[idx];
+            const val = b ? (b.byKind[k] || 0) : 0;
+
+            svgEl.querySelectorAll('.threat-line-visible').forEach((vis) => {
+              const isMatch = vis.getAttribute('data-vis-kind') === k;
+              vis.style.opacity = isMatch ? '1' : '0.22';
+              vis.setAttribute('stroke-width', isMatch ? '3.5' : '2.2');
+            });
+
+            if (lineTipEl && b && stageEl) {
+              const stageRect = stageEl.getBoundingClientRect();
+              const xPx = Math.max(76, Math.min(stageRect.width - 76, e.clientX - stageRect.left));
+              const yPx = Math.max(36, e.clientY - stageRect.top);
+              lineTipEl.innerHTML = `
+                <div class="hourly-tip-row">
+                  <span class="hourly-tip-name"><span class="hourly-tip-dot" style="background:${meta.color};"></span>${meta[lang] || meta.uk}</span>
+                </div>
+                <div style="margin-top:3px;color:#94a3b8;font-size:11px;">${b.fullLabel}: <b style="color:#f8fafc;">${val}</b></div>
+              `;
+              lineTipEl.style.left = `${xPx}px`;
+              lineTipEl.style.top = `${yPx}px`;
+              lineTipEl.hidden = false;
             }
           });
+
+          hitEl.addEventListener('mouseleave', () => {
+            svgEl.querySelectorAll('.threat-line-visible').forEach((vis) => {
+              const vk = vis.getAttribute('data-vis-kind');
+              vis.style.opacity = getDefaultVisOpacity(vk);
+              vis.setAttribute('stroke-width', getDefaultVisWidth(vk));
+            });
+            if (lineTipEl) lineTipEl.hidden = true;
+          });
+
+          hitEl.addEventListener('click', () => {
+            activeChartKind = activeChartKind === k ? 'all' : k;
+            renderThreatCharts();
+          });
         });
-        svgEl.innerHTML = paths.join('');
       }
     }
 
     if (legendEl) {
-      legendEl.innerHTML = kindsToPlot.map((m) =>
-        `<span class="threat-legend-item"><span class="threat-legend-dot" style="background:${m.color};"></span>${m.svg}<span>${m[lang] || m.uk}</span></span>`
-      ).join('');
+      const allActiveLegendKinds = baseKinds.filter((m) => buckets.some((b) => (b.byKind[m.key] || 0) > 0));
+      const toRender = allActiveLegendKinds.length ? allActiveLegendKinds : baseKinds;
+      const allLegendTxt = lang === 'en' ? 'All targets' : (lang === 'ru' ? 'Все цели' : 'Всі цілі');
+      const allPill = `<span class="threat-legend-item ${activeChartKind === 'all' ? 'is-active' : 'is-dim'}" data-legend-kind="all"><span>📊</span><span>${allLegendTxt}</span></span>`;
+      legendEl.innerHTML = allPill + toRender.map((m) => {
+        const isSel = activeChartKind === m.key;
+        const isDim = activeChartKind !== 'all' && !isSel;
+        return `<span class="threat-legend-item ${isSel ? 'is-active' : ''} ${isDim ? 'is-dim' : ''}" data-legend-kind="${m.key}"><span class="threat-legend-dot" style="background:${m.color};"></span>${m.svg}<span>${m[lang] || m.uk}</span></span>`;
+      }).join('');
+      legendEl.querySelectorAll('[data-legend-kind]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const k = el.getAttribute('data-legend-kind') || 'all';
+          activeChartKind = k === 'all' ? 'all' : (activeChartKind === k ? 'all' : k);
+          renderThreatCharts();
+        });
+      });
     }
   }
 
@@ -3314,10 +3393,42 @@
       : (isHistoryDay
         ? (historicalResponse && historicalResponse.data)
         : (window.latestDailyStats || (typeof latestDailyStats !== 'undefined' ? latestDailyStats : null)));
-    const counts = (stats && stats.counts) || {};
-    const hourly = (stats && stats.hourly) || {};
-    const total = Number(stats && stats.total) || 0;
-    const shotDown = Number(stats && stats.shotDown) || 0;
+
+    const regionSelectEl = document.getElementById('threatRegionFilter');
+    const byOblastMap = (stats && stats.byOblast && typeof stats.byOblast === 'object') ? stats.byOblast : null;
+    if (regionSelectEl) {
+      const regionEntries = byOblastMap
+        ? Object.entries(byOblastMap)
+            .filter(([, v]) => v && (Number(v.total) || 0) > 0)
+            .sort((a, b) => (Number(b[1].total) || 0) - (Number(a[1].total) || 0))
+        : [];
+      if (!regionEntries.length) {
+        activeChartRegion = 'all';
+        regionSelectEl.hidden = true;
+      } else {
+        regionSelectEl.hidden = false;
+        const allUkrLbl = lang === 'en' ? '🇺🇦 All Ukraine' : (lang === 'ru' ? '🇺🇦 Вся Украина' : '🇺🇦 Вся Україна');
+        const allTotal = Number(stats && stats.total) || 0;
+        if (activeChartRegion !== 'all' && (!byOblastMap || !byOblastMap[activeChartRegion])) {
+          activeChartRegion = 'all';
+        }
+        const optsHtml = [`<option value="all">${allUkrLbl} (${allTotal})</option>`]
+          .concat(regionEntries.map(([ob, v]) => `<option value="${ob.replace(/"/g, '&quot;')}">${ob} (${Number(v.total) || 0})</option>`))
+          .join('');
+        if (regionSelectEl.innerHTML !== optsHtml) {
+          regionSelectEl.innerHTML = optsHtml;
+        }
+        regionSelectEl.value = activeChartRegion;
+      }
+    }
+
+    const activeRegionData = (activeChartRegion !== 'all' && byOblastMap && byOblastMap[activeChartRegion])
+      ? byOblastMap[activeChartRegion]
+      : null;
+    const counts = (activeRegionData ? activeRegionData.counts : (stats && stats.counts)) || {};
+    const hourly = (activeRegionData ? activeRegionData.hourly : (stats && stats.hourly)) || {};
+    const total = Number(activeRegionData ? activeRegionData.total : (stats && stats.total)) || 0;
+    const shotDown = activeRegionData ? 0 : (Number(stats && stats.shotDown) || 0);
     const sortedKinds = [...KIND_META].sort((a, b) => getTotalByKind(counts, b.key) - getTotalByKind(counts, a.key));
 
     if (summaryEl) {
@@ -3334,11 +3445,12 @@
         const shotPart = shotDown > 0
           ? (lang === 'en' ? ` • Shot down: ${shotDown}` : (lang === 'ru' ? ` • Сбито ПВО: ${shotDown}` : ` • Збито ППО: ${shotDown}`))
           : '';
+        const regionPart = activeRegionData ? ` • ${activeChartRegion}` : '';
         summaryEl.textContent = lang === 'en'
-          ? `Detected (${periodLbl}): ${total}${shotPart}`
+          ? `Detected (${periodLbl}): ${total}${shotPart}${regionPart}`
           : (lang === 'ru'
-            ? `Зафиксировано (${periodLbl}): ${total}${shotPart}`
-            : `Зафіксовано (${periodLbl}): ${total}${shotPart}`);
+            ? `Зафиксировано (${periodLbl}): ${total}${shotPart}${regionPart}`
+            : `Зафіксовано (${periodLbl}): ${total}${shotPart}${regionPart}`);
       }
     }
 
@@ -3383,8 +3495,8 @@
     } else {
       if (chartTitleEl) {
         chartTitleEl.textContent = lang === 'en'
-          ? 'Hourly activity (bars & lines by target type)'
-          : (lang === 'ru' ? 'Почасовая активность (линии и полосы по целям)' : 'Погодинна активність (лінії та смуги за цілями)');
+          ? 'Hourly activity (by target type)'
+          : (lang === 'ru' ? 'Почасовая активность (по целям)' : 'Погодинна активність (за цілями)');
       }
       const nowKyivHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date())) % 24;
       const buckets = [];
@@ -3477,6 +3589,13 @@
         }
       }
     } catch {}
+    const regionSelectEl = document.getElementById('threatRegionFilter');
+    if (regionSelectEl) {
+      regionSelectEl.addEventListener('change', () => {
+        activeChartRegion = regionSelectEl.value || 'all';
+        renderThreatCharts();
+      });
+    }
     const dropdownEl = document.getElementById('threatDateDropdown');
     const menuBtn = document.getElementById('threatDateMenuBtn');
     const menuEl = document.getElementById('threatDateMenu');

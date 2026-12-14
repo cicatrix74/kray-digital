@@ -1617,7 +1617,7 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['перемог', 'побед'], label: 'Дніпро (Перемога)', oblast: 'Дніпропетровська область', coords: [48.416, 35.068] },
   { patterns: ['топол'], label: 'Дніпро (Тополя)', oblast: 'Дніпропетровська область', coords: [48.404, 35.016] },
   { patterns: ['сокіл', 'сокол'], label: 'Дніпро (Сокіл)', oblast: 'Дніпропетровська область', coords: [48.409, 35.036] },
-  { patterns: ['парус', 'червоний камін', 'красный камен', 'покровськ', 'комунар'], label: 'Дніпро (Парус / Покровський)', oblast: 'Дніпропетровська область', coords: [48.481, 34.938] },
+  { patterns: ['парус', 'червоний камін', 'красный камен', 'ж/м покровськ', 'жм покровськ', 'комунар'], label: 'Дніпро (Парус / Покровський)', oblast: 'Дніпропетровська область', coords: [48.481, 34.938] },
   { patterns: ['лівобереж', 'березинк', 'клочко', 'калинов'], label: 'Дніпро (Лівобережний / Калинова)', oblast: 'Дніпропетровська область', coords: [48.518, 35.052] },
   { patterns: ['слобожанськ', 'підгородн', 'ювілейн'], label: 'Дніпро (Слобожанський / Підгородне)', oblast: 'Дніпропетровська область', coords: [48.545, 35.095] },
   { patterns: ['ж/м північний', 'жм північний', 'жилмасив північний', 'ж/м северный', 'жм северный', 'південний вузол'], label: 'Дніпро (Північний)', oblast: 'Дніпропетровська область', coords: [48.494, 35.128] },
@@ -1878,6 +1878,7 @@ function parseThreatItemsFromText(opts: {
 
   const fullLower = cleanText.toLowerCase();
   if (fullLower.includes('відбій') && !fullLower.includes('загроза') && !fullLower.includes('бпла') && !fullLower.includes('ракет') && !fullLower.includes('каб') && !fullLower.includes('вибух') && !fullLower.includes('ппо')) return [];
+  if (/(?:влучив\s+у|влучила\s+у|вчительк|дистанційни[йм]\s+урок|наслідк[иі]\s+обстріл|подробиц|загинул[аои]|поранен[оі])/i.test(fullLower) && !/(?:курсом|летит|летять|напрям|рух\s+на|у\s+бік|в\s+бік|загроз|пуск)/i.test(fullLower)) return [];
 
   const postKind = detectThreatKindFromLower(fullLower);
   if (!postKind) return [];
@@ -2026,10 +2027,11 @@ function parseThreatItemsFromText(opts: {
     } else {
       to = targetLoc.coords;
       labelText = targetLoc.label;
+      const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
       const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
       const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
-      let dLat = isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55));
-      let dLng = isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95);
+      let dLat = isUkrainianStrike ? 0.2 : (isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55)));
+      let dLng = isUkrainianStrike ? -1.1 : (isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95));
       const regionSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
       const courseMatch = lower.match(/(?:курс(?:ом)?(?:\s+на)?|напрям(?:ок|ком)?(?:\s+на)?|рух(?:\s+на)?|в\s+бік)\s+([а-яіїєґ\-]+)/i);
       const cw = courseMatch ? courseMatch[1] : '';
@@ -2078,12 +2080,14 @@ let dailyThreatStats: {
   seenKeys: Set<string>;
   counts: Record<string, number>;
   hourly: Record<string, Record<string, number>>;
+  byOblast: Record<string, { total: number; counts: Record<string, number>; hourly: Record<string, Record<string, number>> }>;
   officialShotDown: number;
 } = {
   date: '',
   seenKeys: new Set(),
   counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
   hourly: {},
+  byOblast: {},
   officialShotDown: 0,
 };
 
@@ -2096,6 +2100,7 @@ try {
         seenKeys: new Set(saved.seenKeys),
         counts: saved.counts,
         hourly: saved.hourly && typeof saved.hourly === 'object' ? saved.hourly : {},
+        byOblast: saved.byOblast && typeof saved.byOblast === 'object' ? saved.byOblast : {},
         officialShotDown: Number(saved.officialShotDown) || 0,
       };
     }
@@ -2144,9 +2149,11 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
       seenKeys: new Set(),
       counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
       hourly: {},
+      byOblast: {},
       officialShotDown: 0,
     };
   }
+  if (!dailyThreatStats.byOblast) dailyThreatStats.byOblast = {};
   for (const os of officialSummaries) {
     const pubMs = Date.parse(os.publishedAt) || nowMs;
     if (getKyivDayInfo(pubMs).dateStr !== dateStr || os.count <= 0) continue;
@@ -2170,6 +2177,15 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
       const hrKey = String(Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date(pubMs))) % 24);
       if (!dailyThreatStats.hourly[hrKey]) dailyThreatStats.hourly[hrKey] = {};
       dailyThreatStats.hourly[hrKey][item.kind] = (dailyThreatStats.hourly[hrKey][item.kind] || 0) + 1;
+      const ob = item.oblast;
+      if (ob && ob !== 'РФ' && ob !== 'Білорусь') {
+        if (!dailyThreatStats.byOblast[ob]) dailyThreatStats.byOblast[ob] = { total: 0, counts: {}, hourly: {} };
+        const obEntry = dailyThreatStats.byOblast[ob];
+        obEntry.counts[item.kind] = (obEntry.counts[item.kind] || 0) + 1;
+        if (item.kind !== 'explosion' && item.kind !== 'ppo') obEntry.total = (obEntry.total || 0) + 1;
+        if (!obEntry.hourly[hrKey]) obEntry.hourly[hrKey] = {};
+        obEntry.hourly[hrKey][item.kind] = (obEntry.hourly[hrKey][item.kind] || 0) + 1;
+      }
     }
   }
   reconcileDailyHourly();
@@ -2180,6 +2196,7 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
       seenKeys: Array.from(dailyThreatStats.seenKeys),
       counts: dailyThreatStats.counts,
       hourly: dailyThreatStats.hourly,
+      byOblast: dailyThreatStats.byOblast,
       officialShotDown: dailyThreatStats.officialShotDown || 0,
     }));
   } catch { /* ignore */ }
@@ -2240,7 +2257,7 @@ function getDailyStatsPayload() {
   const c = dailyThreatStats.counts;
   const total = (c.drone || 0) + (c.jet_drone || 0) + (c.missile || 0) + (c.banderol || 0) + (c.ballistic || 0) + (c.kab || 0) + (c.recon || 0);
   const shotDown = (dailyThreatStats.officialShotDown || 0) + (c.ppo || 0);
-  return { date: dailyThreatStats.date, total, shotDown, counts: { ...c }, hourly: dailyThreatStats.hourly || {} };
+  return { date: dailyThreatStats.date, total, shotDown, counts: { ...c }, hourly: dailyThreatStats.hourly || {}, byOblast: dailyThreatStats.byOblast || {} };
 }
 
 function computeThreatForecast(
