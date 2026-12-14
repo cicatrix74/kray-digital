@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Карта повітряних тривог України онлайн зараз (Live) — Червона, жовта, зелена зони | KRAY DIGITAL</title>
   <meta name="description" content="Актуальна онлайн карта повітряних тривог України зараз: порайонна деталізація, напрямки ракет і БПЛА, жива лінія фронту DeepStateMap та регіональний Telegram-чат тривог за геолокацією. Оновлення кожні 20 секунд.">
-  <meta name="keywords" content="карта повітряних тривог, карта тривог України онлайн, повітряна тривога зараз, ракети шахеди карта, лінія фронту онлайн, карта тревог Украина онлайн, воздушная тревога сейчас, тривога по районах">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#0c111d">
   <link rel="canonical" href="https://kray-digital.pp.ua/karta-trevog/">
@@ -45,7 +44,7 @@
     "@graph": [
       {
         "@type": "WebPage",
-        "@id": "https://kray-digital.pp.ua/karta-trevog#webpage",
+        "@id": "https://kray-digital.pp.ua/karta-trevog/#webpage",
         "url": "https://kray-digital.pp.ua/karta-trevog/",
         "name": "Карта повітряних тривог України онлайн зараз (Live)",
         "description": "Онлайн карта повітряних тривог України в реальному часі з порайонним поділом, орієнтовними загрозами (@kpszsu), лінією фронту DeepStateMap та регіональним чатом за геолокацією.",
@@ -76,11 +75,11 @@
   }
   </script>
 
-  <style>body{background:#0c111d;color:#f8fafc;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.container{max-width:1220px;margin:0 auto;padding:0 20px;width:100%;box-sizing:border-box}.site-header{background:rgba(12,17,29,.92);border-bottom:1px solid #263348;padding:12px 0}.header-container{display:flex;justify-content:space-between;align-items:center;gap:12px}.map-panel{background:#141c2c;border:1px solid #263348;border-radius:18px;padding:14px}.alerts-map-view{height:600px;background:#0b111e;border-radius:12px}@media(max-width:768px){.alerts-map-view{height:430px}}</style>
+  <style>body{background:#0c111d;color:#f8fafc;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.container{max-width:1220px;margin:0 auto;padding:0 20px;width:100%;box-sizing:border-box}.site-header{background:rgba(12,17,29,.92);border-bottom:1px solid #263348;padding:12px 0}.header-container{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand-logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}.logo-favicon-icon{width:40px;height:40px;border-radius:10px;overflow:hidden;flex-shrink:0}.logo-favicon-icon svg{width:40px;height:40px;display:block}.map-panel{background:#141c2c;border:1px solid #263348;border-radius:18px;padding:14px}.alerts-map-view{height:600px;background:#0b111e;border-radius:12px}[hidden]{display:none!important}@media(max-width:768px){.alerts-map-view{height:430px}}</style>
   <!-- Performance Preloads & Non-blocking Styles -->
-  <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin>
+  <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json">
   <link rel="preload" as="script" href="/svitlo-dnipro/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=6.8">
+  <link rel="preload" as="script" href="./app.js?v=6.9">
   <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://b.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://c.tile.openstreetmap.org">
@@ -92,8 +91,7 @@
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=6.3" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="./style.css?v=6.3"></noscript>
+  <link rel="stylesheet" href="./style.css?v=6.5">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -181,30 +179,36 @@
               </button>
               <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
             </div>
-            <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" hidden></div>
+            <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" aria-label="Характеристики повітряної цілі" hidden></div>
           </div>
           <div class="map-legend">
             <button type="button" class="legend-item legend-action-btn" data-legend-action="red" data-full-label="Червона — тривога по всій області" title="Червона — тривога по всій області" aria-label="Червона — тривога по всій області" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span><span class="legend-count is-red" id="legendCountRed">0</span></button>
             <button type="button" class="legend-item legend-action-btn" data-legend-action="yellow" data-full-label="Жовта — часткова тривога (окремі райони)" title="Жовта — часткова тривога (окремі райони)" aria-label="Жовта — часткова тривога (окремі райони)" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-yellow"></span><span class="legend-count is-yellow" id="legendCountYellow">0</span></button>
             <button type="button" class="legend-item legend-action-btn" data-legend-action="green" data-full-label="Зелена — тривоги немає" title="Зелена — тривоги немає" aria-label="Зелена — тривоги немає" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-green"></span><span class="legend-count is-green" id="legendCountGreen">0</span></button>
-            <button type="button" class="legend-item legend-threats-info-btn legend-action-btn" data-legend-action="threats" data-full-label="Ракети / БПЛА на карті" title="Ракети / БПЛА на карті" aria-expanded="false" aria-controls="legendDetailPanel">
-              <input type="checkbox" id="toggleThreats" checked aria-label="Показати або приховати цілі на карті">
-              <span class="legend-emoji" aria-hidden="true">🚀</span>
-              <span id="i18nLegThreats">Цілі</span>
-              <span class="legend-count is-threats" id="legendCountThreats">0</span>
-            </button>
-            <button type="button" class="legend-item legend-details-toggle" id="btnToggleMapDetails" data-full-label="Лінія фронту (DeepStateMap)" title="Лінія фронту (DeepStateMap)" aria-expanded="false" aria-controls="mapExtraDetails">
-              <input type="checkbox" id="toggleFrontline" checked aria-label="Показати або приховати лінію фронту">
-              <span class="legend-emoji" aria-hidden="true">⚔️</span>
-              <span id="i18nLegFrontline">DeepState</span>
-              <span class="legend-chevron" aria-hidden="true">▾</span>
-            </button>
-            <button type="button" class="legend-item legend-action-btn legend-forecast-btn" data-legend-action="forecast" data-full-label="Прогноз повітряної загрози" title="Прогноз повітряної загрози" aria-expanded="false" aria-controls="legendDetailPanel">
-              <input type="checkbox" id="toggleForecast" checked aria-label="Показати або приховати прогноз">
-              <span class="legend-emoji" aria-hidden="true">📊</span>
-              <span id="i18nLegForecast">Прогноз</span>
-              <span class="legend-count is-forecast" id="legendCountForecast">—</span>
-            </button>
+            <div class="legend-item legend-pill-group">
+              <input type="checkbox" id="toggleThreats" class="legend-pill-check" checked aria-label="Показати або приховати цілі на карті">
+              <button type="button" class="legend-threats-info-btn legend-action-btn" data-legend-action="threats" data-full-label="Ракети / БПЛА на карті" title="Ракети / БПЛА на карті" aria-expanded="false" aria-controls="legendDetailPanel">
+                <span class="legend-emoji" aria-hidden="true">🚀</span>
+                <span id="i18nLegThreats">Цілі</span>
+                <span class="legend-count is-threats" id="legendCountThreats">0</span>
+              </button>
+            </div>
+            <div class="legend-item legend-pill-group">
+              <input type="checkbox" id="toggleFrontline" class="legend-pill-check" checked aria-label="Показати або приховати лінію фронту">
+              <button type="button" class="legend-details-toggle" id="btnToggleMapDetails" data-full-label="Лінія фронту (DeepStateMap)" title="Лінія фронту (DeepStateMap)" aria-expanded="false" aria-controls="mapExtraDetails">
+                <span class="legend-emoji" aria-hidden="true">⚔️</span>
+                <span id="i18nLegFrontline">DeepState</span>
+                <span class="legend-chevron" aria-hidden="true">▾</span>
+              </button>
+            </div>
+            <div class="legend-item legend-pill-group">
+              <input type="checkbox" id="toggleForecast" class="legend-pill-check" checked aria-label="Показати або приховати прогноз">
+              <button type="button" class="legend-action-btn legend-forecast-btn" data-legend-action="forecast" data-full-label="Прогноз повітряної загрози" title="Прогноз повітряної загрози" aria-expanded="false" aria-controls="legendDetailPanel">
+                <span class="legend-emoji" aria-hidden="true">📊</span>
+                <span id="i18nLegForecast">Прогноз</span>
+                <span class="legend-count is-forecast" id="legendCountForecast">—</span>
+              </button>
+            </div>
           </div>
           <div class="legend-detail-panel" id="legendDetailPanel" hidden></div>
           <div class="map-extra-details" id="mapExtraDetails" hidden>
@@ -244,7 +248,7 @@
                   <button type="button" id="threatCustomClose" class="threat-custom-close" aria-label="Закрити вибір періоду" title="Повернутися до вибору періоду">✕</button>
                 </div>
                 <button type="button" class="threat-date-menu-btn" id="threatDateMenuBtn" aria-expanded="false" aria-controls="threatDateMenu">
-                  <span class="threat-date-menu-label" id="threatDateMenuLabel">13.12.2026</span>
+                  <span class="threat-date-menu-label" id="threatDateMenuLabel">Сьогодні</span>
                   <span class="threat-date-menu-icon" aria-hidden="true">📅</span>
                   <span class="threat-date-menu-caret" aria-hidden="true">▾</span>
                 </button>
@@ -306,7 +310,7 @@
       <!-- SEO Text & FAQ Section -->
       <article class="seo-article-card" id="seoArticleCard">
         <h2 id="i18nSeoH2">Онлайн карта повітряних тривог України зараз: зони, загрози та регіональний чат</h2>
-        <p id="i18nSeoP1">Оперативна <strong>карта повітряних тривог України онлайн</strong> показує актуальну обстановку у всіх 24 областях, м. Києві та АР Крим із порайонною деталізацією, повноекранним режимом, лінією фронту DeepStateMap та автоматичним підключенням Telegram-чатів тривог вашого регіону зі звуковими сповіщеннями.</p>
+        <p id="i18nSeoP1">Оперативна <strong>карта повітряних тривог України онлайн</strong> показує актуальну обстановку у всіх 24 областях, м. Києві, м. Севастополі та АР Крим із порайонною деталізацією, повноекранним режимом, лінією фронту DeepStateMap та автоматичним підключенням Telegram-чатів тривог вашого регіону зі звуковими сповіщеннями.</p>
         <div class="seo-columns">
           <div class="seo-col">
             <h3 id="i18nSeoC1Title">🔴 Червона зона — тривога в області або районі</h3>
@@ -350,7 +354,7 @@
     <span class="region-chat-unread-badge" id="regionChatUnreadBadge" hidden>0</span>
   </button>
 
-  <section class="region-chat-card" id="regionChatCard" aria-hidden="true">
+  <section class="region-chat-card" id="regionChatCard" aria-hidden="true" inert>
     <div class="region-chat-header">
       <div class="region-chat-controls">
         <select id="regionChatSelect" class="region-chat-select" aria-label="Вибір регіону для чату тривог"></select>
@@ -376,7 +380,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=6.8"></script>
+  <script defer src="./app.js?v=6.9"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>

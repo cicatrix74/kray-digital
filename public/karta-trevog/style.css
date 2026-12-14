@@ -909,6 +909,40 @@ nav[aria-label*="breadcrumb" i] {
   align-items: center;
   gap: 6px;
 }
+.legend-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  padding: 0 0 0 8px;
+  position: relative;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.legend-pill-group:hover {
+  background: rgba(51, 65, 85, 0.85);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.legend-pill-group .legend-action-btn,
+.legend-pill-group .legend-details-toggle {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 8px 8px 0;
+  padding: 4px 10px 4px 0;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.legend-pill-check {
+  accent-color: #38bdf8;
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+
 .legend-threats-info-btn input[type="checkbox"],
 .legend-details-toggle input[type="checkbox"],
 .legend-forecast-btn input[type="checkbox"] {
@@ -2502,6 +2536,8 @@ body.is-tg-webapp .region-chat-launcher {
 }
 
 .threat-charts-header {
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -2830,6 +2866,8 @@ body.is-tg-webapp .region-chat-launcher {
 }
 
 .threat-charts-grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: 16px;
