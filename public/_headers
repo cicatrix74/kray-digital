@@ -11,13 +11,16 @@ https://kray-digital.pages.dev/*
   Cache-Control: public, max-age=604800
 
 /karta-trevog/*.json
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=2592000
 
 /karta-trevog/*.js
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=31536000, immutable
 
 /karta-trevog/*.css
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=31536000, immutable
+
+/karta-trevog/media/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /svitlo-dnipro/vendor/*
   Cache-Control: public, max-age=31536000, immutable

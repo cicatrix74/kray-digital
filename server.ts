@@ -3607,7 +3607,7 @@ async function startServer() {
     app.use(express.static('dist', {
       setHeaders: (res, filePath) => {
         if (/\.(json|js|css|jpg|jpeg|png|webp|svg|woff2)$/i.test(filePath)) {
-          res.setHeader('Cache-Control', 'public, max-age=604800');
+          res.setHeader('Cache-Control', 'public, max-age=31536000');
         }
       },
     }));

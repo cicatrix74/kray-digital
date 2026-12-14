@@ -76,11 +76,11 @@
   }
   </script>
 
-  <style>body{background:#0c111d;color:#f8fafc;margin:0}.alerts-map-view{height:600px;background:#0b111e;border-radius:12px}</style>
+  <style>body{background:#0c111d;color:#f8fafc;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.container{max-width:1220px;margin:0 auto;padding:0 20px;width:100%;box-sizing:border-box}.site-header{background:rgba(12,17,29,.92);border-bottom:1px solid #263348;padding:12px 0}.header-container{display:flex;justify-content:space-between;align-items:center;gap:12px}.map-panel{background:#141c2c;border:1px solid #263348;border-radius:18px;padding:14px}.alerts-map-view{height:600px;background:#0b111e;border-radius:12px}@media(max-width:768px){.alerts-map-view{height:430px}}</style>
   <!-- Performance Preloads & Non-blocking Styles -->
   <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin>
   <link rel="preload" as="script" href="/svitlo-dnipro/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=6.4">
+  <link rel="preload" as="script" href="./app.js?v=6.8">
   <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://b.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://c.tile.openstreetmap.org">
@@ -92,7 +92,8 @@
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css"></noscript>
 
-  <link rel="stylesheet" href="./style.css?v=5.7">
+  <link rel="stylesheet" href="./style.css?v=6.2" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="./style.css?v=6.2"></noscript>
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -224,7 +225,7 @@
 
       <!-- Air Threats Analytics & Charts Section -->
       <section class="threat-charts-card" id="threatChartsCard">
-        <div class="threat-charts-header">
+        <div class="threat-charts-header" id="threatChartsHeader" hidden>
           <div class="threat-charts-title-wrap">
             <h2 id="i18nChartsTitle">📊 Графіки повітряних цілей за добу</h2>
             <p class="threat-charts-sub" id="threatChartsSummary">Завантаження статистики цілей...</p>
@@ -271,7 +272,8 @@
             </div>
           </div>
         </div>
-        <div class="threat-charts-grid">
+        <div class="threat-charts-loader" id="threatChartsLoader"></div>
+        <div class="threat-charts-grid" id="threatChartsGrid" hidden>
           <div class="threat-chart-panel">
             <div class="threat-chart-panel-head">
               <span id="threatHourlyChartTitle">Погодинна активність (00:00 – 23:00)</span>
@@ -374,7 +376,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=6.4"></script>
+  <script defer src="./app.js?v=6.8"></script>
   <script defer src="/shared/site-footer.js"></script>
 </body>
 </html>

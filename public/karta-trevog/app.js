@@ -3121,6 +3121,10 @@
   let activePeriod = 'day'; // 'day' | 'week' | 'month' | 'custom'
   let selectedChartDate = '';
   let historicalResponse = null;
+  let loadingPct = 0;
+  let loadingRafId = null;
+  let loadingStartMs = 0;
+  let completingLoad = false;
 
   function getKyivTodayStr() {
     return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
@@ -3140,6 +3144,9 @@
       uk: 'Розвід-БПЛА',
       ru: 'Развед-БПЛА',
       en: 'Recon UAVs',
+      shortUk: 'Розвід.',
+      shortRu: 'Развед.',
+      shortEn: 'Recon',
     },
     {
       key: 'drone',
@@ -3148,6 +3155,9 @@
       uk: 'Шахеди (БПЛА)',
       ru: 'Шахеды (БПЛА)',
       en: 'Shahed UAVs',
+      shortUk: 'Шахеди',
+      shortRu: 'Шахеды',
+      shortEn: 'Shahed',
     },
     {
       key: 'jet_drone',
@@ -3156,6 +3166,9 @@
       uk: 'Реактивний Шахед',
       ru: 'Реактивный Шахед',
       en: 'Jet Shahed',
+      shortUk: 'Реакт.',
+      shortRu: 'Реакт.',
+      shortEn: 'Jet',
     },
     {
       key: 'kab',
@@ -3164,6 +3177,9 @@
       uk: 'КАБи',
       ru: 'КАБы',
       en: 'Guided Bombs (KAB)',
+      shortUk: 'КАБи',
+      shortRu: 'КАБы',
+      shortEn: 'KAB',
     },
     {
       key: 'banderol',
@@ -3172,6 +3188,9 @@
       uk: 'Бандероль',
       ru: 'Бандероль',
       en: 'Banderol',
+      shortUk: 'Бандероль',
+      shortRu: 'Бандероль',
+      shortEn: 'Banderol',
     },
     {
       key: 'missile',
@@ -3180,6 +3199,9 @@
       uk: 'Крилаті ракети',
       ru: 'Крылатые ракеты',
       en: 'Cruise Missiles',
+      shortUk: 'Ракети',
+      shortRu: 'Ракеты',
+      shortEn: 'Missiles',
     },
     {
       key: 'ballistic',
@@ -3188,6 +3210,9 @@
       uk: 'Балістика',
       ru: 'Баллистика',
       en: 'Ballistic',
+      shortUk: 'Баліст.',
+      shortRu: 'Баллист.',
+      shortEn: 'Ballist.',
     },
   ];
 
@@ -3356,12 +3381,13 @@
     if (legendEl) {
       const allActiveLegendKinds = baseKinds.filter((m) => buckets.some((b) => (b.byKind[m.key] || 0) > 0));
       const toRender = allActiveLegendKinds.length ? allActiveLegendKinds : baseKinds;
-      const allLegendTxt = lang === 'en' ? 'All targets' : (lang === 'ru' ? 'Все цели' : 'Всі цілі');
+      const allLegendTxt = lang === 'en' ? 'All' : (lang === 'ru' ? 'Все' : 'Всі');
       const allPill = `<span class="threat-legend-item ${activeChartKind === 'all' ? 'is-active' : 'is-dim'}" data-legend-kind="all"><span>📊</span><span>${allLegendTxt}</span></span>`;
       legendEl.innerHTML = allPill + toRender.map((m) => {
         const isSel = activeChartKind === m.key;
         const isDim = activeChartKind !== 'all' && !isSel;
-        return `<span class="threat-legend-item ${isSel ? 'is-active' : ''} ${isDim ? 'is-dim' : ''}" data-legend-kind="${m.key}"><span class="threat-legend-dot" style="background:${m.color};"></span>${m.svg}<span>${m[lang] || m.uk}</span></span>`;
+        const shortLbl = lang === 'en' ? (m.shortEn || m.en) : (lang === 'ru' ? (m.shortRu || m.ru) : (m.shortUk || m.uk));
+        return `<span class="threat-legend-item ${isSel ? 'is-active' : ''} ${isDim ? 'is-dim' : ''}" data-legend-kind="${m.key}" title="${m[lang] || m.uk}"><span class="threat-legend-dot" style="background:${m.color};"></span>${m.svg}<span>${shortLbl}</span></span>`;
       }).join('');
       legendEl.querySelectorAll('[data-legend-kind]').forEach((el) => {
         el.addEventListener('click', () => {
@@ -3394,37 +3420,104 @@
         ? (historicalResponse && historicalResponse.data)
         : (window.latestDailyStats || (typeof latestDailyStats !== 'undefined' ? latestDailyStats : null)));
 
+    const headerWrapEl = document.getElementById('threatChartsHeader');
+    const gridWrapEl = document.getElementById('threatChartsGrid');
+    const loaderEl = document.getElementById('threatChartsLoader');
+
     if (!stats && !isHistoryDay && !isRangeMode) {
-      const stageEl = document.getElementById('threatChartStage');
-      const gridEl = stageEl ? stageEl.querySelector('.threat-chart-grid') : null;
-      const svgEl = document.getElementById('threatLinesSvg');
-      const legendEl = document.getElementById('threatChartLegend');
-      const lineTipEl = stageEl ? stageEl.querySelector('#threatLineTooltip') : null;
-      if (gridEl) gridEl.innerHTML = '';
-      if (svgEl) svgEl.innerHTML = '';
-      if (lineTipEl) lineTipEl.hidden = true;
-      if (peakEl) peakEl.textContent = '';
-      if (summaryEl) {
-        summaryEl.textContent = lang === 'en'
-          ? 'Loading air threats statistics...'
-          : (lang === 'ru' ? 'Загрузка статистики воздушных целей...' : 'Завантаження статистики повітряних цілей...');
+      if (headerWrapEl) headerWrapEl.hidden = true;
+      if (gridWrapEl) gridWrapEl.hidden = true;
+      if (loaderEl) loaderEl.hidden = false;
+      const loadTxt = lang === 'en' ? 'Loading chart...' : (lang === 'ru' ? 'Загрузка графика...' : 'Завантаження графіка...');
+      const r = 28;
+      const circ = 2 * Math.PI * r;
+      if (loaderEl && !loaderEl.querySelector('.threat-ring-wrap')) {
+        loadingPct = 0;
+        loadingStartMs = performance.now();
+        loaderEl.innerHTML = `
+          <div class="threat-ring-wrap">
+            <svg class="threat-ring-svg" viewBox="0 0 68 68">
+              <circle class="threat-ring-track" cx="34" cy="34" r="${r}"/>
+              <circle class="threat-ring-fill" cx="34" cy="34" r="${r}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${circ.toFixed(2)}"/>
+            </svg>
+            <span class="threat-ring-pct">0%</span>
+          </div>
+          <span class="threat-ring-label">${loadTxt}</span>`;
       }
-      const loadTxt = lang === 'en' ? 'Updating chart data...' : (lang === 'ru' ? 'Обновление данных графика...' : 'Оновлення даних графіка...');
-      barsEl.style.gridTemplateColumns = '1fr';
-      barsEl.innerHTML = `
-        <div class="threat-skeleton-chart">
-          <div class="threat-skeleton-line"></div>
-          <div class="threat-skeleton-line" style="animation-delay:0.2s;"></div>
-          <div class="threat-skeleton-line" style="animation-delay:0.4s;"></div>
-          <div class="threat-skeleton-status"><span class="threat-skeleton-spinner"></span><span>${loadTxt}</span></div>
-        </div>`;
-      if (legendEl) legendEl.innerHTML = '';
-      breakdownEl.innerHTML = [92, 74, 58, 42, 30].map((w) => `
-        <div class="threat-skeleton-row">
-          <div class="threat-skeleton-bar" style="width:${Math.max(36, w - 25)}%; height:11px;"></div>
-          <div class="threat-skeleton-bar" style="width:${w}%; height:7px;"></div>
-        </div>`).join('');
+      if (!loadingRafId && !completingLoad) {
+        const tick = (nowTs) => {
+          if (completingLoad) return;
+          const elapsed = Math.max(0, nowTs - loadingStartMs);
+          loadingPct = 92 * (1 - Math.exp(-elapsed / 1400));
+          const fillEl = loaderEl ? loaderEl.querySelector('.threat-ring-fill') : null;
+          const pctEl = loaderEl ? loaderEl.querySelector('.threat-ring-pct') : null;
+          if (fillEl && pctEl) {
+            fillEl.setAttribute('stroke-dashoffset', (circ * (1 - loadingPct / 100)).toFixed(2));
+            pctEl.textContent = `${Math.round(loadingPct)}%`;
+          }
+          loadingRafId = requestAnimationFrame(tick);
+        };
+        loadingRafId = requestAnimationFrame(tick);
+      }
       return;
+    }
+
+    if (loadingRafId) {
+      cancelAnimationFrame(loadingRafId);
+      loadingRafId = null;
+    }
+
+    if (loaderEl && !loaderEl.hidden && !completingLoad && loaderEl.querySelector('.threat-ring-wrap')) {
+      completingLoad = true;
+      const r = 28;
+      const circ = 2 * Math.PI * r;
+      const startPct = loadingPct;
+      const finishStart = performance.now();
+      const finishDur = 360;
+      const finishTick = (nowTs) => {
+        const t = Math.min(1, (nowTs - finishStart) / finishDur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = startPct + (100 - startPct) * eased;
+        const fillEl = loaderEl.querySelector('.threat-ring-fill');
+        const pctEl = loaderEl.querySelector('.threat-ring-pct');
+        if (fillEl) fillEl.setAttribute('stroke-dashoffset', (circ * (1 - cur / 100)).toFixed(2));
+        if (pctEl) pctEl.textContent = `${Math.round(cur)}%`;
+        if (t < 1) {
+          requestAnimationFrame(finishTick);
+        } else {
+          setTimeout(() => {
+            if (loaderEl) loaderEl.hidden = true;
+            if (headerWrapEl) {
+              headerWrapEl.hidden = false;
+              headerWrapEl.classList.remove('is-revealed');
+              void headerWrapEl.offsetWidth;
+              headerWrapEl.classList.add('is-revealed');
+            }
+            if (gridWrapEl) {
+              gridWrapEl.hidden = false;
+              gridWrapEl.classList.remove('is-revealed');
+              void gridWrapEl.offsetWidth;
+              gridWrapEl.classList.add('is-revealed');
+            }
+            completingLoad = false;
+            loadingPct = 0;
+            renderThreatCharts();
+          }, 180);
+        }
+      };
+      requestAnimationFrame(finishTick);
+      return;
+    }
+    if (completingLoad) return;
+
+    if (loaderEl) loaderEl.hidden = true;
+    if (headerWrapEl && headerWrapEl.hidden) {
+      headerWrapEl.hidden = false;
+      headerWrapEl.classList.add('is-revealed');
+    }
+    if (gridWrapEl && gridWrapEl.hidden) {
+      gridWrapEl.hidden = false;
+      gridWrapEl.classList.add('is-revealed');
     }
 
     const regionSelectEl = document.getElementById('threatRegionFilter');

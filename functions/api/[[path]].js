@@ -2143,23 +2143,39 @@ function deduplicateAddressResults(items) {
     };
     const loadDailyFromCache = async () => {
       resetDailyStatsIfNeeded();
-      if (dailyThreatStatsCF.seenKeys.size > 0 || typeof caches === 'undefined' || !caches.default) return;
-      try {
-        const hit = await caches.default.match(`https://internal.kray-digital.cache/daily-stats-${dateStr}`);
-        if (hit) {
-          const saved = await hit.json();
-          if (saved && saved.date === dateStr && Array.isArray(saved.seenKeys) && saved.counts) {
-            dailyThreatStatsCF = {
-              date: dateStr,
-              seenKeys: new Set(saved.seenKeys),
-              counts: saved.counts,
-              hourly: saved.hourly && typeof saved.hourly === 'object' ? saved.hourly : {},
-              byOblast: saved.byOblast && typeof saved.byOblast === 'object' ? saved.byOblast : {},
-              officialShotDown: Number(saved.officialShotDown) || 0,
-            };
+      if (dailyThreatStatsCF.seenKeys.size > 0 || dailyThreatStatsCF._hydratedFromSheet) return;
+      if (typeof caches !== 'undefined' && caches.default) {
+        try {
+          const hit = await caches.default.match(`https://internal.kray-digital.cache/daily-stats-${dateStr}`);
+          if (hit) {
+            const saved = await hit.json();
+            if (saved && saved.date === dateStr && Array.isArray(saved.seenKeys) && saved.counts) {
+              dailyThreatStatsCF = {
+                date: dateStr,
+                seenKeys: new Set(saved.seenKeys),
+                counts: saved.counts,
+                hourly: saved.hourly && typeof saved.hourly === 'object' ? saved.hourly : {},
+                byOblast: saved.byOblast && typeof saved.byOblast === 'object' ? saved.byOblast : {},
+                officialShotDown: Number(saved.officialShotDown) || 0,
+              };
+            }
           }
-        }
-      } catch {}
+        } catch {}
+      }
+      if (dailyThreatStatsCF.seenKeys.size === 0) {
+        try {
+          const sheetRes = await fetchFromGoogleSheetsCF({ type: 'threats', date: dateStr });
+          if (sheetRes && sheetRes.success && sheetRes.data && sheetRes.data.counts) {
+            const sData = sheetRes.data;
+            const sHourly = (sData.hourly && typeof sData.hourly === 'object') ? sData.hourly : {};
+            dailyThreatStatsCF.counts = { ...dailyThreatStatsCF.counts, ...sData.counts };
+            dailyThreatStatsCF.hourly = sHourly;
+            dailyThreatStatsCF.officialShotDown = Math.max(dailyThreatStatsCF.officialShotDown || 0, Number(sData.shotDown) || 0);
+            dailyThreatStatsCF._hydratedFromSheet = true;
+            dailyThreatStatsCF._sheetBaseHourly = JSON.parse(JSON.stringify(sHourly));
+          }
+        } catch {}
+      }
     };
     const recordDailyItemsCF = async (items, officialSummaries = []) => {
       resetDailyStatsIfNeeded();
@@ -2170,8 +2186,10 @@ function deduplicateAddressResults(items) {
         const oKey = `official|${os.url}`;
         if (dailyThreatStatsCF.seenKeys.has(oKey)) continue;
         dailyThreatStatsCF.seenKeys.add(oKey);
-        dailyThreatStatsCF.officialShotDown = (dailyThreatStatsCF.officialShotDown || 0) + os.count;
-        changed = true;
+        if (!dailyThreatStatsCF._hydratedFromSheet) {
+          dailyThreatStatsCF.officialShotDown = (dailyThreatStatsCF.officialShotDown || 0) + os.count;
+          changed = true;
+        }
       }
       for (const item of items) {
         const pubMs = Date.parse(item.publishedAt) || now;
@@ -2184,10 +2202,18 @@ function deduplicateAddressResults(items) {
         const alreadySeen = dailyThreatStatsCF.seenKeys.has(key);
         if (!alreadySeen) {
           dailyThreatStatsCF.seenKeys.add(key);
-          dailyThreatStatsCF.counts[item.kind] = (dailyThreatStatsCF.counts[item.kind] || 0) + 1;
           const hrKey = String(Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date(pubMs))) % 24);
-          if (!dailyThreatStatsCF.hourly[hrKey]) dailyThreatStatsCF.hourly[hrKey] = {};
-          dailyThreatStatsCF.hourly[hrKey][item.kind] = (dailyThreatStatsCF.hourly[hrKey][item.kind] || 0) + 1;
+          const baseRemain = dailyThreatStatsCF._sheetBaseHourly && dailyThreatStatsCF._sheetBaseHourly[hrKey]
+            ? (dailyThreatStatsCF._sheetBaseHourly[hrKey][item.kind] || 0)
+            : 0;
+          if (baseRemain > 0) {
+            dailyThreatStatsCF._sheetBaseHourly[hrKey][item.kind] = baseRemain - 1;
+          } else {
+            dailyThreatStatsCF.counts[item.kind] = (dailyThreatStatsCF.counts[item.kind] || 0) + 1;
+            if (!dailyThreatStatsCF.hourly[hrKey]) dailyThreatStatsCF.hourly[hrKey] = {};
+            dailyThreatStatsCF.hourly[hrKey][item.kind] = (dailyThreatStatsCF.hourly[hrKey][item.kind] || 0) + 1;
+            changed = true;
+          }
           const ob = item.oblast;
           if (ob && ob !== 'РФ' && ob !== 'Білорусь') {
             if (!dailyThreatStatsCF.byOblast[ob]) dailyThreatStatsCF.byOblast[ob] = { total: 0, counts: {}, hourly: {} };
@@ -2197,7 +2223,6 @@ function deduplicateAddressResults(items) {
             if (!obEntry.hourly[hrKey]) obEntry.hourly[hrKey] = {};
             obEntry.hourly[hrKey][item.kind] = (obEntry.hourly[hrKey][item.kind] || 0) + 1;
           }
-          changed = true;
         }
       }
       if (changed) {
