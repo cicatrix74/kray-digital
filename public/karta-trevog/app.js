@@ -3446,15 +3446,20 @@
           <span class="threat-ring-label">${loadTxt}</span>`;
       }
       if (!loadingRafId && !completingLoad) {
+        let prevTs = performance.now();
+        let smoothElapsed = 0;
         const tick = (nowTs) => {
           if (completingLoad) return;
-          const elapsed = Math.max(0, nowTs - loadingStartMs);
-          loadingPct = 92 * (1 - Math.exp(-elapsed / 1400));
+          const dt = Math.min(24, Math.max(0, nowTs - prevTs));
+          prevTs = nowTs;
+          smoothElapsed += dt;
+          const targetPct = 98 * (1 - Math.exp(-smoothElapsed / 2800));
+          loadingPct += (targetPct - loadingPct) * Math.min(1, dt * 0.012);
           const fillEl = loaderEl ? loaderEl.querySelector('.threat-ring-fill') : null;
           const pctEl = loaderEl ? loaderEl.querySelector('.threat-ring-pct') : null;
           if (fillEl && pctEl) {
-            fillEl.setAttribute('stroke-dashoffset', (circ * (1 - loadingPct / 100)).toFixed(2));
-            pctEl.textContent = `${Math.round(loadingPct)}%`;
+            fillEl.style.strokeDashoffset = (circ * (1 - loadingPct / 100)).toFixed(2);
+            pctEl.textContent = `${Math.floor(loadingPct)}%`;
           }
           loadingRafId = requestAnimationFrame(tick);
         };
@@ -3473,15 +3478,19 @@
       const r = 28;
       const circ = 2 * Math.PI * r;
       const startPct = loadingPct;
-      const finishStart = performance.now();
-      const finishDur = 360;
+      let prevFinishTs = performance.now();
+      let finishElapsed = 0;
+      const finishDur = 680;
       const finishTick = (nowTs) => {
-        const t = Math.min(1, (nowTs - finishStart) / finishDur);
+        const dt = Math.min(24, Math.max(0, nowTs - prevFinishTs));
+        prevFinishTs = nowTs;
+        finishElapsed += dt;
+        const t = Math.min(1, finishElapsed / finishDur);
         const eased = 1 - Math.pow(1 - t, 3);
         const cur = startPct + (100 - startPct) * eased;
         const fillEl = loaderEl.querySelector('.threat-ring-fill');
         const pctEl = loaderEl.querySelector('.threat-ring-pct');
-        if (fillEl) fillEl.setAttribute('stroke-dashoffset', (circ * (1 - cur / 100)).toFixed(2));
+        if (fillEl) fillEl.style.strokeDashoffset = (circ * (1 - cur / 100)).toFixed(2);
         if (pctEl) pctEl.textContent = `${Math.round(cur)}%`;
         if (t < 1) {
           requestAnimationFrame(finishTick);

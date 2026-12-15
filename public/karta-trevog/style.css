@@ -3041,7 +3041,8 @@ body.is-tg-webapp .region-chat-launcher {
 .threat-ring-svg {
   width: 68px;
   height: 68px;
-  transform: rotate(-90deg);
+  transform: rotate(-90deg) translateZ(0);
+  overflow: visible;
 }
 
 .threat-ring-track {
@@ -3056,6 +3057,7 @@ body.is-tg-webapp .region-chat-launcher {
   stroke-width: 5;
   stroke-linecap: round;
   filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45));
+  will-change: stroke-dashoffset;
 }
 
 .threat-ring-pct {

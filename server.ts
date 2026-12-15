@@ -411,6 +411,40 @@ function normalizeSearchText(str: string) {
     .replace(/[^a-zа-я0-9]/gi, '');
 }
 
+// Live NBU USD/UAH exchange rate (cached for 1 hour)
+let usdRateCache: { rate: number; exchangedate: string; fetchedAt: number } = {
+  rate: 41.5,
+  exchangedate: '',
+  fetchedAt: 0,
+};
+
+app.get('/api/usd-rate', async (_req, res) => {
+  const now = Date.now();
+  if (usdRateCache.fetchedAt && now - usdRateCache.fetchedAt < 3600_000) {
+    return res.json({ success: true, rate: usdRateCache.rate, exchangedate: usdRateCache.exchangedate, cached: true });
+  }
+  try {
+    const resp = await fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=USD&json', {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      const item = Array.isArray(data) ? data[0] : null;
+      const rate = Number(item?.rate);
+      if (Number.isFinite(rate) && rate > 20 && rate < 200) {
+        usdRateCache = {
+          rate,
+          exchangedate: String(item?.exchangedate || ''),
+          fetchedAt: now,
+        };
+      }
+    }
+  } catch {
+    // Keep last known / fallback rate
+  }
+  res.json({ success: true, rate: usdRateCache.rate, exchangedate: usdRateCache.exchangedate, cached: false });
+});
+
 // Outage API Endpoints
 app.get('/api/providers', (_req, res) => {
   res.json({ success: true, providers: PROVIDERS, liveSyncStatus: 'Активно (ДТЕК Дніпро / YASNO Live)' });
@@ -1717,6 +1751,11 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['золочів', 'липц'], label: 'Золочів / Липці', oblast: 'Харківська область', raion: 'Харківський', coords: [50.245, 36.201] },
   { patterns: ['великий бурлук', 'бурлук'], label: 'Великий Бурлук', oblast: 'Харківська область', raion: 'Куп\'янський', coords: [50.062, 37.386] },
   { patterns: ['лозов'], label: 'Лозова', oblast: 'Харківська область', raion: 'Лозівський', coords: [48.889, 36.317] },
+  { patterns: ['богодух'], label: 'Богодухів', oblast: 'Харківська область', raion: 'Богодухівський', coords: [50.162, 35.524] },
+  { patterns: ['чугуїв', 'чугуев'], label: 'Чугуїв', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.836, 36.687] },
+  { patterns: ['балаклі'], label: 'Балаклія', oblast: 'Харківська область', raion: 'Ізюмський', coords: [49.464, 36.860] },
+  { patterns: ['зміїв', 'змиев'], label: 'Зміїв', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.687, 36.357] },
+  { patterns: ['валк'], label: 'Валки', oblast: 'Харківська область', raion: 'Богодухівський', coords: [49.839, 35.616] },
   { patterns: ['хтз', 'горизонт'], label: 'Харків (ХТЗ / Горизонт)', oblast: 'Харківська область', raion: 'Харківський', coords: [49.946, 36.379] },
   { patterns: ['безлюд'], label: 'Безлюдівка', oblast: 'Харківська область', raion: 'Харківський', coords: [49.869, 36.271] },
   { patterns: ['введенк'], label: 'Введенка', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.811, 36.494] },
@@ -1937,18 +1976,32 @@ function parseThreatItemsFromText(opts: {
     const explicitSouth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${dirSuffix}(?:$|[^а-яіїєґ])|південн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
     const explicitNorth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${dirSuffix}(?:$|[^а-яіїєґ])|північн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
 
-    // Preposition-aware & course-aware swap: "для/загроза/по <Target> ... з/із/через/від/біля <Source>"
+    const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
+
+    // Preposition-aware & course-aware swap: "для/загроза/по/на <Target> ... з/із/через/від/біля <Source>"
     let secondWasSource = false;
     if (filteredMatched.length >= 2) {
       const firstPrefix = lower.slice(Math.max(0, filteredMatched[0].idx - 16), filteredMatched[0].idx);
       const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
       const firstIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(firstPrefix);
-      const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
+      const firstIsSource = /(?:^|\s)(з|із|зі|від|з боку)\s*$/i.test(firstPrefix);
+      const secondIsStrictSource = /(?:^|\s)(з|із|зі|від|з боку)\s*$/i.test(secondPrefix);
+      const secondIsSource = secondIsStrictSource || /(?:^|\s)(через|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
+      const secondIsExternalOrigin =
+        !isUkrainianStrike &&
+        (filteredMatched[1].oblast === 'РФ' || filteredMatched[1].oblast === 'Білорусь') &&
+        filteredMatched[0].oblast !== 'РФ' &&
+        filteredMatched[0].oblast !== 'Білорусь';
       const secondIsParallel = /(?:(?:^|\s)(?:та|і|й|або)|,)\s*$/i.test(secondPrefix) && !/(?:^|\s)(?:на|в|у|до|через|бік|напрямку)\s*$/i.test(secondPrefix);
-      secondWasSource = secondIsSource;
+      secondWasSource = secondIsSource || secondIsExternalOrigin;
       const westSwap = explicitWest && filteredMatched[0].coords[1] < filteredMatched[1].coords[1] - 0.15;
       const eastSwap = explicitEast && filteredMatched[0].coords[1] > filteredMatched[1].coords[1] + 0.15;
-      if ((firstIsTarget && secondIsSource) || (secondIsSource && (westSwap || eastSwap))) {
+      if (
+        (firstIsTarget && secondIsSource) ||
+        (secondIsStrictSource && !firstIsSource) ||
+        secondIsExternalOrigin ||
+        (secondIsSource && (westSwap || eastSwap))
+      ) {
         filteredMatched = [filteredMatched[1], filteredMatched[0]];
       } else if (secondIsParallel) {
         filteredMatched = [filteredMatched[filteredMatched.length - 1]];
@@ -2027,11 +2080,11 @@ function parseThreatItemsFromText(opts: {
     } else {
       to = targetLoc.coords;
       labelText = targetLoc.label;
-      const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
+      const isUkStrikeSingle = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
       const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
       const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
-      let dLat = isUkrainianStrike ? 0.2 : (isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55)));
-      let dLng = isUkrainianStrike ? -1.1 : (isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95));
+      let dLat = isUkStrikeSingle ? 0.2 : (isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55)));
+      let dLng = isUkStrikeSingle ? -1.1 : (isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95));
       const regionSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
       const courseMatch = lower.match(/(?:курс(?:ом)?(?:\s+на)?|напрям(?:ок|ком)?(?:\s+на)?|рух(?:\s+на)?|в\s+бік)\s+([а-яіїєґ\-]+)/i);
       const cw = courseMatch ? courseMatch[1] : '';
