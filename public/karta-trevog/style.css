@@ -1468,6 +1468,60 @@ body.kray-map-fullscreen .main-content {
   text-decoration: underline;
 }
 
+.seo-guide-block,
+.seo-faq-block {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.seo-guide-block h3,
+.seo-faq-block h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 10px;
+}
+
+.seo-guide-block p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #94a3b8;
+  margin: 0 0 10px;
+}
+
+.seo-faq-list {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.seo-faq-item {
+  background: rgba(11, 17, 30, 0.72);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 11px 14px;
+}
+
+.seo-faq-item summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  list-style: none;
+}
+
+.seo-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.seo-faq-item p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #94a3b8;
+}
+
 @media (max-width: 860px) {
   .seo-columns {
     grid-template-columns: 1fr;

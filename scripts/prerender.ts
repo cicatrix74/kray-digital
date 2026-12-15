@@ -491,9 +491,247 @@ for (const tool of TOOL_PAGES) {
       );
     }
 
+function replaceInnerById(html: string, id: string, newContent: string): string {
+  const idMatch = new RegExp(`<([a-z0-9]+)\\b[^>]*\\bid=["']${id}["'][^>]*>`, 'i').exec(html);
+  if (!idMatch) return html;
+  const tagName = idMatch[1].toLowerCase();
+  const contentStart = idMatch.index + idMatch[0].length;
+  const tagRe = new RegExp(`<(\\/)?${tagName}\\b[^>]*>`, 'gi');
+  tagRe.lastIndex = contentStart;
+  let depth = 1;
+  let m: RegExpExecArray | null;
+  while ((m = tagRe.exec(html)) !== null) {
+    if (m[1]) {
+      depth--;
+      if (depth === 0) {
+        return html.slice(0, contentStart) + newContent + html.slice(m.index);
+      }
+    } else if (!m[0].endsWith('/>')) {
+      depth++;
+    }
+  }
+  return html;
+}
+
+function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): string {
+  const appPath = path.join(rootDir, 'public', slug, 'app.js');
+  if (!fs.existsSync(appPath)) return html;
+  const src = fs.readFileSync(appPath, 'utf-8');
+  const startMatch = /(?:const|let|var)\s+I18N\s*=\s*\{/.exec(src);
+  if (!startMatch) return html;
+  const objStart = startMatch.index + startMatch[0].length - 1;
+  let depth = 0;
+  let inStr: string | null = null;
+  let escaped = false;
+  let objEnd = -1;
+  for (let i = objStart; i < src.length; i++) {
+    const ch = src[i];
+    if (inStr) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === '\\') { escaped = true; continue; }
+      if (ch === inStr) inStr = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { inStr = ch; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) { objEnd = i + 1; break; }
+    }
+  }
+  if (objEnd === -1) return html;
+  let dict: Record<string, string> | undefined;
+  try {
+    const i18nObj = new Function(`return (${src.slice(objStart, objEnd)})`)();
+    dict = i18nObj?.[lang];
+  } catch {
+    return html;
+  }
+  if (!dict) return html;
+
+  let out = html;
+  const callRe = /(?:setText|setHtml|st|sh)\(\s*['"]([^'"]+)['"]\s*,\s*dict\.([a-zA-Z0-9_]+)\s*\)/g;
+  let cm: RegExpExecArray | null;
+  while ((cm = callRe.exec(src)) !== null) {
+    const [, elId, dictKey] = cm;
+    const val = dict[dictKey];
+    if (typeof val === 'string' && val.length > 0) {
+      out = replaceInnerById(out, elId, val);
+    }
+  }
+  return out;
+}
+
     if (v.rewriteAssets) {
       outHtml = outHtml
-        .replace(/(href|src)=["']\.\//gi, `$1="/${tool.slug}/`);
+        .replace(/(href|src)=["']\.\//gi, `$1="/${tool.slug}/`)
+        .replace(
+          new RegExp(`<base\\s+href=["']\\/${tool.slug}\\/["']\\s*\\/?>`, 'i'),
+          `<base href="/${v.lang}/${tool.slug}/">`,
+        );
+    }
+
+    if (tool.slug !== 'karta-trevog' && tool.slug !== 'svitlo-dnipro' && tool.slug !== 'turkey-hotels' && (v.lang === 'ru' || v.lang === 'en')) {
+      outHtml = applyStaticToolI18n(outHtml, tool.slug, v.lang);
+    }
+
+    if (tool.slug === 'karta-trevog' && (v.lang === 'ru' || v.lang === 'en')) {
+      const isRu = v.lang === 'ru';
+      const h1Text = isRu
+        ? 'Карта воздушных тревог Украины онлайн — мониторинг в реальном времени'
+        : 'Ukraine Air Raid Alerts Map Live — Real-Time Monitoring';
+      const subText = isRu
+        ? 'Актуальный статус воздушной опасности по областям и районам Украины сейчас: красная, жёлтая и зелёная зоны с автообновлением каждые 20 секунд.'
+        : 'Live air raid alert status across regions and districts of Ukraine: red, yellow, and green zones updated automatically every 20 seconds.';
+      const faqSchema = isRu
+        ? [
+            {
+              '@type': 'Question',
+              name: 'Что означают красная, жёлтая и зелёная зоны на карте тревог Украины?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Красная зона означает активную воздушную тревогу по всей области. Жёлтая зона — частичную тревогу в отдельных районах области. Зелёная зона — тревоги нет.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Как часто обновляется онлайн карта тревог?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Данные на карте обновляются автоматически каждые 20 секунд с учётом порайонного статуса по всей Украине.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Как включить голосовое оповещение и региональный чат тревог?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Нажмите иконку рупора в правом верхнем углу карты для голосового оповещения тревоги в вашем регионе, а для открытия живого Telegram-чата тревог нажмите круглую кнопку-радар справа внизу.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Откуда берутся направления ракет, БПЛА и линия фронта DeepStateMap?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Ориентировочные направления ракет, БПЛА и КАБов формируются по официальным сводкам Воздушных Сил ВСУ (@kpszsu), а линия фронта синхронизируется с данными проекта DeepStateMap.',
+              },
+            },
+          ]
+        : [
+            {
+              '@type': 'Question',
+              name: 'What do the red, yellow, and green zones mean on the Ukraine alerts map?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Red indicates an active air raid alert across the entire region. Yellow means partial alert in specific districts only. Green means no active alert.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'How often is the live alerts map updated?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Map data updates automatically every 20 seconds with district-level precision across all regions of Ukraine.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'How do I enable voice alerts and the regional alert chat?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Click the megaphone icon in the top-right corner of the map for voice siren alerts, and click the round radar button in the bottom-right corner to open the live regional Telegram alert chat.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Where do missile/UAV directions and the DeepStateMap frontline come from?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Approximate missile, UAV, and KAB trajectories are parsed from official Ukrainian Air Force updates (@kpszsu), while the frontline layer syncs with DeepStateMap.',
+              },
+            },
+          ];
+
+      const seoBlockHtml = isRu
+        ? `<article class="seo-article-card" id="seoArticleCard">
+        <h2 id="i18nSeoH2">Онлайн карта воздушных тревог Украины сейчас: зоны, угрозы и региональный чат</h2>
+        <p id="i18nSeoP1">Оперативная <strong>карта воздушных тревог Украины онлайн</strong> показывает актуальную обстановку во всех 24 областях, г. Киеве, г. Севастополе и АР Крым с порайонной детализацией, полноэкранным режимом, линией фронта DeepStateMap и автоматическим подключением Telegram-чатов тревог вашего региона со звуковыми оповещениями.</p>
+        <div class="seo-columns">
+          <div class="seo-col">
+            <h3 id="i18nSeoC1Title">🔴 Красная зона — тревога в области или районе</h3>
+            <p id="i18nSeoC1Text">Обозначает области и отдельные районы, где сейчас активирован сигнал воздушной тревоги. При таком статусе необходимо немедленно пройти в ближайшее укрытие и соблюдать правило «двух стен».</p>
+          </div>
+          <div class="seo-col">
+            <h3 id="i18nSeoC2Title">🟡 Жёлтая граница — частичная тревога в области</h3>
+            <p id="i18nSeoC2Text">Отображает области, где опасность объявлена не по всей территории, а точечно — активные районы подсвечиваются красным, а остальные районы остаются зелёными.</p>
+          </div>
+          <div class="seo-col">
+            <h3 id="i18nSeoC3Title">💬 Радар-чат и воздушные цели</h3>
+            <p id="i18nSeoC3Text">Стрелки ракет и БПЛА обновляются на основе открытых предупреждений @kpszsu, а круглый радар-виджет справа определяет ваш регион по геолокации и транслирует свежие сообщения местных каналов.</p>
+          </div>
+        </div>
+        <div class="seo-guide-block">
+          <h3>Как пользоваться онлайн-картой тревог и аналитикой</h3>
+          <p>Инструмент объединяет интерактивную карту Украины с порайонной детализацией, мониторинг воздушных целей и историческую статистику атак. Под картой расположена панель быстрых переключателей: вы можете отдельно включать или скрывать ракеты и БПЛА, слой линии фронта DeepStateMap и краткосрочный прогноз угрозы по областям.</p>
+          <p>В правом верхнем углу карты доступна кнопка голосового оповещения (сирена) для выбранного региона и полноэкранный режим. Ниже на странице работает интерактивный график воздушных целей с почасовой динамикой, разбивкой по типам угроз (шахеды, реактивные БПЛА, баллистика, крылатые ракеты, КАБы) и фильтром по любой области или периоду.</p>
+        </div>
+        <section class="seo-faq-block" aria-label="Частые вопросы">
+          <h3>Частые вопросы (FAQ)</h3>
+          <div class="seo-faq-list">
+            ${faqSchema.map((q, qi) => `<details class="seo-faq-item"${qi === 0 ? ' open' : ''}><summary>${q.name}</summary><p>${q.acceptedAnswer.text}</p></details>`).join('\n            ')}
+          </div>
+        </section>
+        <div class="seo-links-row">
+          <span id="i18nSeoLinksLabel">Полезные сервисы:</span>
+          <a href="/ru/svitlo-dnipro/" id="i18nSeoLinkOutages">График отключений света Днепр и область</a>
+          <a href="/ru/">Разработка сайтов и веб-сервисов (KRAY DIGITAL)</a>
+          <a href="/ru/konvertor-webp/">Конвертер изображений в WebP онлайн</a>
+          <a href="/ru/turkey-hotels/">Карта отелей Турции</a>
+        </div>
+      </article>`
+        : `<article class="seo-article-card" id="seoArticleCard">
+        <h2 id="i18nSeoH2">Ukraine Air Raid Alerts Map Live: Zones, Threats & Regional Chat</h2>
+        <p id="i18nSeoP1">The live <strong>Ukraine air raid alerts map</strong> shows real-time status across all 24 oblasts, Kyiv, Sevastopol, and AR Crimea with district-level breakdown, fullscreen mode, the DeepStateMap frontline, and automated regional Telegram alert feeds with sound notifications.</p>
+        <div class="seo-columns">
+          <div class="seo-col">
+            <h3 id="i18nSeoC1Title">🔴 Red Zone — Region or District Alert</h3>
+            <p id="i18nSeoC1Text">Indicates regions and individual districts with an active air raid siren. Proceed to the nearest shelter immediately and follow safety guidelines.</p>
+          </div>
+          <div class="seo-col">
+            <h3 id="i18nSeoC2Title">🟡 Yellow Border — Partial Alert</h3>
+            <p id="i18nSeoC2Text">Indicates regions where the alert is localized to specific districts — active districts are highlighted in red while safe districts remain green.</p>
+          </div>
+          <div class="seo-col">
+            <h3 id="i18nSeoC3Title">💬 Radar Chat & Air Threats</h3>
+            <p id="i18nSeoC3Text">Missile and UAV arrows update from public @kpszsu alerts, and the round radar widget on the bottom right detects your region to stream live local updates.</p>
+          </div>
+        </div>
+        <div class="seo-guide-block">
+          <h3>How to Use the Live Alerts Map & Analytics</h3>
+          <p>This tool combines a district-level interactive map of Ukraine, live aerial threat tracking, and historical attack analytics. Use the legend bar below the map to toggle missiles/UAVs, the DeepStateMap frontline layer, and short-term regional threat forecasts.</p>
+          <p>In the top-right corner of the map, you can enable voice alert sirens for your region or switch to fullscreen mode. Below the map, interactive charts display hourly aerial activity, breakdown by threat type (Shahed, jet UAV, ballistic, cruise missiles, KAB), and filters by region or date range.</p>
+        </div>
+        <section class="seo-faq-block" aria-label="Frequently Asked Questions">
+          <h3>Frequently Asked Questions (FAQ)</h3>
+          <div class="seo-faq-list">
+            ${faqSchema.map((q, qi) => `<details class="seo-faq-item"${qi === 0 ? ' open' : ''}><summary>${q.name}</summary><p>${q.acceptedAnswer.text}</p></details>`).join('\n            ')}
+          </div>
+        </section>
+        <div class="seo-links-row">
+          <span id="i18nSeoLinksLabel">Useful services:</span>
+          <a href="/en/svitlo-dnipro/" id="i18nSeoLinkOutages">Dnipro Power Outage Schedule</a>
+          <a href="/en/">Web Development & Custom Apps (KRAY DIGITAL)</a>
+          <a href="/en/konvertor-webp/">Online Image to WebP Converter</a>
+          <a href="/en/turkey-hotels/">Turkey Hotels Interactive Map</a>
+        </div>
+      </article>`;
+
+      outHtml = outHtml
+        .replace(/<h1 id="i18nTitle">[\s\S]*?<\/h1>/i, `<h1 id="i18nTitle">${h1Text}</h1>`)
+        .replace(/<p class="hero-subtitle" id="i18nSubtitle">[\s\S]*?<\/p>/i, `<p class="hero-subtitle" id="i18nSubtitle">${subText}</p>`)
+        .replace(/"mainEntity":\s*\[[\s\S]*?\](?=\s*\}\s*\]\s*\})/i, `"mainEntity": ${JSON.stringify(faqSchema, null, 2)}`)
+        .replace(/<article class="seo-article-card" id="seoArticleCard">[\s\S]*?<\/article>/i, seoBlockHtml);
     }
 
     // Keep only the matching language SEO/FAQ block per language URL

@@ -68,6 +68,22 @@
               "@type": "Answer",
               "text": "Дані на карті оновлюються автоматично кожні 20 секунд з урахуванням порайонного статусу по всій Україні."
             }
+          },
+          {
+            "@type": "Question",
+            "name": "Як увімкнути голосове сповіщення та регіональний чат тривог?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Натисніть іконку рупора у правому верхньому куті карти для голосового оповіщення тривоги у вашому регіоні, а для відкриття живого Telegram-чату тривог натисніть круглу кнопку-радар праворуч унизу."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Звідки беруться напрямки ракет, БПЛА та лінія фронту DeepStateMap?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Орієнтовні напрямки ракет, БПЛА та КАБів формуються за офіційними зведеннями Повітряних Сил ЗСУ (@kpszsu), а лінія фронту синхронізується з даними проєкту DeepStateMap."
+            }
           }
         ]
       }
@@ -77,7 +93,7 @@
 
   <style>body{background:#0c111d;color:#f8fafc;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.container{max-width:1220px;margin:0 auto;padding:0 20px;width:100%;box-sizing:border-box}.site-header{background:rgba(12,17,29,.92);border-bottom:1px solid #263348;padding:12px 0}.header-container{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand-logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}.logo-favicon-icon{width:40px;height:40px;border-radius:10px;overflow:hidden;flex-shrink:0}.logo-favicon-icon svg{width:40px;height:40px;display:block}.map-panel{background:#141c2c;border:1px solid #263348;border-radius:18px;padding:14px}.alerts-map-view{height:600px;background:#0b111e;border-radius:12px}[hidden]{display:none!important}@media(max-width:768px){.alerts-map-view{height:430px}}</style>
   <!-- Performance Preloads & Non-blocking Styles -->
-  <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json">
+  <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin="anonymous">
   <link rel="preload" as="script" href="/svitlo-dnipro/vendor/leaflet/leaflet.js">
   <link rel="preload" as="script" href="./app.js?v=7.3">
   <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
@@ -88,10 +104,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional"></noscript>
 
-  <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css"></noscript>
+  <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css">
 
-  <link rel="stylesheet" href="./style.css?v=6.8">
+  <link rel="stylesheet" href="./style.css?v=6.9">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -325,9 +340,40 @@
             <p id="i18nSeoC3Text">Стрілки ракет і БПЛА оновлюються на основі відкритих попереджень @kpszsu, а круглий радар-віджет праворуч визначає ваш регіон за геолокацією та транслює свіжі повідомлення місцевих каналів.</p>
           </div>
         </div>
+        <div class="seo-guide-block">
+          <h3>Як користуватися онлайн-картою тривог та аналітикою</h3>
+          <p>Інструмент поєднує інтерактивну карту України з порайонною деталізацією, моніторинг повітряних цілей та історичну статистику атак. Під картою розташована панель швидких перемикачів: ви можете окремо вмикати або приховувати ракети й БПЛА, шар лінії фронту DeepStateMap і короткостроковий прогноз загрози по областях.</p>
+          <p>У правому верхньому куті карти доступна кнопка голосового сповіщення (сирена) для обраного регіону та повноекранний режим. Нижче на сторінці працює інтерактивний графік повітряних цілей із погодинною динамікою, розбивкою за типами загроз (шахеди, реактивні БПЛА, балістика, крилаті ракети, КАБи) та фільтром за будь-якою областю чи періодом (день, тиждень, місяць або довільний діапазон дат).</p>
+        </div>
+
+        <section class="seo-faq-block" aria-label="Часті запитання">
+          <h3>Часті запитання (FAQ)</h3>
+          <div class="seo-faq-list">
+            <details class="seo-faq-item" open>
+              <summary>Що означають червона, жовта та зелена зони на карті тривог України?</summary>
+              <p>Червона зона означає активну повітряну тривогу по всій області. Жовта зона — часткову тривогу в окремих районах області (активні райони підсвічуються червоним). Зелена зона — тривоги немає.</p>
+            </details>
+            <details class="seo-faq-item">
+              <summary>Як часто оновлюється онлайн карта тривог?</summary>
+              <p>Дані на карті оновлюються автоматично кожні 20 секунд з урахуванням порайонного статусу по всій Україні. Також ви можете натиснути кнопку ручного оновлення у верхній панелі.</p>
+            </details>
+            <details class="seo-faq-item">
+              <summary>Як увімкнути голосове сповіщення та регіональний чат тривог?</summary>
+              <p>Натисніть іконку рупора у правому верхньому куті карти для голосового оповіщення тривоги у вашому регіоні, а для відкриття живого Telegram-чату тривог натисніть круглу кнопку-радар праворуч унизу — регіон визначиться автоматично або вручну зі списку.</p>
+            </details>
+            <details class="seo-faq-item">
+              <summary>Звідки беруться напрямки ракет, БПЛА та лінія фронту DeepStateMap?</summary>
+              <p>Орієнтовні напрямки ракет, БПЛА та КАБів формуються за офіційними зведеннями Повітряних Сил ЗСУ (@kpszsu), а лінія фронту синхронізується з даними проєкту DeepStateMap.</p>
+            </details>
+          </div>
+        </section>
+
         <div class="seo-links-row">
           <span id="i18nSeoLinksLabel">Корисні сервіси:</span>
-          <a href="/svitlo-dnipro/" id="i18nSeoLinkOutages">Графік відключень світла Дніпро та область (ДТЕК / ЦЕК / YASNO)</a>
+          <a href="/svitlo-dnipro/" id="i18nSeoLinkOutages">Графік відключень світла Дніпро та область</a>
+          <a href="/">Розробка сайтів та веб-сервісів (KRAY DIGITAL)</a>
+          <a href="/konvertor-webp/">Конвертер зображень у WebP онлайн</a>
+          <a href="/turkey-hotels/">Карта готелів Туреччини на мапі</a>
         </div>
       </article>
     </div>
