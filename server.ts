@@ -1751,6 +1751,7 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['золочів', 'липц'], label: 'Золочів / Липці', oblast: 'Харківська область', raion: 'Харківський', coords: [50.245, 36.201] },
   { patterns: ['великий бурлук', 'бурлук'], label: 'Великий Бурлук', oblast: 'Харківська область', raion: 'Куп\'янський', coords: [50.062, 37.386] },
   { patterns: ['лозов'], label: 'Лозова', oblast: 'Харківська область', raion: 'Лозівський', coords: [48.889, 36.317] },
+  { patterns: ['краснопавлів'], label: 'Краснопавлівка', oblast: 'Харківська область', raion: 'Лозівський', coords: [49.137, 36.322] },
   { patterns: ['богодух'], label: 'Богодухів', oblast: 'Харківська область', raion: 'Богодухівський', coords: [50.162, 35.524] },
   { patterns: ['чугуїв', 'чугуев'], label: 'Чугуїв', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.836, 36.687] },
   { patterns: ['балаклі'], label: 'Балаклія', oblast: 'Харківська область', raion: 'Ізюмський', coords: [49.464, 36.860] },
@@ -1765,6 +1766,8 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['кегичів'], label: 'Кегичівка', oblast: 'Харківська область', raion: 'Берестинський', coords: [49.286, 35.764] },
   { patterns: ['берестин', 'красноград'], label: 'Берестин', oblast: 'Харківська область', raion: 'Берестинський', coords: [49.372, 35.457] },
   { patterns: ['краснопіл'], label: 'Краснопілля', oblast: 'Сумська область', raion: 'Сумський', coords: [50.774, 35.258] },
+  { patterns: ['вороніж'], label: 'Вороніж (Сумщина)', oblast: 'Сумська область', raion: 'Шосткинський', coords: [51.762, 33.467] },
+  { patterns: ['очак'], label: 'Очаків', oblast: 'Миколаївська область', raion: 'Миколаївський', coords: [46.618, 31.549] },
   { patterns: ['білопіл'], label: 'Білопілля', oblast: 'Сумська область', raion: 'Сумський', coords: [51.148, 34.303] },
   { patterns: ['глухів'], label: 'Глухів', oblast: 'Сумська область', raion: 'Шосткинський', coords: [51.678, 33.916] },
   { patterns: ['шостк'], label: 'Шостка', oblast: 'Сумська область', raion: 'Шосткинський', coords: [51.863, 33.475] },
@@ -2039,8 +2042,9 @@ function parseThreatItemsFromText(opts: {
     if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
     if (!skipAlertFilter && !isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion)) return;
 
-    // If a generic oblast marker was matched (no raion) and the oblast is only yellow in specific districts, aim at an active yellow district
-    if (!targetLoc.raion) {
+    // If a generic oblast marker was matched (e.g. "Сумщина", "Харківщина") and the oblast is only yellow in specific districts, aim at an active yellow district
+    const isGenericOblastLabel = /(?:щина|область)$/i.test(targetLoc.label);
+    if (!targetLoc.raion && isGenericOblastLabel) {
       const yellowSub = findActiveYellowTargetInOblast(alertsData, targetLoc.oblast);
       if (yellowSub) {
         targetLoc = { ...targetLoc, label: yellowSub.label, coords: yellowSub.coords };

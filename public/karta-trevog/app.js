@@ -1537,17 +1537,19 @@
     mergedThreats.forEach((thr, idx) => {
       const from = thr.from;
       const rawTo = thr.to;
-      const to = rawTo;
-      let iconAnchorX = 17;
-      let iconAnchorY = 17;
+      let to = rawTo;
+      const iconAnchorX = 17;
+      const iconAnchorY = 17;
       if (Array.isArray(rawTo) && rawTo.length >= 2) {
         const cKey = `${Number(rawTo[0]).toFixed(2)},${Number(rawTo[1]).toFixed(2)}`;
         const slot = coordSlotCount.get(cKey) || 0;
         coordSlotCount.set(cKey, slot + 1);
         if (slot > 0) {
           const spreadAngle = (slot - 1) * 1.45 + 0.6;
-          iconAnchorX -= Math.round(Math.cos(spreadAngle) * 18);
-          iconAnchorY -= Math.round(Math.sin(spreadAngle) * 18);
+          to = [
+            Number((Number(rawTo[0]) + Math.sin(spreadAngle) * 0.055).toFixed(4)),
+            Number((Number(rawTo[1]) + Math.cos(spreadAngle) * 0.08).toFixed(4))
+          ];
         }
       }
       const isBallistic = thr.kind === 'ballistic';
