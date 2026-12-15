@@ -1717,7 +1717,8 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['кобеляк', 'кобеляц'], label: 'Кобеляки', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.146, 34.200] },
   { patterns: ['кременч'], label: 'Кременчук', oblast: 'Полтавська область', raion: 'Кременчуцький', coords: [49.068, 33.420] },
   { patterns: ['полтав', 'миргород', 'лубн', 'гадяч'], label: 'Полтава', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.588, 34.551] },
-  { patterns: ['суми', 'сумах', 'сумщ', 'сумськ', 'конотоп', 'шостк', 'охтир', 'ромен', 'глухів'], label: 'Суми', oblast: 'Сумська область', coords: [50.908, 34.798] },
+  { patterns: ['суми', 'сумах'], label: 'Суми', oblast: 'Сумська область', coords: [50.908, 34.798] },
+  { patterns: ['сумщ', 'сумськ'], label: 'Сумщина', oblast: 'Сумська область', coords: [50.908, 34.798] },
   { patterns: ['черніг', 'ніжин', 'прилук', 'бахмач', 'новгород-сівер'], label: 'Чернігів', oblast: 'Чернігівська область', coords: [51.498, 31.289] },
   { patterns: ['умань', 'уман'], label: 'Умань', oblast: 'Черкаська область', raion: 'Уманський', coords: [48.748, 30.221] },
   { patterns: ['черкас', 'сміл', 'канів', 'золотонош'], label: 'Черкаси', oblast: 'Черкаська область', raion: 'Черкаський', coords: [49.444, 32.060] },
@@ -1773,6 +1774,15 @@ const THREAT_LOCATIONS: { patterns: string[]; label: string; oblast: string; rai
   { patterns: ['шостк'], label: 'Шостка', oblast: 'Сумська область', raion: 'Шосткинський', coords: [51.863, 33.475] },
   { patterns: ['охтир'], label: 'Охтирка', oblast: 'Сумська область', raion: 'Охтирський', coords: [50.310, 34.899] },
   { patterns: ['конотоп'], label: 'Конотоп', oblast: 'Сумська область', raion: 'Конотопський', coords: [51.240, 33.203] },
+  { patterns: ['путивл'], label: 'Путивль', oblast: 'Сумська область', raion: 'Конотопський', coords: [51.334, 33.869] },
+  { patterns: ['кролев'], label: 'Кролевець', oblast: 'Сумська область', raion: 'Конотопський', coords: [51.552, 33.377] },
+  { patterns: ['бурин'], label: 'Буринь', oblast: 'Сумська область', raion: 'Конотопський', coords: [51.196, 33.831] },
+  { patterns: ['ромн', 'ромен'], label: 'Ромни', oblast: 'Сумська область', raion: 'Роменський', coords: [50.742, 33.488] },
+  { patterns: ['лебедин'], label: 'Лебедин', oblast: 'Сумська область', raion: 'Сумський', coords: [50.579, 34.487] },
+  { patterns: ['тростян'], label: 'Тростянець', oblast: 'Сумська область', raion: 'Охтирський', coords: [50.481, 34.965] },
+  { patterns: ['ворожб'], label: 'Ворожба', oblast: 'Сумська область', raion: 'Сумський', coords: [51.173, 34.228] },
+  { patterns: ['середин'], label: 'Середина-Буда', oblast: 'Сумська область', raion: 'Шосткинський', coords: [52.185, 34.035] },
+  { patterns: ['ямпіл'], label: 'Ямпіль', oblast: 'Сумська область', raion: 'Шосткинський', coords: [51.948, 33.788] },
   { patterns: ['оріхів', 'орехов'], label: 'Оріхів', oblast: 'Запорізька область', raion: 'Пологівський', coords: [47.567, 35.786] },
   { patterns: ['гуляйпол'], label: 'Гуляйполе', oblast: 'Запорізька область', raion: 'Пологівський', coords: [47.661, 36.256] },
   { patterns: ['комишувах'], label: 'Комишуваха', oblast: 'Запорізька область', raion: 'Запорізький', coords: [47.716, 35.519] },
@@ -1970,6 +1980,7 @@ function parseThreatItemsFromText(opts: {
       if (m.label === 'Дніпропетровщина' && hasSpecificCityInOblast('Дніпропетровська область', 'Дніпропетровщина')) return false;
       if (m.label === 'Харківщина' && hasSpecificCityInOblast('Харківська область', 'Харківщина')) return false;
       if (m.label === 'Київщина' && hasSpecificCityInOblast('Київська область', 'Київщина')) return false;
+      if (m.label === 'Сумщина' && hasSpecificCityInOblast('Сумська область', 'Сумщина')) return false;
       return true;
     });
 
