@@ -1936,7 +1936,7 @@ function parseThreatItemsFromText(opts: {
   if (!postKind) return [];
 
   const segments = cleanText
-    .split(/\n+|(?=[•▪️⚡🚀🛸💣💥🛡️])/)
+    .split(/\n+|(?=[•▪️⚡🚀🛸💣💥🛡️])/u)
     .map((s) => s.trim())
     .filter((s) => s.length >= 6);
   const lines = segments.length > 0 ? segments : [cleanText];

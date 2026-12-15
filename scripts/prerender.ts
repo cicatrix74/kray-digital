@@ -761,6 +761,48 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
       );
     }
 
+    if (!outHtml.includes('kray-all-tools-nav')) {
+      const toolLinks: { slug: string; uk: string; ru: string; en: string }[] = [
+        { slug: '', uk: 'Головна KRAY DIGITAL', ru: 'Главная KRAY DIGITAL', en: 'KRAY DIGITAL Home' },
+        { slug: 'karta-trevog', uk: 'Карта тривог України', ru: 'Карта тревог Украины', en: 'Ukraine Alerts Map' },
+        { slug: 'svitlo-dnipro', uk: 'Графік світла Дніпро', ru: 'График света Днепр', en: 'Dnipro Power Outages' },
+        { slug: 'turkey-hotels', uk: 'Готелі Туреччини', ru: 'Отели Турции', en: 'Turkey Hotels Map' },
+        { slug: 'konvertor-webp', uk: 'Конвертер WebP / AVIF', ru: 'Конвертер WebP / AVIF', en: 'WebP / AVIF Converter' },
+        { slug: 'photoeditor', uk: 'Фоторедактор онлайн', ru: 'Фоторедактор онлайн', en: 'Online Photo Editor' },
+        { slug: 'pdf-to-jpg', uk: 'PDF у JPG', ru: 'PDF в JPG', en: 'PDF to JPG' },
+        { slug: 'generator-gif', uk: 'Генератор GIF', ru: 'Генератор GIF', en: 'GIF Maker' },
+        { slug: 'password-generator', uk: 'Генератор паролів', ru: 'Генератор паролей', en: 'Password Generator' },
+        { slug: 'qr-generator', uk: 'Генератор QR-кодів', ru: 'Генератор QR-кодов', en: 'QR Code Generator' },
+        { slug: 'favicon-generator', uk: 'Генератор Favicon', ru: 'Генератор Favicon', en: 'Favicon Generator' },
+        { slug: 'code-online', uk: 'Редактор коду онлайн', ru: 'Редактор кода онлайн', en: 'Online Code Editor' },
+        { slug: 'timer-generator', uk: 'Таймер / Секундомір', ru: 'Таймер / Секундомер', en: 'Timer & Stopwatch' },
+        { slug: 'logo-generator', uk: 'Генератор логотипів', ru: 'Генератор логотипов', en: 'Logo Generator' },
+        { slug: 'url-shortener', uk: 'Скорочувач посилань', ru: 'Сокращатель ссылок', en: 'URL Shortener' },
+        { slug: 'text-cleaner', uk: 'Очищувач тексту', ru: 'Очиститель текста', en: 'Text Cleaner' },
+      ];
+      const navTitle =
+        v.lang === 'ru'
+          ? 'Все онлайн-сервисы KRAY DIGITAL:'
+          : v.lang === 'en'
+          ? 'All KRAY DIGITAL Online Tools:'
+          : 'Усі онлайн-сервіси KRAY DIGITAL:';
+      const prefix = v.lang === 'uk' ? '' : `/${v.lang}`;
+      const linksHtml = toolLinks
+        .filter((item) => item.slug !== tool.slug)
+        .map((item) => {
+          const href = item.slug ? `${prefix}/${item.slug}/` : `${prefix}/`;
+          const label = item[v.lang];
+          return `<a href="${href}" style="color:#94a3b8;text-decoration:none;padding:4px 10px;border:1px solid rgba(148,163,184,0.2);border-radius:8px;font-size:12px;line-height:1.4;background:rgba(15,23,42,0.55);">${label}</a>`;
+        })
+        .join('');
+      const navHtml = `<nav class="kray-all-tools-nav" aria-label="${navTitle}" style="max-width:1220px;margin:18px auto 14px;padding:0 20px;box-sizing:border-box;"><div style="background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.18);border-radius:14px;padding:12px 14px;"><div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:8px;">${navTitle}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${linksHtml}</div></div></nav>`;
+      if (/<footer\b/i.test(outHtml)) {
+        outHtml = outHtml.replace(/<footer\b/i, `${navHtml}\n<footer`);
+      } else {
+        outHtml = outHtml.replace(/<\/body>/i, `${navHtml}\n</body>`);
+      }
+    }
+
     if (!outHtml.includes('G-DXN3LJEFFF')) {
       const analyticsSnippet = `  <!-- Google Analytics 4 (GA4: G-DXN3LJEFFF) & Google Tag Manager -->
   <script>
