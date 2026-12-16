@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   CONTACT_UI_TEXTS,
   isValidName,
+  getNameError,
   normalizePhoneE164,
   detectContactType,
   getContactLiveError,
@@ -38,6 +39,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
   const [service, setService] = useState('');
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [activeField, setActiveField] = useState<'name' | 'phone' | null>(null);
   const [attachment, setAttachment] = useState<LeadAttachment | null>(null);
   const [fileSize, setFileSize] = useState(0);
   const [fileError, setFileError] = useState('');
@@ -257,7 +259,8 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                         id="cta-name"
                         type="text"
                         value={name}
-                        onChange={(e) => { setName(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
+                        onChange={(e) => { setName(e.target.value); setActiveField('name'); if (submitAttempted) setSubmitAttempted(false); }}
+                        onFocus={() => { setActiveField('name'); if (fileError) setFileError(''); }}
                         placeholder={t.contact.placeholder_name}
                         className={`w-full bg-brand-surface-container border rounded px-4 py-3 text-xs md:text-sm text-brand-on-surface outline-none transition-colors ${
                           name.trim()
@@ -269,14 +272,14 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                             : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
                         }`}
                       />
-                      {((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
+                      {activeField === 'name' && ((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
                         <div
                           role="tooltip"
                           className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
                         >
                           <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
                           <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
-                          <span>{cTxt.errName}</span>
+                          <span>{getNameError(name, cTxt)}</span>
                         </div>
                       )}
                     </div>
@@ -290,7 +293,8 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                         id="cta-phone"
                         type="text"
                         value={phone}
-                        onChange={(e) => { setPhone(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
+                        onChange={(e) => { setPhone(e.target.value); setActiveField('phone'); if (submitAttempted) setSubmitAttempted(false); }}
+                        onFocus={() => { setActiveField('phone'); if (fileError) setFileError(''); }}
                         placeholder={cTxt.placeholder}
                         className={`w-full bg-brand-surface-container border rounded px-4 py-3 text-xs md:text-sm text-brand-on-surface outline-none transition-colors ${
                           phone.trim()
@@ -302,7 +306,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                             : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
                         }`}
                       />
-                      {((phone.trim() && liveContactError) || (!phone.trim() && submitAttempted && nameValid)) && (
+                      {activeField === 'phone' && ((phone.trim() && liveContactError) || (!phone.trim() && submitAttempted && nameValid)) && (
                         <div
                           role="tooltip"
                           className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"

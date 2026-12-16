@@ -5,6 +5,7 @@ import { getKyivScheduleProgress } from './ContactLinks';
 import {
   CONTACT_UI_TEXTS,
   isValidName,
+  getNameError,
   normalizePhoneE164,
   getContactLiveError,
 } from '../utils/contactValidation';
@@ -224,6 +225,7 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
   const [phone, setPhone] = useState('');
   const [selectedTime, setSelectedTime] = useState(texts.times[0]);
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [activeField, setActiveField] = useState<'name' | 'phone' | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
@@ -256,6 +258,7 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
     e.preventDefault();
     setSubmitAttempted(true);
     if (!nameValid) {
+      setActiveField('name');
       nameInputRef.current?.focus();
       return;
     }
@@ -334,7 +337,8 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
                   id="callback-name"
                   type="text"
                   value={name}
-                  onChange={(e) => { setName(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
+                  onChange={(e) => { setName(e.target.value); setActiveField('name'); if (submitAttempted) setSubmitAttempted(false); }}
+                  onFocus={() => setActiveField('name')}
                   placeholder={texts.namePlaceholder}
                   className={`w-full bg-brand-surface-container border rounded-xl px-4 py-3 text-sm text-brand-on-surface outline-none transition-colors ${
                     name.trim()
@@ -346,14 +350,14 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
                       : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
                   }`}
                 />
-                {((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
+                {activeField === 'name' && ((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
                   <div
                     role="tooltip"
                     className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
                   >
                     <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
                     <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
-                    <span>{cTxt.errName}</span>
+                    <span>{getNameError(name, cTxt)}</span>
                   </div>
                 )}
               </div>
@@ -370,7 +374,8 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
                   id="callback-phone"
                   type="tel"
                   value={phone}
-                  onChange={(e) => { setPhone(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
+                  onChange={(e) => { setPhone(e.target.value); setActiveField('phone'); if (submitAttempted) setSubmitAttempted(false); }}
+                  onFocus={() => setActiveField('phone')}
                   placeholder={texts.phonePlaceholder}
                   className={`w-full bg-brand-surface-container border rounded-xl px-4 py-3 text-sm text-brand-on-surface outline-none transition-colors ${
                     phone.trim()
@@ -382,7 +387,7 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
                       : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
                   }`}
                 />
-                {((phone.trim() && phoneLiveError) || (!phone.trim() && submitAttempted && nameValid)) && (
+                {activeField === 'phone' && ((phone.trim() && phoneLiveError) || (!phone.trim() && submitAttempted && nameValid)) && (
                   <div
                     role="tooltip"
                     className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"

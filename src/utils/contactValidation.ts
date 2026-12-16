@@ -4,7 +4,9 @@ export type ContactType = 'phone' | 'telegram' | 'email';
 
 export interface ContactErrorTexts {
   errName?: string;
+  errNameInvalid?: string;
   errContact: string;
+  errContactInvalid?: string;
   errContactNeedPlus: string;
   errContactDigits: string;
   errContactSameDigits: string;
@@ -22,7 +24,9 @@ export interface ContactErrorTexts {
 export const CONTACT_UI_TEXTS: Record<'uk' | 'ru' | 'en', ContactErrorTexts> = {
   uk: {
     errName: "Вкажіть Ваше ім'я!",
+    errNameInvalid: 'В цьому імені допущені помилки',
     errContact: 'Вкажіть Ваш телефон з + (напр. +380...), або введіть @telegram чи email',
+    errContactInvalid: 'Помилка в контакті: почніть телефон з + (напр. +380...), або введіть @telegram чи email',
     errContactNeedPlus: 'Почніть номер обов’язково з + (напр. +380...)',
     errContactDigits: 'Невірна кількість цифр або код країни для цього номера',
     errContactSameDigits: 'Номер не може складатися з однакових цифр',
@@ -38,7 +42,9 @@ export const CONTACT_UI_TEXTS: Record<'uk' | 'ru' | 'en', ContactErrorTexts> = {
   },
   ru: {
     errName: 'Укажите Ваше имя!',
+    errNameInvalid: 'В этом имени допущены ошибки',
     errContact: 'Укажите Ваш телефон с + (напр. +380...), или введите @telegram либо email',
+    errContactInvalid: 'Ошибка в контакте: начните телефон с + (напр. +380...), или введите @telegram либо email',
     errContactNeedPlus: 'Начните номер обязательно с + (напр. +380...)',
     errContactDigits: 'Неверное количество цифр или код страны для этого номера',
     errContactSameDigits: 'Номер не может состоять из одинаковых цифр',
@@ -54,7 +60,9 @@ export const CONTACT_UI_TEXTS: Record<'uk' | 'ru' | 'en', ContactErrorTexts> = {
   },
   en: {
     errName: 'Please enter your name!',
+    errNameInvalid: 'This name contains errors',
     errContact: 'Enter your phone with + (e.g. +380...), or @telegram or email',
+    errContactInvalid: 'Invalid contact: start phone with + (e.g. +380...), or enter @telegram or email',
     errContactNeedPlus: 'Phone number must start with + (e.g. +380...)',
     errContactDigits: 'Invalid digit count or country code for this number',
     errContactSameDigits: 'Number cannot consist of identical digits',
@@ -73,10 +81,25 @@ export const CONTACT_UI_TEXTS: Record<'uk' | 'ru' | 'en', ContactErrorTexts> = {
 export function isValidName(raw: string): boolean {
   const s = raw.trim();
   if (s.length < 2 || s.length > 50) return false;
+  if (s.length === 2 && !/^(ян|li)$/i.test(s)) return false;
   if (!/^[a-zA-Zа-яА-ЯіІїЇєЄґҐ'’\-\s]+$/.test(s)) return false;
   if (!/[аеєиіїоуюяёэыАЕЄИІЇОУЮЯЁЭЫaeiouyAEIOUY]/.test(s)) return false;
+  if (/^[ыъь]/i.test(s)) return false;
+  if (/^(.)\1+$/i.test(s)) return false;
   if (/(.)\1{2,}/i.test(s)) return false;
+  if (/^(.{2,4})\1+$/i.test(s.replace(/\s+/g, ''))) return false;
+  if (/(йцу|цук|фыв|ыва|фіва|вап|олдж|ячс|чсм|qwe|asd|sdf|dfg|zxc|xcv|cvb)/i.test(s)) return false;
   return true;
+}
+
+export function getNameError(
+  raw: string,
+  txt: Pick<ContactErrorTexts, 'errName' | 'errNameInvalid'>,
+): string | null {
+  const s = raw.trim();
+  if (!s) return txt.errName || null;
+  if (!isValidName(s)) return txt.errNameInvalid || txt.errName || null;
+  return null;
 }
 
 export function normalizePhoneE164(raw: string): string | null {
@@ -99,7 +122,7 @@ export function detectContactType(raw: string): ContactType | null {
   return null;
 }
 
-export function getContactLiveError(raw: string, txt: Pick<ContactErrorTexts, 'errContact' | 'errContactNeedPlus' | 'errContactDigits' | 'errContactSameDigits' | 'errContactTg' | 'errContactEmail'>): string | null {
+export function getContactLiveError(raw: string, txt: Pick<ContactErrorTexts, 'errContact' | 'errContactInvalid' | 'errContactNeedPlus' | 'errContactDigits' | 'errContactSameDigits' | 'errContactTg' | 'errContactEmail'>): string | null {
   const s = raw.trim();
   if (!s || detectContactType(s)) return null;
   if (s.startsWith('@') || /t\.me\//i.test(s)) return txt.errContactTg;
@@ -110,5 +133,5 @@ export function getContactLiveError(raw: string, txt: Pick<ContactErrorTexts, 'e
     if (!s.startsWith('+')) return txt.errContactNeedPlus;
     return txt.errContactDigits;
   }
-  return txt.errContact;
+  return txt.errContactInvalid || txt.errContact;
 }

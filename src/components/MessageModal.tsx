@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, MessageSquare, CheckCircle2, Send } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { normalizePhoneE164, detectContactType, getContactLiveError } from '../utils/contactValidation';
+import { CONTACT_UI_TEXTS, isValidName, getNameError, normalizePhoneE164, detectContactType, getContactLiveError } from '../utils/contactValidation';
 
 interface MessageModalProps {
   isOpen: boolean;
@@ -176,15 +176,6 @@ function markContactVerified(val: string) {
   } catch {}
 }
 
-function isValidName(raw: string): boolean {
-  const s = raw.trim();
-  if (s.length < 2 || s.length > 50) return false;
-  if (!/^[a-zA-Zа-яА-ЯіІїЇєЄґҐ'’\-\s]+$/.test(s)) return false;
-  if (!/[аеєиіїоуюяёэыАЕЄИІЇОУЮЯЁЭЫaeiouyAEIOUY]/.test(s)) return false;
-  if (/(.)\1{2,}/i.test(s)) return false;
-  return true;
-}
-
 export default function MessageModal({ isOpen, onClose, initialService = '', onSubmitLead }: MessageModalProps) {
   const { language } = useLanguage();
   const txt = TEXTS[language] || TEXTS.uk;
@@ -194,6 +185,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
   const [nameTouched, setNameTouched] = useState(false);
   const [contactTouched, setContactTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [activeField, setActiveField] = useState<'name' | 'contact' | 'message' | null>(null);
   const [message, setMessage] = useState('');
   const nameInputRef = useRef<HTMLInputElement>(null);
   const contactInputRef = useRef<HTMLInputElement>(null);
@@ -218,6 +210,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
       setNameTouched(false);
       setContactTouched(false);
       setSubmitAttempted(false);
+      setActiveField(null);
       setMessage(initialService || '');
       setError('');
       setIsSuccess(false);
@@ -302,7 +295,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
   const liveContactError =
     contactType === 'email' && emailDomainStatus === 'invalid'
       ? txt.errEmailDomain
-      : getContactLiveError(contact, txt);
+      : getContactLiveError(contact, CONTACT_UI_TEXTS[language] || CONTACT_UI_TEXTS.uk);
   const isFormReady =
     nameValid &&
     Boolean(contactType) &&
@@ -363,14 +356,17 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
     e.preventDefault();
     setSubmitAttempted(true);
     if (!nameValid) {
+      setActiveField('name');
       nameInputRef.current?.focus();
       return;
     }
     if (!contactType || (contactType === 'email' && emailDomainStatus === 'invalid')) {
+      setActiveField('contact');
       contactInputRef.current?.focus();
       return;
     }
     if (message.trim().length < 5) {
+      setActiveField('message');
       msgInputRef.current?.focus();
       return;
     }
@@ -593,8 +589,8 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                   type="text"
                   required
                   value={name}
-                  onChange={(e) => { setName(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
-                  onFocus={() => setNameTouched(false)}
+                  onChange={(e) => { setName(e.target.value); setActiveField('name'); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                  onFocus={() => { setNameTouched(false); setActiveField('name'); }}
                   onBlur={() => { if (name.trim()) setNameTouched(true); }}
                   placeholder={txt.namePlaceholder}
                   className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
@@ -607,14 +603,14 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                       : 'border-white/10 focus:border-brand-primary-container'
                   }`}
                 />
-                {((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
+                {activeField === 'name' && ((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
                   <div
                     role="tooltip"
                     className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
                   >
                     <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
                     <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
-                    <span>{txt.errName}</span>
+                    <span>{getNameError(name, CONTACT_UI_TEXTS[language] || CONTACT_UI_TEXTS.uk) || txt.errName}</span>
                   </div>
                 )}
               </div>
@@ -628,8 +624,8 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                   type="text"
                   required
                   value={contact}
-                  onChange={(e) => { setContact(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
-                  onFocus={() => setContactTouched(false)}
+                  onChange={(e) => { setContact(e.target.value); setActiveField('contact'); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                  onFocus={() => { setContactTouched(false); setActiveField('contact'); }}
                   onBlur={() => { if (contact.trim()) setContactTouched(true); }}
                   placeholder={txt.contactPlaceholder}
                   className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
@@ -642,7 +638,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                       : 'border-white/10 focus:border-brand-primary-container'
                   }`}
                 />
-                {((contact.trim() && liveContactError) || (!contact.trim() && submitAttempted && nameValid)) && (
+                {activeField === 'contact' && ((contact.trim() && liveContactError) || (!contact.trim() && submitAttempted && nameValid)) && (
                   <div
                     role="tooltip"
                     className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
@@ -685,7 +681,8 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                   rows={3}
                   required
                   value={message}
-                  onChange={(e) => { setMessage(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                  onChange={(e) => { setMessage(e.target.value); setActiveField('message'); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                  onFocus={() => setActiveField('message')}
                   placeholder={txt.msgPlaceholder}
                   className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white resize-none ${
                     submitAttempted && nameValid && contactType && message.trim().length < 5
@@ -693,7 +690,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                       : 'border-white/10 focus:border-brand-primary-container'
                   }`}
                 />
-                {submitAttempted && nameValid && contactType && message.trim().length < 5 && (
+                {activeField === 'message' && submitAttempted && nameValid && contactType && message.trim().length < 5 && (
                   <div
                     role="tooltip"
                     className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
