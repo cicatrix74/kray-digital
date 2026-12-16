@@ -79,17 +79,17 @@ const homeSeo: Record<Lang, { title: string; description: string }> = {
   uk: {
     title: 'Kray Digital — Розробка сайтів та digital-маркетинг',
     description:
-      'Digital-агентство Kray Digital. Розробка швидких веб-сайтів від 5 000 ₴, SEO-оптимізація та Google реклама. Без передоплати — оплата виключно за фактом робіт.',
+      'Digital-агентство Kray Digital. Розробка швидких веб-сайтів під ключ, SEO-оптимізація та Google реклама. Без передоплати — оплата виключно за фактом робіт.',
   },
   ru: {
     title: 'Kray Digital — Разработка сайтов и digital-маркетинг',
     description:
-      'Digital-агентство Kray Digital. Разработка быстрых веб-сайтов от 5 000 ₴, SEO-оптимизация и Google реклама. Без предоплаты — оплата исключительно по факту работ.',
+      'Digital-агентство Kray Digital. Разработка быстрых веб-сайтов под ключ, SEO-оптимизация и Google реклама. Без предоплаты — оплата исключительно по факту работ.',
   },
   en: {
     title: 'Kray Digital — Web Development & Digital Marketing',
     description:
-      'Kray Digital agency. Fast website development, SEO optimization and Google Ads. Pay-on-delivery model with guaranteed KPIs.',
+      'Kray Digital agency. Fast custom website development, SEO optimization and Google Ads. Pay-on-delivery model with guaranteed KPIs.',
   },
 };
 
@@ -127,6 +127,10 @@ for (const { lang, fileName, extraPaths, notFoundFileName, canonicalUrl } of lan
     .replace(
       /<meta\s+property=["']og:description["']\s+content=["'][^"']*["']\s*\/?>/i,
       `<meta property="og:description" content="${seo.description}" />`,
+    )
+    .replace(
+      /"@id":\s*"https:\/\/kray-digital\.pp\.ua\/#organization",\s*"name":\s*"Kray Digital",\s*"url":\s*"https:\/\/kray-digital\.pp\.ua\/",\s*"image":\s*"https:\/\/kray-digital\.pp\.ua\/images\/founder-portrait\.jpg",\s*"description":\s*"[^"]*"/,
+      `"@id": "${canonicalUrl}#organization",\n            "name": "Kray Digital",\n            "url": "${canonicalUrl}",\n            "image": "https://kray-digital.pp.ua/images/founder-portrait.jpg",\n            "description": "${seo.description}"`,
     )
     .replace(rootPlaceholder, () => `<div id="root">${appHtml}</div>`);
 
