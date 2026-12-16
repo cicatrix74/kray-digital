@@ -673,10 +673,11 @@ const LEADS_SHEETS_WEBHOOK_URL = (process.env.LEADS_SHEETS_WEBHOOK_URL || SHEETS
 const SHEETS_SECRET = (process.env.SHEETS_SECRET || '').trim();
 
 async function fetchFromGoogleSheets(params: Record<string, string>): Promise<any> {
-  if (!SHEETS_WEBHOOK_URL || !SHEETS_SECRET) return null;
+  const targetUrl = params.type === 'check_verified_lead' ? LEADS_SHEETS_WEBHOOK_URL : SHEETS_WEBHOOK_URL;
+  if (!targetUrl || !SHEETS_SECRET) return null;
   try {
     const qs = new URLSearchParams({ ...params, token: SHEETS_SECRET }).toString();
-    const res = await fetch(`${SHEETS_WEBHOOK_URL}?${qs}`, { signal: AbortSignal.timeout(4500) });
+    const res = await fetch(`${targetUrl}?${qs}`, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -885,6 +886,13 @@ app.post('/api/verify/check-email', async (req, res) => {
   return res.json({ success: check.ok, reason: check.reason || '' });
 });
 
+app.post('/api/verify/check-known', async (req, res) => {
+  const contact = String(req.body?.contact || '').trim().toLowerCase();
+  if (!contact) return res.json({ success: true, verified: false });
+  const sheetRes = await fetchFromGoogleSheets({ type: 'check_verified_lead', contact });
+  return res.json({ success: true, verified: Boolean(sheetRes && sheetRes.verified) });
+});
+
 app.post('/api/verify/start', async (req, res) => {
   const now = Date.now();
   for (const [k, v] of verifySessions.entries()) {
@@ -1015,7 +1023,7 @@ app.post('/api/leads/quick', async (req, res) => {
     contact: phone,
     contactType,
     service,
-    verified: false,
+    verified: Boolean(req.body?.verified),
     createdAt: new Date().toISOString(),
   });
 

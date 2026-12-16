@@ -54,6 +54,7 @@ const TEXTS = {
     okPhone: 'Єдиний формат телефону',
     okTg: 'Формат Telegram коректний — надішлемо код у бот',
     okEmail: 'Поштовий домен підтверджено сервером — можна надсилати код',
+    okAlreadyVerified: 'Контакт вже підтверджено раніше — повторна перевірка не потрібна',
     checkingEmail: 'Перевіряємо існування поштового домену...',
     errEmailSend: 'Не вдалося надіслати код на пошту. Перевірте адресу або спробуйте Telegram.',
     successTitle: 'Заявку прийнято!',
@@ -98,6 +99,7 @@ const TEXTS = {
     okPhone: 'Единый формат телефона',
     okTg: 'Формат Telegram корректен — отправим код в бот',
     okEmail: 'Почтовый домен подтверждён сервером — можно отправлять код',
+    okAlreadyVerified: 'Контакт уже подтверждён ранее — повторная проверка не нужна',
     checkingEmail: 'Проверяем существование почтового домена...',
     errEmailSend: 'Не удалось отправить код на почту. Проверьте адрес или выберите Telegram.',
     successTitle: 'Заявка принята!',
@@ -142,6 +144,7 @@ const TEXTS = {
     okPhone: 'Unified phone format',
     okTg: 'Valid Telegram format — code via bot',
     okEmail: 'Email domain verified by server — ready to send code',
+    okAlreadyVerified: 'Contact already verified — no re-verification needed',
     checkingEmail: 'Checking email domain on server...',
     errEmailSend: 'Could not send email code. Check address or use Telegram.',
     successTitle: 'Request Received!',
@@ -149,6 +152,29 @@ const TEXTS = {
     closeBtn: 'Close',
   }
 };
+
+const VERIFIED_CACHE_KEY = 'kray_verified_contacts_v1';
+
+function getVerifiedContacts(): string[] {
+  try {
+    const raw = localStorage.getItem(VERIFIED_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map((x) => String(x).toLowerCase()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function markContactVerified(val: string) {
+  const norm = val.trim().toLowerCase();
+  if (!norm) return;
+  try {
+    const prev = getVerifiedContacts();
+    if (!prev.includes(norm)) {
+      localStorage.setItem(VERIFIED_CACHE_KEY, JSON.stringify([norm, ...prev].slice(0, 30)));
+    }
+  } catch {}
+}
 
 function isValidName(raw: string): boolean {
   const s = raw.trim();
@@ -216,9 +242,12 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
         setIsSending(false);
         return;
       }
+      const verifiedVal = data.verifiedContact || normalizedPhone || contact.trim();
+      markContactVerified(verifiedVal);
+      markContactVerified(normalizedPhone || contact.trim());
       onSubmitLead({
         name: name.trim(),
-        phone: data.verifiedContact || contact.trim(),
+        phone: verifiedVal,
         service: message.trim().slice(0, 140),
         alreadySynced: true,
       });
@@ -260,6 +289,11 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
 
   const contactType = detectContactType(contact);
   const normalizedPhone = contactType === 'phone' ? normalizePhoneE164(contact) : null;
+  const canonicalContact = (normalizedPhone || contact.trim()).toLowerCase();
+  const [serverVerified, setServerVerified] = useState(false);
+  const isAlreadyVerified =
+    Boolean(contactType) &&
+    (getVerifiedContacts().includes(canonicalContact) || serverVerified);
   const nameValid = isValidName(name);
   const [emailDomainStatus, setEmailDomainStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const liveContactError =
@@ -295,6 +329,33 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
     return () => window.clearTimeout(timer);
   }, [isOpen, contact, contactType]);
 
+  useEffect(() => {
+    if (!isOpen || !contactType || !canonicalContact) {
+      setServerVerified(false);
+      return;
+    }
+    if (getVerifiedContacts().includes(canonicalContact)) {
+      setServerVerified(true);
+      return;
+    }
+    setServerVerified(false);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/verify/check-known', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contact: canonicalContact }),
+        });
+        const data = await res.json();
+        if (data?.verified) {
+          markContactVerified(canonicalContact);
+          setServerVerified(true);
+        }
+      } catch {}
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, contactType, canonicalContact]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitAttempted(true);
@@ -306,12 +367,37 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
     setError('');
     setIsSending(true);
     try {
+      const targetContact = normalizedPhone || contact.trim();
+      if (isAlreadyVerified) {
+        const resp = await fetch('/api/leads/quick', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name.trim(),
+            phone: targetContact,
+            service: message.trim().slice(0, 300),
+            verified: true,
+          }),
+        });
+        if (!resp.ok) {
+          setError(txt.errContact);
+          return;
+        }
+        onSubmitLead({
+          name: name.trim(),
+          phone: targetContact,
+          service: message.trim().slice(0, 140),
+          alreadySynced: true,
+        });
+        setIsSuccess(true);
+        return;
+      }
       const resp = await fetch('/api/verify/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name.trim(),
-          contact: normalizedPhone || contact.trim(),
+          contact: targetContact,
           contactType,
           service: message.trim().slice(0, 300),
         }),
@@ -548,7 +634,9 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                 <div className="mt-1.5 text-[11px] font-semibold flex items-center gap-1 text-emerald-400">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    {contactType === 'phone'
+                    {isAlreadyVerified
+                      ? txt.okAlreadyVerified
+                      : contactType === 'phone'
                       ? `${txt.okPhone}: ${normalizedPhone}`
                       : contactType === 'telegram'
                       ? txt.okTg

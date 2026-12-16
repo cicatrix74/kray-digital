@@ -13,40 +13,12 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useUsdRate, calcUahFromUsd, formatUah } from '../utils/usdPricing';
-import { normalizePhoneE164, detectContactType, getContactLiveError } from '../utils/contactValidation';
-
-const HERO_CONTACT_TEXTS = {
-  uk: {
-    errContact: 'Почніть телефон з + (напр. +380...), або введіть @telegram чи email',
-    errContactNeedPlus: 'Почніть номер обов’язково з + (напр. +380...)',
-    errContactDigits: 'Невірна кількість цифр або код країни для цього номера',
-    errContactSameDigits: 'Номер не може складатися з однакових цифр',
-    errContactTg: 'Telegram: мінімум 4 латинські символи після @',
-    errContactEmail: 'Допишіть коректний email (напр. name@gmail.com)',
-    errEmailDomain: 'Домен цієї пошти не існує — перевірте адресу',
-    checkingEmail: 'Перевіряємо поштовий домен...',
-  },
-  ru: {
-    errContact: 'Начните телефон с + (напр. +380...), или введите @telegram либо email',
-    errContactNeedPlus: 'Начните номер обязательно с + (напр. +380...)',
-    errContactDigits: 'Неверное количество цифр или код страны для этого номера',
-    errContactSameDigits: 'Номер не может состоять из одинаковых цифр',
-    errContactTg: 'Telegram: минимум 4 латинских символа после @',
-    errContactEmail: 'Допишите корректный email (напр. name@gmail.com)',
-    errEmailDomain: 'Домен этой почты не существует — проверьте адрес',
-    checkingEmail: 'Проверяем почтовый домен...',
-  },
-  en: {
-    errContact: 'Start phone with + (e.g. +380...), or enter @telegram or email',
-    errContactNeedPlus: 'Phone number must start with + (e.g. +380...)',
-    errContactDigits: 'Invalid digit count or country code for this number',
-    errContactSameDigits: 'Number cannot consist of identical digits',
-    errContactTg: 'Telegram: at least 4 Latin characters after @',
-    errContactEmail: 'Enter a valid email (e.g. name@gmail.com)',
-    errEmailDomain: 'This email domain does not exist — please check the address',
-    checkingEmail: 'Checking email domain...',
-  },
-};
+import {
+  CONTACT_UI_TEXTS,
+  normalizePhoneE164,
+  detectContactType,
+  getContactLiveError,
+} from '../utils/contactValidation';
 
 interface HeroProps {
   onOpenCalculator: () => void;
@@ -127,7 +99,7 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
   const [quickSubmitAttempted, setQuickSubmitAttempted] = React.useState(false);
   const quickInputRef = React.useRef<HTMLInputElement>(null);
 
-  const contactTexts = HERO_CONTACT_TEXTS[language] || HERO_CONTACT_TEXTS.uk;
+  const contactTexts = CONTACT_UI_TEXTS[language] || CONTACT_UI_TEXTS.uk;
   const quickContactType = detectContactType(quickContact);
   const quickNormalizedPhone = quickContactType === 'phone' ? normalizePhoneE164(quickContact) : null;
   const quickLiveError =
@@ -281,6 +253,18 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
                   )}
                   {quickContact.trim() && quickContactType === 'email' && emailStatus === 'checking' && (
                     <div className="mt-1.5 text-[11px] font-semibold text-cyan-300">{contactTexts.checkingEmail}</div>
+                  )}
+                  {quickContact.trim() && isQuickReady && (
+                    <div className="mt-1.5 text-[11px] font-semibold flex items-center gap-1 text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {quickContactType === 'phone'
+                          ? `${contactTexts.okPhone}: ${quickNormalizedPhone}`
+                          : quickContactType === 'telegram'
+                          ? contactTexts.okTg
+                          : contactTexts.okEmail}
+                      </span>
+                    </div>
                   )}
                 </div>
               )}

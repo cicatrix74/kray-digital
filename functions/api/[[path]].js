@@ -873,10 +873,11 @@ export async function onRequest(context) {
   const tgBotUsername = (env && env.TELEGRAM_BOT_USERNAME ? String(env.TELEGRAM_BOT_USERNAME) : '').trim().replace(/^@/, '');
   const tgAdminChatId = (env && env.TELEGRAM_ADMIN_CHAT_ID ? String(env.TELEGRAM_ADMIN_CHAT_ID) : '').trim();
   const fetchFromGoogleSheetsCF = async (params) => {
-    if (!sheetsUrl || !sheetsSecret) return null;
+    const targetUrl = params && params.type === 'check_verified_lead' ? leadsSheetsUrl : sheetsUrl;
+    if (!targetUrl || !sheetsSecret) return null;
     try {
       const qs = new URLSearchParams({ ...params, token: sheetsSecret }).toString();
-      const res = await fetch(`${sheetsUrl}?${qs}`, { signal: AbortSignal.timeout(4500) });
+      const res = await fetch(`${targetUrl}?${qs}`, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) return null;
       return await res.json();
     } catch { return null; }
@@ -3183,6 +3184,15 @@ function deduplicateAddressResults(items) {
     return new Response(JSON.stringify({ success: true, reason: '' }), { headers: corsHeaders });
   }
 
+  if (pathname.endsWith('/verify/check-known') && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const contact = String(body?.contact || '').trim().toLowerCase();
+    if (!contact) return new Response(JSON.stringify({ success: true, verified: false }), { headers: corsHeaders });
+    const sheetRes = await fetchFromGoogleSheetsCF({ type: 'check_verified_lead', contact });
+    return new Response(JSON.stringify({ success: true, verified: Boolean(sheetRes && sheetRes.verified) }), { headers: corsHeaders });
+  }
+
   const getHmacKeyCF = async () => {
     const secret = sheetsSecret || tgBotToken || 'kray-digital-verify-fallback-key';
     const enc = new TextEncoder().encode(secret);
@@ -3428,7 +3438,7 @@ function deduplicateAddressResults(items) {
       contact: phone,
       contactType,
       service,
-      verified: false,
+      verified: Boolean(body?.verified),
       createdAt: new Date().toISOString(),
     });
     if (tgBotToken && tgAdminChatId) {
