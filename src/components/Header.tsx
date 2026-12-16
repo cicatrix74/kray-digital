@@ -12,25 +12,19 @@ interface HeaderProps {
 
 const NAV_ITEMS = {
   uk: [
-    { id: 'expertise-section', label: 'Послуги' },
-    { id: 'roadmap-section', label: 'Процес & Терміни' },
-    { id: 'stats-section', label: 'Переваги' },
+    { id: 'pricing-section', label: 'Послуги та ціни' },
     { id: 'portfolio-section', label: 'Кейси' },
     { id: 'faq-section', label: 'FAQ' },
     { id: 'contact-cta-section', label: 'Контакти' }
   ],
   ru: [
-    { id: 'expertise-section', label: 'Услуги' },
-    { id: 'roadmap-section', label: 'Процесс & Сроки' },
-    { id: 'stats-section', label: 'Преимущества' },
+    { id: 'pricing-section', label: 'Услуги и цены' },
     { id: 'portfolio-section', label: 'Кейсы' },
     { id: 'faq-section', label: 'FAQ' },
     { id: 'contact-cta-section', label: 'Контакты' }
   ],
   en: [
-    { id: 'expertise-section', label: 'Services' },
-    { id: 'roadmap-section', label: 'Process & Timeline' },
-    { id: 'stats-section', label: 'Advantages' },
+    { id: 'pricing-section', label: 'Services & Pricing' },
     { id: 'portfolio-section', label: 'Case Studies' },
     { id: 'faq-section', label: 'FAQ' },
     { id: 'contact-cta-section', label: 'Contacts' }
@@ -107,7 +101,7 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
         const el = document.getElementById(id);
         if (!el) continue;
         const top = el.getBoundingClientRect().top;
-        if (top <= 140 && top > bestTop) {
+        if (top <= 180 && top > bestTop) {
           bestTop = top;
           current = id;
         }
@@ -241,7 +235,7 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
                 aria-current={isActive ? 'true' : undefined}
                 className={`text-xs lg:text-sm font-medium hover:text-brand-primary-container transition-colors cursor-pointer bg-transparent border-none p-0 relative py-1 whitespace-nowrap after:content-[''] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:bg-brand-primary-container after:transition-all after:duration-200 ${
                   isActive
-                    ? 'text-white after:w-full'
+                    ? 'text-brand-primary-container after:w-full'
                     : 'text-brand-on-surface-variant after:w-0 hover:after:w-full'
                 }`}
               >
