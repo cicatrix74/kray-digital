@@ -390,10 +390,10 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                             <Paperclip className="w-3.5 h-3.5 text-brand-primary-container" />
                             <span>
                               {language === 'ru'
-                                ? 'Прикрепить файл / ТЗ (до 5 МБ)'
+                                ? 'Прикрепить файл / ТЗ (необязательно, до 5 МБ)'
                                 : language === 'en'
-                                ? 'Attach file / brief (up to 5 MB)'
-                                : 'Прикріпити файл / ТЗ (до 5 МБ)'}
+                                ? 'Attach file / brief (optional, up to 5 MB)'
+                                : "Прикріпити файл / ТЗ (необов'язково, до 5 МБ)"}
                             </span>
                           </button>
                         )}
