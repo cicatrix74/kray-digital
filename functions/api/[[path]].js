@@ -867,7 +867,11 @@ export async function onRequest(context) {
   const pathname = url.pathname;
 
   const sheetsUrl = (env && env.SHEETS_WEBHOOK_URL ? String(env.SHEETS_WEBHOOK_URL) : '').trim();
+  const leadsSheetsUrl = (env && (env.LEADS_SHEETS_WEBHOOK_URL || env.SHEETS_WEBHOOK_URL) ? String(env.LEADS_SHEETS_WEBHOOK_URL || env.SHEETS_WEBHOOK_URL) : '').trim();
   const sheetsSecret = (env && env.SHEETS_SECRET ? String(env.SHEETS_SECRET) : '').trim();
+  const tgBotToken = (env && env.TELEGRAM_BOT_TOKEN ? String(env.TELEGRAM_BOT_TOKEN) : '').trim();
+  const tgBotUsername = (env && env.TELEGRAM_BOT_USERNAME ? String(env.TELEGRAM_BOT_USERNAME) : '').trim().replace(/^@/, '');
+  const tgAdminChatId = (env && env.TELEGRAM_ADMIN_CHAT_ID ? String(env.TELEGRAM_ADMIN_CHAT_ID) : '').trim();
   const fetchFromGoogleSheetsCF = async (params) => {
     if (!sheetsUrl || !sheetsSecret) return null;
     try {
@@ -878,15 +882,24 @@ export async function onRequest(context) {
     } catch { return null; }
   };
   const syncToGoogleSheetsCF = async (payload) => {
-    if (!sheetsUrl || !sheetsSecret) return;
+    const isLeadOrMail = payload && (payload.type === 'send_email_code' || payload.type === 'lead');
+    const targetUrl = isLeadOrMail ? leadsSheetsUrl : sheetsUrl;
+    if (!targetUrl) return null;
     try {
-      await fetch(sheetsUrl, {
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, token: sheetsSecret }),
-        signal: AbortSignal.timeout(4500),
+        body: JSON.stringify(sheetsSecret ? { ...payload, token: sheetsSecret } : payload),
+        signal: AbortSignal.timeout(8000),
       });
-    } catch {}
+      if (!res.ok) return null;
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return null;
+      }
+    } catch { return null; }
   };
 
   const corsHeaders = {
@@ -3125,6 +3138,306 @@ function deduplicateAddressResults(items) {
       }
       return new Response(JSON.stringify({ success: false, error: 'Weather API temporarily unavailable' }), { status: 503, headers: corsHeaders });
     }
+  }
+
+  if (pathname.endsWith('/verify/check-email') && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const email = String(body?.email || '').trim().toLowerCase();
+    if (!/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(email)) {
+      return new Response(JSON.stringify({ success: false, reason: 'format' }), { headers: corsHeaders });
+    }
+    const domain = email.split('@')[1] || '';
+    const disposable = new Set([
+      'mailinator.com', 'tempmail.com', 'yopmail.com', 'guerrillamail.com',
+      '10minutemail.com', 'trashmail.com', 'sharklasers.com', 'throwawaymail.com',
+      'temp-mail.org', 'getnada.com', 'dispostable.com', 'fakeinbox.com',
+    ]);
+    if (disposable.has(domain)) {
+      return new Response(JSON.stringify({ success: false, reason: 'disposable' }), { headers: corsHeaders });
+    }
+    try {
+      const resMx = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=MX`, {
+        signal: AbortSignal.timeout(2500),
+      });
+      if (resMx.ok) {
+        const doh = await resMx.json();
+        if (doh?.Status === 3) {
+          return new Response(JSON.stringify({ success: false, reason: 'no_mx' }), { headers: corsHeaders });
+        }
+        if (Array.isArray(doh?.Answer) && doh.Answer.length > 0) {
+          return new Response(JSON.stringify({ success: true, reason: '' }), { headers: corsHeaders });
+        }
+        const resA = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`, {
+          signal: AbortSignal.timeout(2500),
+        });
+        if (resA.ok) {
+          const dohA = await resA.json();
+          if (Array.isArray(dohA?.Answer) && dohA.Answer.length > 0) {
+            return new Response(JSON.stringify({ success: true, reason: '' }), { headers: corsHeaders });
+          }
+        }
+        return new Response(JSON.stringify({ success: false, reason: 'no_mx' }), { headers: corsHeaders });
+      }
+    } catch {}
+    return new Response(JSON.stringify({ success: true, reason: '' }), { headers: corsHeaders });
+  }
+
+  const getHmacKeyCF = async () => {
+    const secret = sheetsSecret || tgBotToken || 'kray-digital-verify-fallback-key';
+    const enc = new TextEncoder().encode(secret);
+    return crypto.subtle.importKey('raw', enc, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  };
+  const b64uEncodeCF = (bytes) =>
+    btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64uDecodeCF = (str) => {
+    const pad = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+    const bin = atob(pad);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  };
+  const signSessionCF = async (obj) => {
+    const dataBytes = new TextEncoder().encode(JSON.stringify(obj));
+    const dataB64 = b64uEncodeCF(dataBytes);
+    const key = await getHmacKeyCF();
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(dataB64));
+    return `s1.${dataB64}.${b64uEncodeCF(sig)}`;
+  };
+  const readSessionCF = async (token) => {
+    if (!token || !token.startsWith('s1.')) return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    try {
+      const key = await getHmacKeyCF();
+      const ok = await crypto.subtle.verify('HMAC', key, b64uDecodeCF(parts[2]), new TextEncoder().encode(parts[1]));
+      if (!ok) return null;
+      return JSON.parse(new TextDecoder().decode(b64uDecodeCF(parts[1])));
+    } catch { return null; }
+  };
+  const tgApiCF = async (method, payload) => {
+    if (!tgBotToken) return null;
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${tgBotToken}/${method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch { return null; }
+  };
+
+  if (pathname.endsWith('/verify/start') && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const name = String(body?.name || '').trim().slice(0, 80);
+    const contact = String(body?.contact || '').trim().slice(0, 120);
+    const contactType = body?.contactType;
+    const service = String(body?.service || '').trim().slice(0, 300);
+    if (!name || !contact || !['email', 'telegram', 'phone'].includes(contactType) || !service) {
+      return new Response(JSON.stringify({ success: false, error: 'Invalid fields' }), { status: 400, headers: corsHeaders });
+    }
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const expiresAt = Date.now() + 10 * 60 * 1000;
+
+    if (contactType === 'email') {
+      const sheetResp = await syncToGoogleSheetsCF({ type: 'send_email_code', email: contact, code, name });
+      if (!sheetResp || sheetResp.success === false) {
+        return new Response(JSON.stringify({ success: false, error: 'email_send_failed' }), { status: 502, headers: corsHeaders });
+      }
+      const sessionId = await signSessionCF({ c: code, n: name, v: contact, ct: 'email', s: service, exp: expiresAt });
+      return new Response(JSON.stringify({
+        success: true,
+        sessionId,
+        mode: 'email',
+        emailConfigured: Boolean(leadsSheetsUrl),
+        dispatched: true,
+      }), { headers: corsHeaders });
+    }
+
+    const shortId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    globalThis.__cfVerifySessions = globalThis.__cfVerifySessions || new Map();
+    globalThis.__cfVerifySessions.set(shortId, { id: shortId, code, name, contact, contactType, service, verified: false, expiresAt });
+    let botUser = tgBotUsername;
+    if (!botUser && tgBotToken) {
+      const me = await tgApiCF('getMe', {});
+      if (me?.ok && me.result?.username) botUser = String(me.result.username);
+    }
+    const botConfigured = Boolean(tgBotToken && botUser);
+    const botUrl = botConfigured ? `https://t.me/${botUser}?start=verify_${shortId}` : '';
+    return new Response(JSON.stringify({
+      success: true,
+      sessionId: shortId,
+      mode: contactType,
+      botConfigured,
+      botUrl,
+    }), { headers: corsHeaders });
+  }
+
+  if (pathname.endsWith('/verify/status') && request.method === 'GET') {
+    const sid = String(url.searchParams.get('sessionId') || '');
+    globalThis.__cfVerifySessions = globalThis.__cfVerifySessions || new Map();
+    globalThis.__cfPendingPhone = globalThis.__cfPendingPhone || new Map();
+    const sess = globalThis.__cfVerifySessions.get(sid);
+    if (tgBotToken && sess && !sess.verified && sess.expiresAt >= Date.now()) {
+      const offset = Number(globalThis.__cfTgOffset || 0);
+      const upd = await tgApiCF('getUpdates', { offset, timeout: 0, allowed_updates: ['message'] });
+      if (upd?.ok && Array.isArray(upd.result)) {
+        for (const u of upd.result) {
+          globalThis.__cfTgOffset = Math.max(Number(globalThis.__cfTgOffset || 0), Number(u.update_id) + 1);
+          const msg = u.message;
+          if (!msg || !msg.chat?.id) continue;
+          const chatId = Number(msg.chat.id);
+          const text = String(msg.text || '').trim();
+          if (text === '/start') {
+            await tgApiCF('sendMessage', {
+              chat_id: chatId,
+              text: '👋 Вітаємо у боті KRAY DIGITAL!\nЩоб підтвердити контакт, поверніться на сайт і натисніть кнопку переходу в бот ще раз.',
+            });
+            continue;
+          }
+          if (text.startsWith('/start verify_')) {
+            const targetSid = text.replace('/start verify_', '').trim();
+            const targetSess = globalThis.__cfVerifySessions.get(targetSid);
+            if (!targetSess || targetSess.expiresAt < Date.now()) {
+              await tgApiCF('sendMessage', { chat_id: chatId, text: '⏳ Термін дії коду минув. Поверніться на сайт і надішліть заявку ще раз.' });
+              continue;
+            }
+            if (targetSess.contactType === 'telegram') {
+              const uname = msg.from?.username ? `@${msg.from.username}` : `tg:${chatId}`;
+              targetSess.verified = true;
+              targetSess.verifiedValue = uname;
+              await tgApiCF('sendMessage', { chat_id: chatId, text: `✅ Контакт ${uname} підтверджено!\n🔐 Ваш 4-значний код: ${targetSess.code}\nМожете повернутися на сайт — форма підтвердиться автоматично.` });
+            } else if (targetSess.contactType === 'phone') {
+              globalThis.__cfPendingPhone.set(chatId, targetSid);
+              await tgApiCF('sendMessage', {
+                chat_id: chatId,
+                text: '📱 Натисніть кнопку нижче, щоб підтвердити ваш реальний номер телефону:',
+                reply_markup: {
+                  keyboard: [[{ text: '📱 Поділитися номером телефону', request_contact: true }]],
+                  resize_keyboard: true,
+                  one_time_keyboard: true,
+                },
+              });
+            }
+            continue;
+          }
+          if (msg.contact?.phone_number) {
+            const targetSid = globalThis.__cfPendingPhone.get(chatId);
+            const targetSess = targetSid ? globalThis.__cfVerifySessions.get(targetSid) : undefined;
+            if (targetSess && targetSess.expiresAt >= Date.now()) {
+              const rawPhone = String(msg.contact.phone_number).trim();
+              const normPhone = rawPhone.startsWith('+') ? rawPhone : `+${rawPhone}`;
+              targetSess.verified = true;
+              targetSess.verifiedValue = normPhone;
+              globalThis.__cfPendingPhone.delete(chatId);
+              await tgApiCF('sendMessage', {
+                chat_id: chatId,
+                text: `✅ Номер ${normPhone} підтверджено!\n🔐 Ваш 4-значний код: ${targetSess.code}\nПоверніться на сайт — заявка відправиться автоматично.`,
+                reply_markup: { remove_keyboard: true },
+              });
+            }
+          }
+        }
+      }
+    }
+    if (!sess || sess.expiresAt < Date.now()) {
+      return new Response(JSON.stringify({ success: false, expired: true, verified: false }), { headers: corsHeaders });
+    }
+    return new Response(JSON.stringify({ success: true, verified: sess.verified, verifiedValue: sess.verifiedValue || '' }), { headers: corsHeaders });
+  }
+
+  if (pathname.endsWith('/verify/confirm') && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const sid = String(body?.sessionId || '');
+    const code = String(body?.code || '').trim();
+    const signed = await readSessionCF(sid);
+    if (signed) {
+      if (signed.exp < Date.now()) {
+        return new Response(JSON.stringify({ success: false, error: 'expired' }), { status: 400, headers: corsHeaders });
+      }
+      if (code.length !== 4 || code !== signed.c) {
+        return new Response(JSON.stringify({ success: false, error: 'invalid_code' }), { status: 400, headers: corsHeaders });
+      }
+      await syncToGoogleSheetsCF({
+        type: 'lead',
+        name: signed.n,
+        contact: signed.v,
+        contactType: signed.ct,
+        service: signed.s,
+        verified: true,
+        createdAt: new Date().toISOString(),
+      });
+      if (tgBotToken && tgAdminChatId) {
+        await tgApiCF('sendMessage', {
+          chat_id: tgAdminChatId,
+          text: `🆕 Підтверджена заявка KRAY DIGITAL\n👤 Ім'я: ${signed.n}\n📱 Контакт (${signed.ct}): ${signed.v}\n📋 Проєкт: ${signed.s}`,
+        });
+      }
+      return new Response(JSON.stringify({ success: true, verifiedContact: signed.v }), { headers: corsHeaders });
+    }
+    globalThis.__cfVerifySessions = globalThis.__cfVerifySessions || new Map();
+    const sess = globalThis.__cfVerifySessions.get(sid);
+    if (!sess || sess.expiresAt < Date.now()) {
+      return new Response(JSON.stringify({ success: false, error: 'expired' }), { status: 400, headers: corsHeaders });
+    }
+    const codeMatches = code.length === 4 && code === sess.code;
+    if (!sess.verified && !codeMatches) {
+      return new Response(JSON.stringify({ success: false, error: 'invalid_code' }), { status: 400, headers: corsHeaders });
+    }
+    const finalContact = sess.verifiedValue || sess.contact;
+    globalThis.__cfVerifySessions.delete(sid);
+    await syncToGoogleSheetsCF({
+      type: 'lead',
+      name: sess.name,
+      contact: finalContact,
+      contactType: sess.contactType,
+      service: sess.service,
+      verified: true,
+      createdAt: new Date().toISOString(),
+    });
+    if (tgBotToken && tgAdminChatId) {
+      await tgApiCF('sendMessage', {
+        chat_id: tgAdminChatId,
+        text: `🆕 Підтверджена заявка KRAY DIGITAL\n👤 Ім'я: ${sess.name}\n📱 Контакт (${sess.contactType}): ${finalContact}\n📋 Проєкт: ${sess.service}`,
+      });
+    }
+    return new Response(JSON.stringify({ success: true, verifiedContact: finalContact }), { headers: corsHeaders });
+  }
+
+  if (pathname.endsWith('/leads/quick') && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const name = String(body?.name || 'Швидка заявка').trim().slice(0, 80);
+    const phone = String(body?.phone || '').trim().slice(0, 120);
+    const service = String(body?.service || '').trim().slice(0, 300);
+    if (!phone || !service) {
+      return new Response(JSON.stringify({ success: false, error: 'Missing contact or service' }), { status: 400, headers: corsHeaders });
+    }
+    const contactType = phone.includes('@') && phone.includes('.') && !phone.startsWith('@')
+      ? 'email'
+      : phone.startsWith('@')
+      ? 'telegram'
+      : 'phone';
+    await syncToGoogleSheetsCF({
+      type: 'lead',
+      name,
+      contact: phone,
+      contactType,
+      service,
+      verified: false,
+      createdAt: new Date().toISOString(),
+    });
+    if (tgBotToken && tgAdminChatId) {
+      await tgApiCF('sendMessage', {
+        chat_id: tgAdminChatId,
+        text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}`,
+      });
+    }
+    return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
   }
 
   return new Response(JSON.stringify({ error: 'Endpoint not found' }), { status: 404, headers: corsHeaders });
