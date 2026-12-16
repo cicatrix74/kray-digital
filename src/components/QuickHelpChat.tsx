@@ -267,18 +267,18 @@ function getLocalAssistantReply(
   ) {
     if (lang === 'uk') {
       return {
-        text: "**Контакти Kray Digital:**\n\n• Телефон: **+380 (44) 333-88-99**\n• Email: **hello@kray.digital**\n• Telegram: **@kray_digital**\n• Графік: Пн-Пт 09:00 – 19:00\n\nТакож ви можете замовити дзвінок або безкоштовну консультацію прямо через форму на сайті!",
+        text: "**Контакти Kray Digital:**\n\n• Телефон: **+380 (44) 333-88-99**\n• Email: **hello@kray.digital**\n• Telegram: **@kray_digital_dev**\n• Графік: Пн-Пт 09:00 – 19:00\n\nТакож ви можете замовити дзвінок або безкоштовну консультацію прямо через форму на сайті!",
         cta: 'contact'
       };
     }
     if (lang === 'ru') {
       return {
-        text: "**Контакты Kray Digital:**\n\n• Телефон: **+380 (44) 333-88-99**\n• Email: **hello@kray.digital**\n• Telegram: **@kray_digital**\n• График: Пн-Пт 09:00 – 19:00\n\nВы также можете оставить заявку на бесплатную консультацию через форму на сайте!",
+        text: "**Контакты Kray Digital:**\n\n• Телефон: **+380 (44) 333-88-99**\n• Email: **hello@kray.digital**\n• Telegram: **@kray_digital_dev**\n• График: Пн-Пт 09:00 – 19:00\n\nВы также можете оставить заявку на бесплатную консультацию через форму на сайте!",
         cta: 'contact'
       };
     }
     return {
-      text: "**Kray Digital Contacts:**\n\n• Phone: **+380 (44) 333-88-99**\n• Email: **hello@kray.digital**\n• Telegram: **@kray_digital**\n• Hours: Mon-Fri 09:00 – 19:00\n\nYou can also request a free call or consultation using the contact form below!",
+      text: "**Kray Digital Contacts:**\n\n• Phone: **+380 (44) 333-88-99**\n• Email: **hello@kray.digital**\n• Telegram: **@kray_digital_dev**\n• Hours: Mon-Fri 09:00 – 19:00\n\nYou can also request a free call or consultation using the contact form below!",
       cta: 'contact'
     };
   }

@@ -2,6 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Check, ArrowRight, ArrowLeft, Calculator, Calendar, Phone, ShieldCheck, Clock } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useUsdRate } from '../utils/usdPricing';
+
+const WEB_USD_PRICES: Record<string, number> = {
+  landing: 140,
+  business_card: 275,
+  corporate: 410,
+  shop: 550,
+  portal: 830,
+};
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const KYIV_OFFSET_MS = 2 * 3600 * 1000;
@@ -31,7 +40,7 @@ function getDiscountedPrice(basePrice: number, discountPct: number): number {
   if (discountPct === 67) return basePrice;
   const oldPrice = basePrice * 3;
   const val = oldPrice * (1 - discountPct / 100);
-  if (val >= 1000) return Math.round(val / 100) * 100;
+  if (val >= 1000) return Math.ceil(val / 500) * 500;
   if (val >= 100) return Math.round(val / 10) * 10;
   if (basePrice < 5) return Math.round(val * 10) / 10;
   return Math.round(val);
@@ -56,20 +65,20 @@ const FlipDigit: React.FC<{ digit: string }> = ({ digit }) => {
 
   return (
     <div
-      className="relative w-5 h-8 sm:w-6 sm:h-9 rounded-md select-none font-display text-base sm:text-lg font-bold text-[#f9fafb] tabular-nums shadow-md"
-      style={{ perspective: '200px' }}
+      className="relative w-8 h-12 sm:w-12 sm:h-[72px] rounded-lg select-none font-display text-2xl sm:text-4xl font-bold text-[#f9fafb] tabular-nums shadow-lg"
+      style={{ perspective: '280px' }}
     >
       <div
-        className="absolute inset-x-0 top-0 h-1/2 overflow-hidden rounded-t-md border border-[#111827] border-b-black/60"
+        className="absolute inset-x-0 top-0 h-1/2 overflow-hidden rounded-t-lg border border-[#111827] border-b-black/60"
         style={{ background: 'linear-gradient(180deg, #374151 0%, #1f2937 100%)' }}
       >
-        <span className="block h-8 sm:h-9 leading-8 sm:leading-9 text-center">{current}</span>
+        <span className="block h-12 sm:h-[72px] leading-[48px] sm:leading-[72px] text-center">{current}</span>
       </div>
       <div
-        className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden rounded-b-md border border-[#111827] border-t-0"
+        className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden rounded-b-lg border border-[#111827] border-t-0"
         style={{ background: 'linear-gradient(180deg, #1f2937 0%, #111827 100%)' }}
       >
-        <span className="block h-8 sm:h-9 leading-8 sm:leading-9 text-center -translate-y-4 sm:-translate-y-[18px]">
+        <span className="block h-12 sm:h-[72px] leading-[48px] sm:leading-[72px] text-center -translate-y-6 sm:-translate-y-9">
           {flipping ? prev : current}
         </span>
       </div>
@@ -77,25 +86,25 @@ const FlipDigit: React.FC<{ digit: string }> = ({ digit }) => {
         <>
           <div
             key={`t-${current}-${prev}`}
-            className="calc-flap-t absolute inset-x-0 top-0 h-1/2 overflow-hidden rounded-t-md border border-[#111827] border-b-black/60 z-20"
+            className="calc-flap-t absolute inset-x-0 top-0 h-1/2 overflow-hidden rounded-t-lg border border-[#111827] border-b-black/60 z-20"
             style={{
               background: 'linear-gradient(180deg, #374151 0%, #1f2937 100%)',
               transformOrigin: '50% 100%',
               backfaceVisibility: 'hidden',
             }}
           >
-            <span className="block h-8 sm:h-9 leading-8 sm:leading-9 text-center">{prev}</span>
+            <span className="block h-12 sm:h-[72px] leading-[48px] sm:leading-[72px] text-center">{prev}</span>
           </div>
           <div
             key={`b-${current}-${prev}`}
-            className="calc-flap-b absolute inset-x-0 bottom-0 h-1/2 overflow-hidden rounded-b-md border border-[#111827] border-t-0 z-30"
+            className="calc-flap-b absolute inset-x-0 bottom-0 h-1/2 overflow-hidden rounded-b-lg border border-[#111827] border-t-0 z-30"
             style={{
               background: 'linear-gradient(180deg, #1f2937 0%, #111827 100%)',
               transformOrigin: '50% 0%',
               backfaceVisibility: 'hidden',
             }}
           >
-            <span className="block h-8 sm:h-9 leading-8 sm:leading-9 text-center -translate-y-4 sm:-translate-y-[18px]">
+            <span className="block h-12 sm:h-[72px] leading-[48px] sm:leading-[72px] text-center -translate-y-6 sm:-translate-y-9">
               {current}
             </span>
           </div>
@@ -366,9 +375,20 @@ const LOCALIZED_DATA = {
 
 export default function CalculatorModal({ isOpen, onClose, onSubmitLead, initialService }: CalculatorModalProps) {
   const { language } = useLanguage();
+  const usdRate = useUsdRate();
   const currentLangData = LOCALIZED_DATA[language as keyof typeof LOCALIZED_DATA] || LOCALIZED_DATA.uk;
   const servicesList = currentLangData.services;
-  const scalesDict = currentLangData.scales;
+  const scalesDict =
+    language === 'en'
+      ? currentLangData.scales
+      : {
+          ...currentLangData.scales,
+          web: currentLangData.scales.web.map((item) => {
+            const usd = WEB_USD_PRICES[item.id];
+            if (!usd) return item;
+            return { ...item, price: Math.round((usd * usdRate) / 1.14) };
+          }),
+        };
   const timelinesList = currentLangData.timelines;
   const labels = currentLangData.labels;
 
@@ -570,18 +590,18 @@ export default function CalculatorModal({ isOpen, onClose, onSubmitLead, initial
         {/* Weekly Cyclic Flip Timer Banner */}
         <div
           id="calc-weekly-timer"
-          className="w-fit max-w-[calc(100%-2.5rem)] mx-auto mt-2 px-4 py-2 rounded-xl bg-[#131926] border border-cyan-500/25 text-center shadow-lg shrink-0"
+          className="w-fit max-w-[calc(100%-2rem)] mx-auto mt-3 px-5 py-3 sm:px-8 sm:py-4 rounded-2xl bg-[#131926] border border-cyan-500/25 text-center shadow-lg shrink-0"
         >
-          <div className="flex items-center justify-center gap-2 mb-1.5 flex-wrap">
-            <Clock className="w-3.5 h-3.5 text-brand-primary-container shrink-0" />
-            <span className="text-xs font-semibold text-brand-on-surface">
+          <div className="flex items-center justify-center gap-2.5 mb-2.5 flex-wrap">
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-brand-primary-container shrink-0" />
+            <span className="text-sm sm:text-base font-semibold text-brand-on-surface">
               {language === 'ru'
                 ? 'До конца акции осталось:'
                 : language === 'en'
                   ? 'Offer ends in:'
                   : 'До кінця акції залишилось:'}
             </span>
-            <span className="px-2 py-0.5 text-[10px] font-black rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 text-xs sm:text-sm font-black rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
               {language === 'ru'
                 ? `СКИДКА -${weekPromo.discountPct}%`
                 : language === 'en'
@@ -590,7 +610,7 @@ export default function CalculatorModal({ isOpen, onClose, onSubmitLead, initial
             </span>
           </div>
 
-          <div className="flex items-center justify-center gap-2.5 sm:gap-3.5">
+          <div className="flex items-center justify-center gap-3.5 sm:gap-6">
             {[
               {
                 val: String(weekPromo.days).padStart(2, '0'),
@@ -609,13 +629,13 @@ export default function CalculatorModal({ isOpen, onClose, onSubmitLead, initial
                 lbl: language === 'ru' ? 'секунд' : language === 'en' ? 'sec' : 'секунд',
               },
             ].map((unit, uIdx) => (
-              <div key={uIdx} className="flex flex-col items-center gap-1">
-                <div className="flex gap-1">
+              <div key={uIdx} className="flex flex-col items-center gap-1.5">
+                <div className="flex gap-1.5 sm:gap-2">
                   {unit.val.split('').map((digit, dIdx) => (
                     <FlipDigit key={dIdx} digit={digit} />
                   ))}
                 </div>
-                <span className="text-[10px] text-brand-on-surface-variant lowercase">
+                <span className="text-xs sm:text-sm font-medium text-brand-on-surface-variant lowercase">
                   {unit.lbl}
                 </span>
               </div>

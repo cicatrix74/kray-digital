@@ -12,10 +12,46 @@ import {
   ArrowUpRight 
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useUsdRate, calcUahFromUsd, formatUah } from '../utils/usdPricing';
+import { normalizePhoneE164, detectContactType, getContactLiveError } from '../utils/contactValidation';
+
+const HERO_CONTACT_TEXTS = {
+  uk: {
+    errContact: 'Почніть телефон з + (напр. +380...), або введіть @telegram чи email',
+    errContactNeedPlus: 'Почніть номер обов’язково з + (напр. +380...)',
+    errContactDigits: 'Невірна кількість цифр або код країни для цього номера',
+    errContactSameDigits: 'Номер не може складатися з однакових цифр',
+    errContactTg: 'Telegram: мінімум 4 латинські символи після @',
+    errContactEmail: 'Допишіть коректний email (напр. name@gmail.com)',
+    errEmailDomain: 'Домен цієї пошти не існує — перевірте адресу',
+    checkingEmail: 'Перевіряємо поштовий домен...',
+  },
+  ru: {
+    errContact: 'Начните телефон с + (напр. +380...), или введите @telegram либо email',
+    errContactNeedPlus: 'Начните номер обязательно с + (напр. +380...)',
+    errContactDigits: 'Неверное количество цифр или код страны для этого номера',
+    errContactSameDigits: 'Номер не может состоять из одинаковых цифр',
+    errContactTg: 'Telegram: минимум 4 латинских символа после @',
+    errContactEmail: 'Допишите корректный email (напр. name@gmail.com)',
+    errEmailDomain: 'Домен этой почты не существует — проверьте адрес',
+    checkingEmail: 'Проверяем почтовый домен...',
+  },
+  en: {
+    errContact: 'Start phone with + (e.g. +380...), or enter @telegram or email',
+    errContactNeedPlus: 'Phone number must start with + (e.g. +380...)',
+    errContactDigits: 'Invalid digit count or country code for this number',
+    errContactSameDigits: 'Number cannot consist of identical digits',
+    errContactTg: 'Telegram: at least 4 Latin characters after @',
+    errContactEmail: 'Enter a valid email (e.g. name@gmail.com)',
+    errEmailDomain: 'This email domain does not exist — please check the address',
+    checkingEmail: 'Checking email domain...',
+  },
+};
 
 interface HeroProps {
   onOpenCalculator: () => void;
   onOpenCases: () => void;
+  onQuickLead?: (lead: { name: string; phone: string; service: string }) => void;
 }
 
 const HERO_CARD_STRINGS = {
@@ -23,52 +59,127 @@ const HERO_CARD_STRINGS = {
     status: 'На зв’язку • Готовий до роботи',
     speedLabel: 'Google PageSpeed',
     speedSub: 'Швидке завантаження до 1.2с',
-    growthVal: '+200%',
-    growthLabel: 'Середнє зростання заявок',
+    termLabel: 'Термін запуску',
+    termVal: '3–14',
+    termUnit: 'днів',
+    termSub: 'Оплата після результату',
     noPrepay: 'Оплата за фактом виконання робіт',
     auditBadge: 'Безкоштовний розбір за 24 години',
     guarantee: 'Фіксація термінів та умов у договорі',
-    delivered: '50+ зданих проєктів',
-    stackTitle: 'Стек розробки',
-    ctaMini: 'Розрахувати в калькуляторі',
-    chart1Title: 'Конверсія сайту',
-    chart2Title: 'Органічний трафік'
+    listTitle: 'Підхід до розробки',
+    points: [
+      'Чистий код без важких конструкторів',
+      'Адаптив під мобільні, SEO та SSL-захист',
+      'Інтеграція заявок у Telegram і CRM'
+    ],
+    footerLoc: 'Дніпро • Україна & Світ',
+    footerReply: 'Відповідь за 10–15 хв'
   },
   ru: {
     status: 'На связи • Готов к работе',
     speedLabel: 'Google PageSpeed',
     speedSub: 'Быстрая загрузка до 1.2с',
-    growthVal: '+200%',
-    growthLabel: 'Средний рост конверсии и заявок',
+    termLabel: 'Срок запуска',
+    termVal: '3–14',
+    termUnit: 'дней',
+    termSub: 'Оплата после результата',
     noPrepay: 'Оплата по факту выполнения работ',
     auditBadge: 'Бесплатный разбор за 24 часа',
     guarantee: 'Фиксация сроков и условий в договоре',
-    delivered: '50+ сданных проектов',
-    stackTitle: 'Стек разработки',
-    ctaMini: 'Рассчитать в калькуляторе',
-    chart1Title: 'Конверсия сайта',
-    chart2Title: 'Органический трафик'
+    listTitle: 'Подход к разработке',
+    points: [
+      'Чистый код без тяжёлых конструкторов',
+      'Адаптив под мобильные, SEO и SSL-защита',
+      'Интеграция заявок в Telegram и CRM'
+    ],
+    footerLoc: 'Днепр • Украина и Мир',
+    footerReply: 'Ответ за 10–15 мин'
   },
   en: {
     status: 'Online • Available for Projects',
     speedLabel: 'Google PageSpeed',
     speedSub: 'Fast load time < 1.2s',
-    growthVal: '+200%',
-    growthLabel: 'Average conversion & lead growth',
+    termLabel: 'Launch Timeline',
+    termVal: '3–14',
+    termUnit: 'days',
+    termSub: 'Pay upon delivery',
     noPrepay: 'Payment upon completion of work',
     auditBadge: 'Free 24h Website Review',
     guarantee: 'Fixed timeline & clear terms',
-    delivered: '50+ delivered projects',
-    stackTitle: 'Core Tech Stack',
-    ctaMini: 'Calculate in 1 click',
-    chart1Title: 'Site Conversion',
-    chart2Title: 'Organic Traffic'
+    listTitle: 'Engineering Approach',
+    points: [
+      'Clean custom code without bloated builders',
+      'Mobile-first layout, technical SEO & SSL',
+      'Instant leads to Telegram, Email or CRM'
+    ],
+    footerLoc: 'Dnipro • Ukraine & Worldwide',
+    footerReply: 'Reply in 10–15 min'
   }
 };
 
-export default function Hero({ onOpenCalculator, onOpenCases }: HeroProps) {
+export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: HeroProps) {
   const { t, language } = useLanguage();
+  const usdRate = useUsdRate();
   const cardStrings = HERO_CARD_STRINGS[language] || HERO_CARD_STRINGS.uk;
+  const [quickContact, setQuickContact] = React.useState('');
+  const [quickSent, setQuickSent] = React.useState(false);
+  const [emailStatus, setEmailStatus] = React.useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
+  const [quickSubmitAttempted, setQuickSubmitAttempted] = React.useState(false);
+  const quickInputRef = React.useRef<HTMLInputElement>(null);
+
+  const contactTexts = HERO_CONTACT_TEXTS[language] || HERO_CONTACT_TEXTS.uk;
+  const quickContactType = detectContactType(quickContact);
+  const quickNormalizedPhone = quickContactType === 'phone' ? normalizePhoneE164(quickContact) : null;
+  const quickLiveError =
+    quickContactType === 'email' && emailStatus === 'invalid'
+      ? contactTexts.errEmailDomain
+      : getContactLiveError(quickContact, contactTexts);
+  const isQuickReady =
+    Boolean(quickContactType) &&
+    (quickContactType !== 'email' || emailStatus === 'valid');
+
+  React.useEffect(() => {
+    if (quickContactType !== 'email') {
+      setEmailStatus('idle');
+      return;
+    }
+    const emailVal = quickContact.trim();
+    setEmailStatus('checking');
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/verify/check-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: emailVal }),
+        });
+        const data = await res.json();
+        setEmailStatus(data?.success ? 'valid' : 'invalid');
+      } catch {
+        setEmailStatus('idle');
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [quickContact, quickContactType]);
+
+  const handleQuickSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickContact.trim()) {
+      setQuickSubmitAttempted(true);
+      quickInputRef.current?.focus();
+      return;
+    }
+    if (!isQuickReady) return;
+    const val = quickNormalizedPhone || quickContact.trim();
+    if (onQuickLead) {
+      onQuickLead({
+        name: 'Швидка заявка (Hero)',
+        phone: val,
+        service: language === 'ru' ? 'Бесплатный аудит / расчёт' : language === 'en' ? 'Free Audit & Estimate' : 'Безкоштовний аудит / розрахунок'
+      });
+    }
+    setQuickSent(true);
+    setQuickContact('');
+  };
 
   return (
     <section className="relative min-h-[calc(100vh-80px)] flex items-center overflow-hidden py-12 lg:py-20" id="hero-section">
@@ -104,32 +215,83 @@ export default function Hero({ onOpenCalculator, onOpenCases }: HeroProps) {
 
             {/* Description */}
             <p
-              className="text-base sm:text-lg md:text-xl text-brand-on-surface-variant mb-10 max-w-2xl leading-relaxed font-sans"
+              className="text-base sm:text-lg md:text-xl text-brand-on-surface-variant mb-8 max-w-2xl leading-relaxed font-sans"
               id="hero-description"
             >
               {t.hero.description}
             </p>
 
-            {/* Actions */}
-            <div
-              className="flex flex-col sm:flex-row gap-4 mb-10"
-              id="hero-actions-container"
-            >
-              <button
-                onClick={onOpenCalculator}
-                className="bg-brand-primary-container text-[#00363a] font-bold text-sm md:text-base px-8 py-4 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all shadow-glow flex items-center justify-center gap-2.5 cursor-pointer"
-                id="hero-cta-discuss"
-              >
-                <Calculator className="w-5 h-5" /> {t.hero.discuss}
-              </button>
-              <button
-                onClick={onOpenCases}
-                className="border border-brand-outline hover:border-brand-primary-container text-brand-on-surface hover:text-brand-primary-container font-semibold text-sm md:text-base px-8 py-4 rounded-xl hover:bg-brand-surface-container-high/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
-                id="hero-cta-cases"
-              >
-                <Briefcase className="w-5 h-5" /> {t.hero.cases}
-              </button>
-            </div>
+            {/* Quick 1-Field Audit / Estimate Micro-CTA */}
+            <form onSubmit={handleQuickSubmit} noValidate className="mb-6 max-w-xl relative" id="hero-quick-form">
+              {quickSent ? (
+                <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs sm:text-sm font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>
+                    {language === 'ru'
+                      ? 'Заявка принята! Ответим с расчётом и аудитом в течение 10 минут.'
+                      : language === 'en'
+                      ? 'Request received! We will send your estimate & review within 10 minutes.'
+                      : 'Заявку прийнято! Надішлемо розрахунок і аудит протягом 10 хвилин.'}
+                  </span>
+                </div>
+              ) : (
+                <div className="relative">
+                  <div
+                    className={`flex flex-col sm:flex-row gap-2.5 p-1.5 rounded-xl bg-[#0e1422]/85 border transition-colors ${
+                      quickContact.trim()
+                        ? isQuickReady
+                          ? 'border-emerald-500/60'
+                          : quickLiveError
+                          ? 'border-rose-500/60'
+                          : 'border-cyan-500/40'
+                        : 'border-cyan-500/25'
+                    }`}
+                  >
+                    <input
+                      ref={quickInputRef}
+                      type="text"
+                      value={quickContact}
+                      onChange={(e) => { setQuickContact(e.target.value); if (quickSubmitAttempted) setQuickSubmitAttempted(false); }}
+                      placeholder={
+                        language === 'ru'
+                          ? '+380..., @username или email'
+                          : language === 'en'
+                          ? '+380..., @username or email'
+                          : '+380..., @username або email'
+                      }
+                      aria-label={language === 'ru' ? 'Телефон, Telegram или Email' : 'Телефон, Telegram або Email'}
+                      className="flex-1 bg-transparent px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-gray-400 outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={Boolean(quickContact.trim()) && !isQuickReady}
+                      className="px-5 py-2.5 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 font-bold text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-cyan-400/15"
+                    >
+                      {language === 'ru' ? 'Получить расчёт' : language === 'en' ? 'Get Estimate' : 'Отримати розрахунок'}
+                    </button>
+                  </div>
+                  {((quickContact.trim() && quickLiveError) || (!quickContact.trim() && quickSubmitAttempted)) && (
+                    <div
+                      role="tooltip"
+                      className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
+                    >
+                      <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
+                      {!quickContact.trim() ? contactTexts.errContact : quickLiveError}
+                    </div>
+                  )}
+                  {quickContact.trim() && quickContactType === 'email' && emailStatus === 'checking' && (
+                    <div className="mt-1.5 text-[11px] font-semibold text-cyan-300">{contactTexts.checkingEmail}</div>
+                  )}
+                </div>
+              )}
+              <div className="mt-2.5 text-[11px] sm:text-xs text-gray-400 font-medium">
+                {language === 'ru'
+                  ? `Лендинг от ${formatUah(calcUahFromUsd(140, usdRate))} • Сайт-визитка от ${formatUah(calcUahFromUsd(275, usdRate))} • Магазин от ${formatUah(calcUahFromUsd(550, usdRate))}`
+                  : language === 'en'
+                  ? 'Landing from $140 • Business Card from $275 • Store from $550'
+                  : `Лендінг від ${formatUah(calcUahFromUsd(140, usdRate))} • Сайт-візитка від ${formatUah(calcUahFromUsd(275, usdRate))} • Магазин від ${formatUah(calcUahFromUsd(550, usdRate))}`}
+              </div>
+            </form>
 
             {/* Key Trust Bullets under buttons */}
             <div
@@ -165,7 +327,7 @@ export default function Hero({ onOpenCalculator, onOpenCases }: HeroProps) {
                   <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
                   <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
                   <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
-                  <span className="ml-2 font-mono text-[11px] text-gray-400">developer-metrics.ts</span>
+                  <span className="ml-2 font-mono text-[11px] text-gray-400">kray-digital.pp.ua</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full font-medium">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -173,17 +335,13 @@ export default function Hero({ onOpenCalculator, onOpenCases }: HeroProps) {
                 </div>
               </div>
 
-              {/* KPI Metrics Highlight Box */}
+              {/* Modest Realistic Metrics */}
               <div className="grid grid-cols-2 gap-3.5">
-                {/* Metric 1: PageSpeed Score */}
                 <div className="bg-[#141b2b]/90 border border-cyan-500/20 rounded-xl p-4 flex flex-col justify-between">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs text-gray-300 font-medium flex items-center gap-1.5">
                       <Gauge className="w-4 h-4 text-emerald-400" />
                       {cardStrings.speedLabel}
-                    </span>
-                    <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-mono px-1.5 py-0.5 rounded">
-                      Mobile & Desktop
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2">
@@ -193,100 +351,42 @@ export default function Hero({ onOpenCalculator, onOpenCases }: HeroProps) {
                   <span className="text-[11px] text-gray-400 mt-1">{cardStrings.speedSub}</span>
                 </div>
 
-                {/* Metric 2: Growth KPI */}
                 <div className="bg-[#141b2b]/90 border border-cyan-500/20 rounded-xl p-4 flex flex-col justify-between">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs text-gray-300 font-medium flex items-center gap-1.5">
-                      <TrendingUp className="w-4 h-4 text-cyan-400" />
-                      {cardStrings.growthLabel}
+                      <Zap className="w-4 h-4 text-cyan-400" />
+                      {cardStrings.termLabel}
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-display text-3xl font-extrabold text-cyan-400">{cardStrings.growthVal}</span>
-                    <ArrowUpRight className="w-4 h-4 text-cyan-400" />
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-display text-3xl font-extrabold text-cyan-400">{cardStrings.termVal}</span>
+                    <span className="text-xs text-gray-400">{cardStrings.termUnit}</span>
                   </div>
-                  <span className="text-[11px] text-gray-400 mt-1">{cardStrings.delivered}</span>
+                  <span className="text-[11px] text-gray-400 mt-1">{cardStrings.termSub}</span>
                 </div>
               </div>
 
-              {/* Two Upward Growth Charts */}
-              <div className="grid grid-cols-2 gap-3.5">
-                {/* Chart 1: Conversion Growth */}
-                <div className="bg-[#0b101b]/90 border border-emerald-500/20 rounded-xl p-3.5 flex flex-col justify-between">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-medium text-gray-300 truncate">{cardStrings.chart1Title}</span>
-                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded font-mono">▲</span>
-                  </div>
-                  <svg viewBox="0 0 180 68" className="w-full h-16 overflow-visible" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="heroChartGradEmerald" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#34d399" stopOpacity="0.35" />
-                        <stop offset="100%" stopColor="#34d399" stopOpacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="20" x2="180" y2="20" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                    <line x1="0" y1="44" x2="180" y2="44" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                    <path
-                      d="M 4 58 C 32 56, 52 46, 78 40 C 106 34, 130 22, 174 8 L 174 64 L 4 64 Z"
-                      fill="url(#heroChartGradEmerald)"
-                    />
-                    <path
-                      d="M 4 58 C 32 56, 52 46, 78 40 C 106 34, 130 22, 174 8"
-                      fill="none"
-                      stroke="#34d399"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="174" cy="8" r="4" fill="#34d399" />
-                    <circle cx="174" cy="8" r="7" fill="#34d399" fillOpacity="0.25" />
-                  </svg>
+              {/* Clean Engineering Principles */}
+              <div className="bg-[#0b101b]/90 border border-white/10 rounded-xl p-4 space-y-2.5">
+                <div className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
+                  <Code2 className="w-4 h-4 text-cyan-400" />
+                  <span>{cardStrings.listTitle}</span>
                 </div>
-
-                {/* Chart 2: Organic Traffic & Leads Growth */}
-                <div className="bg-[#0b101b]/90 border border-cyan-500/20 rounded-xl p-3.5 flex flex-col justify-between">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-medium text-gray-300 truncate">{cardStrings.chart2Title}</span>
-                    <span className="text-[10px] font-bold text-cyan-400 bg-cyan-500/15 px-1.5 py-0.5 rounded font-mono">▲</span>
-                  </div>
-                  <svg viewBox="0 0 180 68" className="w-full h-16 overflow-visible" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="heroChartGradCyan" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.35" />
-                        <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.0" />
-                      </linearGradient>
-                    </defs>
-                    <line x1="0" y1="20" x2="180" y2="20" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                    <line x1="0" y1="44" x2="180" y2="44" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                    <path
-                      d="M 4 60 C 36 58, 62 50, 92 38 C 122 26, 146 16, 174 6 L 174 64 L 4 64 Z"
-                      fill="url(#heroChartGradCyan)"
-                    />
-                    <path
-                      d="M 4 60 C 36 58, 62 50, 92 38 C 122 26, 146 16, 174 6"
-                      fill="none"
-                      stroke="#22d3ee"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="174" cy="6" r="4" fill="#22d3ee" />
-                    <circle cx="174" cy="6" r="7" fill="#22d3ee" fillOpacity="0.25" />
-                  </svg>
-                </div>
+                <ul className="space-y-2">
+                  {cardStrings.points.map((pt) => (
+                    <li key={pt} className="flex items-center gap-2 text-xs text-gray-300">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              {/* Card Footer Action: Instant Calculator Trigger */}
-              <button
-                onClick={onOpenCalculator}
-                className="w-full bg-gradient-to-r from-cyan-500/15 via-teal-500/15 to-indigo-500/15 hover:from-cyan-500/25 hover:to-indigo-500/25 border border-cyan-400/40 text-cyan-300 hover:text-white rounded-xl py-3 px-4 text-xs font-semibold flex items-center justify-between transition-all cursor-pointer group shadow-lg"
-              >
-                <span className="flex items-center gap-2">
-                  <Calculator className="w-4 h-4 text-cyan-300 group-hover:scale-110 transition-transform" />
-                  {cardStrings.ctaMini}
-                </span>
-                <span className="font-mono text-cyan-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                  &gt;&gt;
-                </span>
-              </button>
+              {/* Subtle Footer Strip */}
+              <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1">
+                <span>{cardStrings.footerLoc}</span>
+                <span className="text-emerald-400 font-medium">{cardStrings.footerReply}</span>
+              </div>
 
             </div>
           </div>

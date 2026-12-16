@@ -10,18 +10,14 @@ import CookieConsent from './components/CookieConsent';
 import { LeadSubmission } from './types';
 
 // Code-split heavy below-the-fold and modal components for ultra-fast initial load
-const Expertise = lazy(() => import('./components/Expertise'));
-const Stats = lazy(() => import('./components/Stats'));
 const ContactCTA = lazy(() => import('./components/ContactCTA'));
 const Portfolio = lazy(() => import('./components/Portfolio'));
-const ProjectRoadmap = lazy(() => import('./components/ProjectRoadmap'));
+const PricingSection = lazy(() => import('./components/PricingSection'));
 const CasesDrawer = lazy(() => import('./components/CasesDrawer'));
-const CalculatorModal = lazy(() => import('./components/CalculatorModal'));
 const CallbackModal = lazy(() => import('./components/CallbackModal'));
 const MessageModal = lazy(() => import('./components/MessageModal'));
 const LeadPanel = lazy(() => import('./components/LeadPanel'));
 const QuickHelpChat = lazy(() => import('./components/QuickHelpChat'));
-const Testimonials = lazy(() => import('./components/Testimonials'));
 const FAQ = lazy(() => import('./components/FAQ'));
 
 const LOCAL_STORAGE_KEY = 'digital_agency_crm_leads';
@@ -79,13 +75,12 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
     initialIsNotFound ??
     (typeof window !== 'undefined' && !HOME_PATHS.has(window.location.pathname.toLowerCase()));
 
-  const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
   const [isCallbackOpen, setIsCallbackOpen] = useState(false);
   const [isCasesOpen, setIsCasesOpen] = useState(false);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [isLeadPanelOpen, setIsLeadPanelOpen] = useState(false);
-  const [calculatorService, setCalculatorService] = useState('');
   const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
+  const [orderService, setOrderService] = useState('');
   const [leads, setLeads] = useState<LeadSubmission[]>([]);
   const [showBelowFold, setShowBelowFold] = useState(false);
 
@@ -102,7 +97,7 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
     const reveal = () => setShowBelowFold(true);
     const events = ['scroll', 'touchstart', 'pointerdown', 'keydown'] as const;
     events.forEach((ev) => window.addEventListener(ev, reveal, { once: true, passive: true }));
-    const timer = window.setTimeout(reveal, 1800);
+    const timer = window.setTimeout(reveal, 150);
 
     return () => {
       events.forEach((ev) => window.removeEventListener(ev, reveal));
@@ -152,7 +147,7 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
   };
 
   // Submission handler for Contact Form or Calculator
-  const handleAddLead = (rawLead: { name: string; phone: string; service: string; budget?: string; timeline?: string }) => {
+  const handleAddLead = (rawLead: { name: string; phone: string; service: string; budget?: string; timeline?: string; alreadySynced?: boolean }) => {
     const now = new Date();
     const formattedDate = now.toLocaleString('uk-UA', {
       day: '2-digit',
@@ -190,31 +185,19 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
       // ignore
     }
 
-    // Send email notification to cicatrix74@gmail.com via FormSubmit.co
-    fetch('https://formsubmit.co/ajax/cicatrix74@gmail.com', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        "Ім'я Клієнта": rawLead.name,
-        "Телефон": rawLead.phone,
-        "Послуга": rawLead.service,
-        "Орієнтовний бюджет": rawLead.budget || 'Під розрахунок',
-        "Бажаний термін": rawLead.timeline || 'Не вказано',
-        "_subject": `🔥 Kray Digital: Нова заявка від ${rawLead.name}`,
-        "_captcha": "false",
-        "_template": "box"
-      })
-    })
-    .then(response => response.json())
-    .then(data => {
-      console.log('Лист успішно надіслано на пошту:', data);
-    })
-    .catch(error => {
-      console.error('Помилка надсилання листа:', error);
-    });
+    if (!rawLead.alreadySynced) {
+      fetch('/api/leads/quick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: rawLead.name,
+          phone: rawLead.phone,
+          service: rawLead.service,
+        }),
+      }).catch((err) => {
+        console.error('Помилка надсилання заявки:', err);
+      });
+    }
   };
 
   // Lead panel actions
@@ -299,8 +282,8 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
   };
 
   const handleOpenCalculatorWithService = (serviceName: string) => {
-    setCalculatorService(serviceName);
-    setIsCalculatorOpen(true);
+    setOrderService(serviceName);
+    setIsMessageModalOpen(true);
   };
 
   const handleOpenCasesWithCase = (caseId: string | null) => {
@@ -331,23 +314,18 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
             {/* Hero Banner section */}
             <Hero 
               onOpenCalculator={() => handleOpenCalculatorWithService('')} 
-              onOpenCases={() => handleScrollToSection('portfolio-section')} 
+              onOpenCases={() => handleScrollToSection('portfolio-section')}
+              onQuickLead={handleAddLead}
             />
 
             {/* Below-the-fold sections + Footer deferred together so Footer never flashes under Hero */}
             {showBelowFold && (
               <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
-                <Expertise onSelectService={handleOpenCalculatorWithService} />
-                <ProjectRoadmap 
-                  onOpenCalculator={handleOpenCalculatorWithService}
+                <PricingSection
+                  onSelectService={handleOpenCalculatorWithService}
                   onScrollToContact={() => handleScrollToSection('contact-cta-section')}
                 />
-                <Stats />
                 <Portfolio onOpenCase={handleOpenCasesWithCase} />
-                <Testimonials 
-                  onOpenCase={handleOpenCasesWithCase}
-                  onScrollToContact={() => handleScrollToSection('contact-cta-section')}
-                />
                 <FAQ 
                   onScrollToContact={() => handleScrollToSection('contact-cta-section')}
                   onOpenCalculator={handleOpenCalculatorWithService}
@@ -392,17 +370,6 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
       </Suspense>
 
       <Suspense fallback={null}>
-        {isCalculatorOpen && (
-          <CalculatorModal 
-            isOpen={isCalculatorOpen} 
-            onClose={() => setIsCalculatorOpen(false)} 
-            onSubmitLead={handleAddLead}
-            initialService={calculatorService}
-          />
-        )}
-      </Suspense>
-
-      <Suspense fallback={null}>
         {isCallbackOpen && (
           <CallbackModal
             isOpen={isCallbackOpen}
@@ -416,6 +383,7 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
         {isMessageModalOpen && (
           <MessageModal
             isOpen={isMessageModalOpen}
+            initialService={orderService}
             onClose={() => setIsMessageModalOpen(false)}
             onSubmitLead={handleAddLead}
           />

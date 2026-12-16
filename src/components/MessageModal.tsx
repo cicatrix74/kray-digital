@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { X, MessageSquare, CheckCircle2, Send } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { normalizePhoneE164, detectContactType, getContactLiveError } from '../utils/contactValidation';
 
 interface MessageModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialService?: string;
   onSubmitLead: (lead: {
     name: string;
     phone: string;
     service: string;
+    alreadySynced?: boolean;
   }) => void;
 }
 
@@ -20,13 +23,39 @@ const TEXTS = {
     nameLabel: "Ваше ім'я",
     namePlaceholder: 'Олександр',
     contactLabel: 'Телефон або Telegram / Email',
-    contactPlaceholder: '+38 (0__) ___-__-__ або @username',
+    contactPlaceholder: '+380..., @username або email',
+    contactHint: 'Телефон обов’язково з + (напр. +380...), @username чи email',
     msgLabel: 'Який сайт потрібен?',
     msgPlaceholder: 'Наприклад: лендінг, інтернет-магазин або корпоративний сайт...',
-    submit: 'Замовити сайт',
-    errName: "Вкажіть ім'я",
-    errContact: 'Вкажіть контакт для зв’язку',
-    errMsg: 'Коротко опишіть задачу',
+    submit: 'Замовити',
+    verifyTitle: 'Підтвердження контакту',
+    verifyEmailDesc: 'Ми надіслали 4-значний код на',
+    verifyTgDesc: 'Натисніть кнопку нижче, запустіть Telegram-бота та отримайте 4-значний код (або підтвердьте в 1 клік):',
+    verifyPhoneDesc: 'Натисніть кнопку нижче, відкрийте Telegram-бота та натисніть «Поділитися номером» для безкоштовного підтвердження:',
+    openBotBtn: 'Відкрити Telegram-бота',
+    openWebBotBtn: 'Відкрити у Telegram Web',
+    copyCmdBtn: 'Скопіювати команду для бота',
+    copiedCmd: 'Команду скопійовано — вставте в чат з ботом',
+    codeLabel: 'Введіть 4-значний код',
+    confirmBtn: 'Підтвердити та відправити',
+    backBtn: 'Назад',
+    errCode: 'Невірний або прострочений 4-значний код',
+    errEmailDomain: 'Домен цієї пошти не існує — перевірте адресу',
+    errBotNotSet: 'Telegram-бот ще не підключений на сервері (потрібен TELEGRAM_BOT_TOKEN).',
+    waitingBot: 'Очікуємо підтвердження з Telegram...',
+    errName: "Вкажіть коректне ім'я (мінімум 2 літери, без набору випадкових символів)",
+    errContact: 'Почніть телефон з + (напр. +380...), або введіть @telegram чи email',
+    errContactNeedPlus: 'Почніть номер обов’язково з + (напр. +380...)',
+    errContactDigits: 'Невірна кількість цифр або код країни для цього номера',
+    errContactSameDigits: 'Номер не може складатися з однакових цифр',
+    errContactTg: 'Telegram: мінімум 4 латинські символи після @',
+    errContactEmail: 'Допишіть коректний email (напр. name@gmail.com)',
+    errMsg: 'Коротко опишіть задачу (мінімум 5 символів)',
+    okPhone: 'Єдиний формат телефону',
+    okTg: 'Формат Telegram коректний — надішлемо код у бот',
+    okEmail: 'Поштовий домен підтверджено сервером — можна надсилати код',
+    checkingEmail: 'Перевіряємо існування поштового домену...',
+    errEmailSend: 'Не вдалося надіслати код на пошту. Перевірте адресу або спробуйте Telegram.',
     successTitle: 'Заявку прийнято!',
     successDesc: 'Дякуємо! Ми отримали ваше замовлення та зв’яжемося з вами у робочий час.',
     closeBtn: 'Закрити',
@@ -38,13 +67,39 @@ const TEXTS = {
     nameLabel: 'Ваше имя',
     namePlaceholder: 'Александр',
     contactLabel: 'Телефон или Telegram / Email',
-    contactPlaceholder: '+38 (0__) ___-__-__ или @username',
+    contactPlaceholder: '+380..., @username или email',
+    contactHint: 'Телефон обязательно с + (напр. +380...), @username либо email',
     msgLabel: 'Какой сайт нужен?',
     msgPlaceholder: 'Например: лендинг, интернет-магазин или корпоративный сайт...',
-    submit: 'Заказать сайт',
-    errName: 'Укажите имя',
-    errContact: 'Укажите контакт для связи',
-    errMsg: 'Кратко опишите задачу',
+    submit: 'Заказать',
+    verifyTitle: 'Подтверждение контакта',
+    verifyEmailDesc: 'Мы отправили 4-значный код на',
+    verifyTgDesc: 'Нажмите кнопку ниже, запустите Telegram-бота и получите 4-значный код (или подтвердите в 1 клик):',
+    verifyPhoneDesc: 'Нажмите кнопку ниже, откройте Telegram-бота и нажмите «Поделиться номером» для бесплатного подтверждения:',
+    openBotBtn: 'Открыть Telegram-бота',
+    openWebBotBtn: 'Открыть в Telegram Web',
+    copyCmdBtn: 'Скопировать команду для бота',
+    copiedCmd: 'Команда скопирована — вставьте в чат с ботом',
+    codeLabel: 'Введите 4-значный код',
+    confirmBtn: 'Подтвердить и отправить',
+    backBtn: 'Назад',
+    errCode: 'Неверный или просроченный 4-значный код',
+    errEmailDomain: 'Домен этой почты не существует — проверьте адрес',
+    errBotNotSet: 'Telegram-бот ещё не подключён на сервере (нужен TELEGRAM_BOT_TOKEN).',
+    waitingBot: 'Ожидаем подтверждение из Telegram...',
+    errName: 'Укажите корректное имя (минимум 2 буквы, без случайного набора символов)',
+    errContact: 'Начните телефон с + (напр. +380...), или введите @telegram либо email',
+    errContactNeedPlus: 'Начните номер обязательно с + (напр. +380...)',
+    errContactDigits: 'Неверное количество цифр или код страны для этого номера',
+    errContactSameDigits: 'Номер не может состоять из одинаковых цифр',
+    errContactTg: 'Telegram: минимум 4 латинских символа после @',
+    errContactEmail: 'Допишите корректный email (напр. name@gmail.com)',
+    errMsg: 'Кратко опишите задачу (минимум 5 символов)',
+    okPhone: 'Единый формат телефона',
+    okTg: 'Формат Telegram корректен — отправим код в бот',
+    okEmail: 'Почтовый домен подтверждён сервером — можно отправлять код',
+    checkingEmail: 'Проверяем существование почтового домена...',
+    errEmailSend: 'Не удалось отправить код на почту. Проверьте адрес или выберите Telegram.',
     successTitle: 'Заявка принята!',
     successDesc: 'Спасибо! Мы получили ваш заказ и свяжемся с вами в рабочее время.',
     closeBtn: 'Закрыть',
@@ -56,38 +111,141 @@ const TEXTS = {
     nameLabel: 'Your Name',
     namePlaceholder: 'Alex',
     contactLabel: 'Phone or Telegram / Email',
-    contactPlaceholder: '+38 (0__) ___-__-__ or @username',
+    contactPlaceholder: '+380..., @username or email',
+    contactHint: 'Phone must start with + (e.g. +380...), @username or email',
     msgLabel: 'What kind of website do you need?',
     msgPlaceholder: 'E.g. landing page, e-commerce store, or corporate website...',
-    submit: 'Order Website',
-    errName: 'Please enter your name',
-    errContact: 'Please enter a contact',
-    errMsg: 'Please describe your project',
+    submit: 'Order',
+    verifyTitle: 'Verify your contact',
+    verifyEmailDesc: 'We sent a 4-digit code to',
+    verifyTgDesc: 'Click below to start our Telegram bot and receive your 4-digit code (auto-verifies in 1 click):',
+    verifyPhoneDesc: 'Click below to open our Telegram bot and tap "Share phone number" for instant free verification:',
+    openBotBtn: 'Open Telegram Bot',
+    openWebBotBtn: 'Open in Telegram Web',
+    copyCmdBtn: 'Copy bot command',
+    copiedCmd: 'Command copied — paste in bot chat',
+    codeLabel: 'Enter 4-digit code',
+    confirmBtn: 'Verify & Submit',
+    backBtn: 'Back',
+    errCode: 'Invalid or expired 4-digit code',
+    errEmailDomain: 'This email domain does not exist — please check the address',
+    errBotNotSet: 'Telegram bot is not configured on the server yet (TELEGRAM_BOT_TOKEN missing).',
+    waitingBot: 'Waiting for Telegram confirmation...',
+    errName: 'Please enter a valid name (at least 2 letters)',
+    errContact: 'Start phone with + (e.g. +380...), or enter @telegram or email',
+    errContactNeedPlus: 'Phone number must start with + (e.g. +380...)',
+    errContactDigits: 'Invalid digit count or country code for this number',
+    errContactSameDigits: 'Number cannot consist of identical digits',
+    errContactTg: 'Telegram: at least 4 Latin characters after @',
+    errContactEmail: 'Enter a valid email (e.g. name@gmail.com)',
+    errMsg: 'Please describe your project (at least 5 characters)',
+    okPhone: 'Unified phone format',
+    okTg: 'Valid Telegram format — code via bot',
+    okEmail: 'Email domain verified by server — ready to send code',
+    checkingEmail: 'Checking email domain on server...',
+    errEmailSend: 'Could not send email code. Check address or use Telegram.',
     successTitle: 'Request Received!',
     successDesc: 'Thank you! We received your order and will respond during business hours.',
     closeBtn: 'Close',
   }
 };
 
-export default function MessageModal({ isOpen, onClose, onSubmitLead }: MessageModalProps) {
+function isValidName(raw: string): boolean {
+  const s = raw.trim();
+  if (s.length < 2 || s.length > 50) return false;
+  if (!/^[a-zA-Zа-яА-ЯіІїЇєЄґҐ'’\-\s]+$/.test(s)) return false;
+  if (!/[аеєиіїоуюяёэыАЕЄИІЇОУЮЯЁЭЫaeiouyAEIOUY]/.test(s)) return false;
+  if (/(.)\1{2,}/i.test(s)) return false;
+  return true;
+}
+
+export default function MessageModal({ isOpen, onClose, initialService = '', onSubmitLead }: MessageModalProps) {
   const { language } = useLanguage();
   const txt = TEXTS[language] || TEXTS.uk;
 
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
+  const [contactTouched, setContactTouched] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [verifyStep, setVerifyStep] = useState<{
+    sessionId: string;
+    mode: 'email' | 'telegram' | 'phone';
+    botUrl: string;
+    botConfigured: boolean;
+  } | null>(null);
+  const [botOpened, setBotOpened] = useState(false);
+  const [cmdCopied, setCmdCopied] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setName('');
       setContact('');
-      setMessage('');
+      setNameTouched(false);
+      setContactTouched(false);
+      setSubmitAttempted(false);
+      setMessage(initialService || '');
       setError('');
       setIsSuccess(false);
+      setIsSending(false);
+      setVerifyStep(null);
+      setBotOpened(false);
+      setCmdCopied(false);
+      setCodeInput('');
     }
-  }, [isOpen]);
+  }, [isOpen, initialService]);
+
+  const confirmVerification = async (sid: string, code: string) => {
+    if (isSending) return;
+    setIsSending(true);
+    setError('');
+    try {
+      const resp = await fetch('/api/verify/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: sid, code }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.success) {
+        setError(txt.errCode);
+        setIsSending(false);
+        return;
+      }
+      onSubmitLead({
+        name: name.trim(),
+        phone: data.verifiedContact || contact.trim(),
+        service: message.trim().slice(0, 140),
+        alreadySynced: true,
+      });
+      setIsSuccess(true);
+    } catch {
+      setError(txt.errCode);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen || !verifyStep || verifyStep.mode === 'email' || !verifyStep.botConfigured || isSuccess) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await fetch(`/api/verify/status?sessionId=${encodeURIComponent(verifyStep.sessionId)}`);
+        const data = await res.json();
+        if (data?.verified) {
+          window.clearInterval(timer);
+          void confirmVerification(verifyStep.sessionId, '');
+        }
+      } catch {
+        // ignore polling blip
+      }
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, verifyStep, isSuccess]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -100,30 +258,98 @@ export default function MessageModal({ isOpen, onClose, onSubmitLead }: MessageM
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const contactType = detectContactType(contact);
+  const normalizedPhone = contactType === 'phone' ? normalizePhoneE164(contact) : null;
+  const nameValid = isValidName(name);
+  const [emailDomainStatus, setEmailDomainStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
+  const liveContactError =
+    contactType === 'email' && emailDomainStatus === 'invalid'
+      ? txt.errEmailDomain
+      : getContactLiveError(contact, txt);
+  const isFormReady =
+    nameValid &&
+    Boolean(contactType) &&
+    (contactType !== 'email' || emailDomainStatus === 'valid') &&
+    message.trim().length >= 5;
+
+  useEffect(() => {
+    if (!isOpen || contactType !== 'email') {
+      setEmailDomainStatus('idle');
+      return;
+    }
+    const emailVal = contact.trim();
+    setEmailDomainStatus('checking');
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/verify/check-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: emailVal }),
+        });
+        const data = await res.json();
+        setEmailDomainStatus(data?.success ? 'valid' : 'invalid');
+      } catch {
+        setEmailDomainStatus('idle');
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, contact, contactType]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return setError(txt.errName);
-    if (!contact.trim()) return setError(txt.errContact);
-    if (!message.trim()) return setError(txt.errMsg);
+    setSubmitAttempted(true);
+    if (!nameValid) return setError(txt.errName);
+    if (!contactType) return setError(txt.errContact);
+    if (contactType === 'email' && emailDomainStatus === 'invalid') return setError(txt.errEmailDomain);
+    if (message.trim().length < 5) return setError(txt.errMsg);
 
     setError('');
-    onSubmitLead({
-      name: name.trim(),
-      phone: contact.trim(),
-      service: `Сообщение (нерабочее время): ${message.trim().slice(0, 140)}`,
-    });
-    setIsSuccess(true);
+    setIsSending(true);
+    try {
+      const resp = await fetch('/api/verify/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          contact: normalizedPhone || contact.trim(),
+          contactType,
+          service: message.trim().slice(0, 300),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.success) {
+        if (data?.error === 'invalid_email_domain') setError(txt.errEmailDomain);
+        else if (data?.error === 'email_send_failed') setError(txt.errEmailSend);
+        else setError(txt.errContact);
+        return;
+      }
+      setBotOpened(false);
+      setVerifyStep({
+        sessionId: data.sessionId,
+        mode: data.mode,
+        botUrl: data.botUrl || '',
+        botConfigured: Boolean(data.botConfigured),
+      });
+    } catch {
+      setError(txt.errContact);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleConfirmSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!verifyStep) return;
+    if (!/^\d{4}$/.test(codeInput.trim())) {
+      setError(txt.errCode);
+      return;
+    }
+    void confirmVerification(verifyStep.sessionId, codeInput.trim());
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#070a12]/80 backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md bg-[#111726] border border-[#3b494b]/40 rounded-2xl p-6 shadow-2xl relative text-white"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#070a12]/80 backdrop-blur-md">
+      <div className="w-full max-w-md bg-[#111726] border border-[#3b494b]/40 rounded-2xl p-6 shadow-2xl relative text-white">
         <button
           type="button"
           onClick={onClose}
@@ -148,8 +374,111 @@ export default function MessageModal({ isOpen, onClose, onSubmitLead }: MessageM
               {txt.closeBtn}
             </button>
           </div>
+        ) : verifyStep ? (
+          <form onSubmit={handleConfirmSubmit} noValidate className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>{txt.verifyTitle}</span>
+            </div>
+
+            {verifyStep.mode === 'email' ? (
+              <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                {txt.verifyEmailDesc} <strong className="text-white">{contact.trim()}</strong>
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  {verifyStep.mode === 'phone' ? txt.verifyPhoneDesc : txt.verifyTgDesc}
+                </p>
+                {verifyStep.botConfigured && verifyStep.botUrl ? (
+                  <div className="space-y-2">
+                    <a
+                      href={verifyStep.botUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setBotOpened(true)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#229ED9]/20 border border-[#229ED9]/50 hover:bg-[#229ED9]/30 text-sky-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>{txt.openBotBtn}</span>
+                    </a>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <a
+                        href={`https://web.telegram.org/k/#?tgaddr=${encodeURIComponent(
+                          verifyStep.botUrl.replace(/^https:\/\/t\.me\/([^?]+)\?start=(.+)$/, 'tg://resolve?domain=$1&start=$2')
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setBotOpened(true)}
+                        className="text-sky-400/90 hover:text-sky-300 underline underline-offset-2"
+                      >
+                        {txt.openWebBotBtn}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(`/start verify_${verifyStep.sessionId}`);
+                          setBotOpened(true);
+                          setCmdCopied(true);
+                          window.setTimeout(() => setCmdCopied(false), 3000);
+                        }}
+                        className="text-gray-400 hover:text-white underline underline-offset-2 cursor-pointer"
+                      >
+                        {cmdCopied ? txt.copiedCmd : txt.copyCmdBtn}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
+                    {txt.errBotNotSet}
+                  </div>
+                )}
+                {verifyStep.botConfigured && botOpened && (
+                  <div className="text-[11px] text-cyan-300/80 text-center">{txt.waitingBot}</div>
+                )}
+              </div>
+            )}
+
+            {(verifyStep.mode === 'email' || botOpened) && (
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.codeLabel} *</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  required
+                  value={codeInput}
+                  onChange={(e) => { setCodeInput(e.target.value.replace(/\D/g, '').slice(0, 4)); if (error) setError(''); }}
+                  placeholder="----"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border border-white/15 focus:border-brand-primary-container outline-none text-center text-lg tracking-[0.4em] font-mono text-white"
+                />
+              </div>
+            )}
+
+            {error && <div className="text-xs font-semibold text-red-400">{error}</div>}
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => { setVerifyStep(null); setBotOpened(false); setCodeInput(''); setError(''); }}
+                className="px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-semibold text-xs sm:text-sm cursor-pointer"
+              >
+                {txt.backBtn}
+              </button>
+              {(verifyStep.mode === 'email' || botOpened) && (
+                <button
+                  type="submit"
+                  disabled={isSending || codeInput.trim().length !== 4}
+                  className="flex-1 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041322] font-extrabold text-sm flex items-center justify-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{txt.confirmBtn}</span>
+                </button>
+              )}
+            </div>
+          </form>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
               <MessageSquare className="w-3.5 h-3.5" />
               <span>{txt.badge}</span>
@@ -160,33 +489,86 @@ export default function MessageModal({ isOpen, onClose, onSubmitLead }: MessageM
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.nameLabel}</label>
+              <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.nameLabel} *</label>
               <input
                 type="text"
+                required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                onFocus={() => setNameTouched(false)}
+                onBlur={() => { if (name.trim()) setNameTouched(true); }}
                 placeholder={txt.namePlaceholder}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border border-white/10 focus:border-brand-primary-container outline-none text-sm text-white"
+                className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
+                  name.trim()
+                    ? nameValid
+                      ? 'border-emerald-500/60 focus:border-emerald-400'
+                      : (nameTouched || submitAttempted)
+                      ? 'border-rose-500/60 focus:border-rose-400'
+                      : 'border-white/10 focus:border-brand-primary-container'
+                    : 'border-white/10 focus:border-brand-primary-container'
+                }`}
               />
+              {name.trim() && !nameValid && (nameTouched || submitAttempted) && (
+                <div className="mt-1.5 text-[11px] font-semibold text-rose-400">{txt.errName}</div>
+              )}
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.contactLabel}</label>
+            <div className="relative">
+              <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.contactLabel} *</label>
               <input
                 type="text"
+                required
                 value={contact}
-                onChange={(e) => setContact(e.target.value)}
+                onChange={(e) => { setContact(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                onFocus={() => setContactTouched(false)}
+                onBlur={() => { if (contact.trim()) setContactTouched(true); }}
                 placeholder={txt.contactPlaceholder}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border border-white/10 focus:border-brand-primary-container outline-none text-sm text-white"
+                className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
+                  contact.trim()
+                    ? contactType && emailDomainStatus !== 'invalid'
+                      ? 'border-emerald-500/60 focus:border-emerald-400'
+                      : 'border-rose-500/60 focus:border-rose-400'
+                    : 'border-white/10 focus:border-brand-primary-container'
+                }`}
               />
+              {contact.trim() && liveContactError && (
+                <div
+                  role="tooltip"
+                  className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
+                >
+                  <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
+                  {liveContactError}
+                </div>
+              )}
+              {!contact.trim() ? (
+                <div className="mt-1.5 text-[11px] text-gray-400">{txt.contactHint}</div>
+              ) : contactType === 'email' && emailDomainStatus === 'checking' ? (
+                <div className="mt-1.5 text-[11px] font-semibold text-cyan-300">{txt.checkingEmail}</div>
+              ) : contactType && emailDomainStatus !== 'invalid' ? (
+                <div className="mt-1.5 text-[11px] font-semibold flex items-center gap-1 text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {contactType === 'phone'
+                      ? `${txt.okPhone}: ${normalizedPhone}`
+                      : contactType === 'telegram'
+                      ? txt.okTg
+                      : txt.okEmail}
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-1.5 text-[11px] text-transparent select-none" aria-hidden="true">
+                  {txt.contactHint}
+                </div>
+              )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.msgLabel}</label>
+              <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.msgLabel} *</label>
               <textarea
                 rows={3}
+                required
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(e) => { setMessage(e.target.value); if (error) setError(''); }}
                 placeholder={txt.msgPlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border border-white/10 focus:border-brand-primary-container outline-none text-sm text-white resize-none"
               />
@@ -196,7 +578,8 @@ export default function MessageModal({ isOpen, onClose, onSubmitLead }: MessageM
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041322] font-extrabold text-sm flex items-center justify-center gap-2 hover:brightness-110 transition-all cursor-pointer"
+              disabled={!isFormReady || isSending}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041322] font-extrabold text-sm flex items-center justify-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100"
             >
               <Send className="w-4 h-4" />
               <span>{txt.submit}</span>

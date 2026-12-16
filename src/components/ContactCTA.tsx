@@ -1,7 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, Zap, Send, Check } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  CONTACT_UI_TEXTS,
+  isValidName,
+  normalizePhoneE164,
+  detectContactType,
+  getContactLiveError,
+} from '../utils/contactValidation';
 
 interface ContactCTAProps {
   onSubmitLead: (lead: { name: string; phone: string; service: string }) => void;
@@ -13,99 +20,71 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [service, setService] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const contactInputRef = useRef<HTMLInputElement>(null);
 
-  const [verifyStep, setVerifyStep] = useState<'idle' | 'pending' | 'needs_config' | 'verified'>('idle');
-  const [verifyToken, setVerifyToken] = useState<string | null>(null);
-  const [verifyBotUrl, setVerifyBotUrl] = useState<string | null>(null);
+  const cTxt = CONTACT_UI_TEXTS[language] || CONTACT_UI_TEXTS.uk;
+  const nameValid = isValidName(name);
+  const contactType = detectContactType(phone);
+  const normalizedPhone = contactType === 'phone' ? normalizePhoneE164(phone) : null;
+  const liveContactError =
+    contactType === 'email' && emailStatus === 'invalid'
+      ? cTxt.errEmailDomain
+      : getContactLiveError(phone, cTxt);
+  const hasStartedTyping = Boolean(name.trim() || phone.trim());
+  const isFormReady =
+    nameValid &&
+    Boolean(contactType) &&
+    (contactType !== 'email' || emailStatus === 'valid');
 
   // Initialize service choice on language load or change
   useEffect(() => {
     setService(t.contact.opt1);
   }, [t]);
 
-  // Poll Telegram verification status while pending
   useEffect(() => {
-    if (verifyStep !== 'pending' || !verifyToken) return;
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch(`/api/verify-phone/status?token=${encodeURIComponent(verifyToken)}`);
-        const data = await res.json();
-        if (data && data.status === 'verified' && data.verifiedPhone) {
-          clearInterval(interval);
-          setPhone(data.verifiedPhone);
-          setVerifyStep('verified');
-          onSubmitLead({
-            name,
-            phone: data.verifiedPhone,
-            service
-          });
-          setIsSubmitting(false);
-          setIsSuccess(true);
-        }
-      } catch {
-        // ignore transient network errors during polling
-      }
-    }, 2000);
-    return () => clearInterval(interval);
-  }, [verifyStep, verifyToken, name, service, onSubmitLead]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const newErrors: Record<string, string> = {};
-
-    if (!name.trim()) {
-      newErrors.name = t.contact.err_name;
-    }
-    if (!phone.trim()) {
-      newErrors.phone = t.contact.err_phone;
-    } else {
-      const numericCount = phone.replace(/\D/g, '').length;
-      if (numericCount < 9) {
-        newErrors.phone = t.contact.err_phone_short;
-      }
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
+    if (contactType !== 'email') {
+      setEmailStatus('idle');
       return;
     }
+    const emailVal = phone.trim();
+    setEmailStatus('checking');
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/verify/check-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: emailVal }),
+        });
+        const data = await res.json();
+        setEmailStatus(data?.success ? 'valid' : 'invalid');
+      } catch {
+        setEmailStatus('idle');
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [phone, contactType]);
 
-    setErrors({});
-
-    if (verifyStep === 'verified') {
-      setIsSubmitting(true);
-      onSubmitLead({ name, phone, service });
-      setIsSubmitting(false);
-      setIsSuccess(true);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitAttempted(true);
+    if (!nameValid) {
+      nameInputRef.current?.focus();
+      return;
+    }
+    if (!isFormReady) {
+      contactInputRef.current?.focus();
       return;
     }
 
     setIsSubmitting(true);
-    try {
-      const res = await fetch('/api/verify-phone/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone })
-      });
-      const data = await res.json();
-      setIsSubmitting(false);
-
-      if (data && data.needsBotConfig) {
-        setVerifyStep('needs_config');
-        return;
-      }
-
-      if (data && data.success && data.token && data.botUrl) {
-        setVerifyToken(data.token);
-        setVerifyBotUrl(data.botUrl);
-        setVerifyStep('pending');
-      }
-    } catch {
-      setIsSubmitting(false);
-    }
+    onSubmitLead({ name: name.trim(), phone: normalizedPhone || phone.trim(), service });
+    setIsSubmitting(false);
+    setIsSuccess(true);
   };
 
   const bullets = [
@@ -196,39 +175,89 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                   <motion.form
                     key="form"
                     onSubmit={handleSubmit}
+                    noValidate
                     initial={{ opacity: 1 }}
                     exit={{ opacity: 0, y: -10 }}
                     className="space-y-4"
                     id="cta-form"
                   >
-                    <div>
+                    <div className="relative">
                       <label htmlFor="cta-name" className="block text-xs font-semibold text-brand-on-surface-variant mb-1.5">
-                        {t.contact.label_name}
+                        {t.contact.label_name} *
                       </label>
                       <input
+                        ref={nameInputRef}
                         id="cta-name"
                         type="text"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => { setName(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
                         placeholder={t.contact.placeholder_name}
-                        className="w-full bg-brand-surface-container border border-brand-outline-variant/50 rounded px-4 py-3 text-xs md:text-sm text-brand-on-surface focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container outline-none transition-colors"
+                        className={`w-full bg-brand-surface-container border rounded px-4 py-3 text-xs md:text-sm text-brand-on-surface outline-none transition-colors ${
+                          name.trim()
+                            ? nameValid
+                              ? 'border-emerald-500/60 focus:border-emerald-400'
+                              : 'border-rose-500/60 focus:border-rose-400'
+                            : submitAttempted
+                            ? 'border-rose-500/60 focus:border-rose-400'
+                            : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
+                        }`}
                       />
-                      {errors.name && <p className="text-[11px] text-red-400 mt-1">{errors.name}</p>}
+                      {((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
+                        <div
+                          role="tooltip"
+                          className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
+                        >
+                          <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
+                          {!name.trim() ? t.contact.err_name : cTxt.errName}
+                        </div>
+                      )}
                     </div>
 
-                    <div>
+                    <div className="relative">
                       <label htmlFor="cta-phone" className="block text-xs font-semibold text-brand-on-surface-variant mb-1.5">
-                        {t.contact.label_phone}
+                        {cTxt.contactLabel} *
                       </label>
                       <input
+                        ref={contactInputRef}
                         id="cta-phone"
-                        type="tel"
+                        type="text"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder={t.contact.placeholder_phone}
-                        className="w-full bg-brand-surface-container border border-brand-outline-variant/50 rounded px-4 py-3 text-xs md:text-sm text-brand-on-surface focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container outline-none transition-colors"
+                        onChange={(e) => { setPhone(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
+                        placeholder={cTxt.placeholder}
+                        className={`w-full bg-brand-surface-container border rounded px-4 py-3 text-xs md:text-sm text-brand-on-surface outline-none transition-colors ${
+                          phone.trim()
+                            ? contactType && emailStatus !== 'invalid'
+                              ? 'border-emerald-500/60 focus:border-emerald-400'
+                              : 'border-rose-500/60 focus:border-rose-400'
+                            : submitAttempted && nameValid
+                            ? 'border-rose-500/60 focus:border-rose-400'
+                            : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
+                        }`}
                       />
-                      {errors.phone && <p className="text-[11px] text-red-400 mt-1">{errors.phone}</p>}
+                      {((phone.trim() && liveContactError) || (!phone.trim() && submitAttempted && nameValid)) && (
+                        <div
+                          role="tooltip"
+                          className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
+                        >
+                          <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
+                          {!phone.trim() ? cTxt.errContact : liveContactError}
+                        </div>
+                      )}
+                      {phone.trim() && contactType === 'email' && emailStatus === 'checking' && (
+                        <div className="mt-1.5 text-[11px] font-semibold text-cyan-300">{cTxt.checkingEmail}</div>
+                      )}
+                      {phone.trim() && contactType && emailStatus !== 'invalid' && emailStatus !== 'checking' && (
+                        <div className="mt-1.5 text-[11px] font-semibold flex items-center gap-1 text-emerald-400">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {contactType === 'phone'
+                              ? `${cTxt.okPhone}: ${normalizedPhone}`
+                              : contactType === 'telegram'
+                              ? cTxt.okTg
+                              : cTxt.okEmail}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -256,88 +285,33 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                       </div>
                     </div>
 
-                    {verifyStep === 'pending' && verifyBotUrl ? (
-                      <div className="mt-4 p-4 rounded-xl bg-[#0f172a]/90 border border-brand-primary-container/40 space-y-3">
-                        <div className="text-xs font-bold text-brand-primary-container">
-                          {language === 'ru'
-                            ? '📱 Подтверждение номера через Telegram'
-                            : language === 'en'
-                            ? '📱 Verify your phone via Telegram'
-                            : '📱 Підтвердження номера через Telegram'}
-                        </div>
-                        <p className="text-[11px] text-brand-on-surface-variant leading-relaxed">
-                          {language === 'ru'
-                            ? 'Нажмите кнопку ниже, перейдите в Telegram-бота и нажмите «Поделиться номером». Заявка отправится автоматически.'
-                            : language === 'en'
-                            ? 'Click below to open our Telegram bot and tap "Share phone number". Your request will submit automatically.'
-                            : 'Натисніть кнопку нижче, перейдіть до Telegram-бота та натисніть «Поділитися номером». Заявка відправиться автоматично.'}
-                        </p>
-                        <a
-                          href={verifyBotUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-3 px-4 rounded-lg bg-[#229ED9] hover:brightness-110 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all"
-                        >
-                          <Send className="w-4 h-4" />
-                          {language === 'ru'
-                            ? 'Открыть Telegram и подтвердить'
-                            : language === 'en'
-                            ? 'Open Telegram & Verify'
-                            : 'Відкрити Telegram і підтвердити'}
-                        </a>
-                        <div className="flex items-center justify-between text-[11px] text-brand-on-surface-variant pt-1">
-                          <span className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-brand-primary-container animate-pulse" />
-                            {language === 'ru' ? 'Ожидание подтверждения...' : language === 'en' ? 'Waiting for verification...' : 'Очікування підтвердження...'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => { setVerifyStep('idle'); setVerifyToken(null); }}
-                            className="text-brand-primary-container hover:underline cursor-pointer"
-                          >
-                            {language === 'ru' ? 'Отмена' : language === 'en' ? 'Cancel' : 'Скасувати'}
-                          </button>
-                        </div>
-                      </div>
-                    ) : verifyStep === 'needs_config' ? (
-                      <div className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-400/40 space-y-2 text-[11px] text-amber-200">
-                        <div className="font-bold">
-                          {language === 'ru'
-                            ? '⚙️ Требуется токен Telegram-бота (.env)'
-                            : language === 'en'
-                            ? '⚙️ Telegram Bot token required in .env'
-                            : '⚙️ Потрібен токен Telegram-бота у .env'}
-                        </div>
-                        <p className="leading-relaxed opacity-90">
-                          {language === 'ru'
-                            ? 'Создайте бота через @BotFather и добавьте в локальный файл .env переменные TELEGRAM_BOT_TOKEN и TELEGRAM_BOT_USERNAME, затем перезапустите сервер.'
-                            : language === 'en'
-                            ? 'Create a bot via @BotFather and add TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME to your local .env file, then restart the server.'
-                            : 'Створіть бота через @BotFather і додайте в локальний файл .env змінні TELEGRAM_BOT_TOKEN та TELEGRAM_BOT_USERNAME, після чого перезапустіть сервер.'}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setVerifyStep('idle')}
-                          className="text-brand-primary-container font-semibold hover:underline cursor-pointer"
-                        >
-                          {language === 'ru' ? 'Закрыть' : language === 'en' ? 'Close' : 'Закрити'}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full mt-6 bg-brand-primary-container text-[#00363a] font-bold text-xs sm:text-sm py-4 rounded hover:brightness-110 active:scale-[0.98] transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        {isSubmitting ? (
-                          <div className="w-4 h-4 border-2 border-[#00363a] border-t-transparent rounded-full animate-spin" />
-                        ) : (
-                          <>
-                            <Send className="w-4 h-4" /> {t.contact.btn_submit}
-                          </>
-                        )}
-                      </button>
-                    )}
+                    <button
+                      type="submit"
+                      disabled={isSubmitting || (hasStartedTyping && !isFormReady)}
+                      className="w-full mt-6 bg-brand-primary-container text-[#00363a] font-bold text-xs sm:text-sm py-4 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                    >
+                      {isSubmitting ? (
+                        <div className="w-4 h-4 border-2 border-[#00363a] border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" /> {t.contact.btn_submit}
+                        </>
+                      )}
+                    </button>
+
+                    <a
+                      href="https://t.me/kray_digital_dev"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full mt-2.5 py-2.5 px-4 rounded-xl border border-cyan-500/30 bg-cyan-500/5 hover:bg-cyan-500/15 text-cyan-300 font-semibold text-xs flex items-center justify-center gap-2 transition-all"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {language === 'ru'
+                        ? 'Или написать сразу в Telegram (ответ за 10 мин)'
+                        : language === 'en'
+                        ? 'Or message directly on Telegram (reply in 10 min)'
+                        : 'Або написати одразу в Telegram (відповідь за 10 хв)'}
+                    </a>
 
                     <p className="text-[10px] text-brand-on-surface-variant text-center mt-3 opacity-75 leading-relaxed">
                       {disclaimerText}
@@ -369,9 +343,6 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                       type="button"
                       onClick={() => {
                         setIsSuccess(false);
-                        setVerifyStep('idle');
-                        setVerifyToken(null);
-                        setVerifyBotUrl(null);
                         setName('');
                         setPhone('');
                       }}

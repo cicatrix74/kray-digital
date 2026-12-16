@@ -38,7 +38,7 @@ const COPY: Record<
       {
         label: 'Графики света',
         desc: 'Днепр и область • LIVE',
-        href: '/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/',
+        href: '/svitlo-dnipro/',
         accent: 'from-emerald-400 to-cyan-400',
       },
       {
@@ -74,7 +74,7 @@ const COPY: Record<
       {
         label: 'Графіки світла',
         desc: 'Дніпро та область • LIVE',
-        href: '/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/',
+        href: '/svitlo-dnipro/',
         accent: 'from-emerald-400 to-cyan-400',
       },
       {
@@ -110,7 +110,7 @@ const COPY: Record<
       {
         label: 'Power Outages',
         desc: 'Dnipro & region • LIVE',
-        href: '/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/',
+        href: '/svitlo-dnipro/',
         accent: 'from-emerald-400 to-cyan-400',
       },
       {

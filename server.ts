@@ -669,6 +669,7 @@ app.post('/api/sync-live', async (_req, res) => {
 });
 
 const SHEETS_WEBHOOK_URL = (process.env.SHEETS_WEBHOOK_URL || '').trim();
+const LEADS_SHEETS_WEBHOOK_URL = (process.env.LEADS_SHEETS_WEBHOOK_URL || SHEETS_WEBHOOK_URL).trim();
 const SHEETS_SECRET = (process.env.SHEETS_SECRET || '').trim();
 
 async function fetchFromGoogleSheets(params: Record<string, string>): Promise<any> {
@@ -683,17 +684,350 @@ async function fetchFromGoogleSheets(params: Record<string, string>): Promise<an
   }
 }
 
-async function syncToGoogleSheets(payload: Record<string, any>): Promise<void> {
-  if (!SHEETS_WEBHOOK_URL || !SHEETS_SECRET) return;
+async function syncToGoogleSheets(payload: Record<string, any>): Promise<any> {
+  const isLeadOrMail = payload.type === 'send_email_code' || payload.type === 'lead';
+  const targetUrl = isLeadOrMail ? LEADS_SHEETS_WEBHOOK_URL : SHEETS_WEBHOOK_URL;
+  if (!targetUrl) return null;
   try {
-    await fetch(SHEETS_WEBHOOK_URL, {
+    const res = await fetch(targetUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, token: SHEETS_SECRET }),
-      signal: AbortSignal.timeout(4500),
+      body: JSON.stringify(SHEETS_SECRET ? { ...payload, token: SHEETS_SECRET } : payload),
+      signal: AbortSignal.timeout(8000),
     });
-  } catch { /* ignore */ }
+    if (!res.ok) return null;
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      console.error('[sheets] Non-JSON response from Apps Script:', text.slice(0, 300));
+      return null;
+    }
+  } catch {
+    return null;
+  }
 }
+
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  'mailinator.com', 'tempmail.com', 'yopmail.com', 'guerrillamail.com',
+  '10minutemail.com', 'trashmail.com', 'sharklasers.com', 'throwawaymail.com',
+  'temp-mail.org', 'getnada.com', 'dispostable.com', 'fakeinbox.com',
+]);
+
+async function checkEmailDomainDeliverable(email: string): Promise<{ ok: boolean; reason?: string }> {
+  const parts = email.trim().toLowerCase().split('@');
+  if (parts.length !== 2) return { ok: false, reason: 'invalid_format' };
+  const [local, domain] = parts;
+  if (!local || !domain || domain.length < 3 || !domain.includes('.')) {
+    return { ok: false, reason: 'invalid_format' };
+  }
+  if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
+    return { ok: false, reason: 'disposable' };
+  }
+  try {
+    const dohRes = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=MX`, {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (dohRes.ok) {
+      const doh = await dohRes.json();
+      if (doh?.Status === 3) return { ok: false, reason: 'no_mx' }; // NXDOMAIN
+      if (Array.isArray(doh?.Answer) && doh.Answer.length > 0) return { ok: true };
+      // Check A record fallback for domains without explicit MX
+      const aRes = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`, {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (aRes.ok) {
+        const aDoh = await aRes.json();
+        if (Array.isArray(aDoh?.Answer) && aDoh.Answer.length > 0) return { ok: true };
+      }
+      return { ok: false, reason: 'no_mx' };
+    }
+  } catch {
+    // Fallback to local DNS if DoH unreachable
+  }
+  try {
+    const dns = await import('node:dns/promises');
+    const mx = await Promise.race([
+      dns.resolveMx(domain),
+      new Promise<any[]>((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500)),
+    ]);
+    if (Array.isArray(mx) && mx.length > 0) return { ok: true };
+    return { ok: false, reason: 'no_mx' };
+  } catch {
+    return { ok: true }; // Don't block valid users on transient DNS timeout
+  }
+}
+
+// --- Contact Verification (Email via Apps Script + Telegram/Phone via Bot) ---
+const TELEGRAM_BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+let telegramBotUsername = (process.env.TELEGRAM_BOT_USERNAME || '').trim().replace(/^@/, '');
+const TELEGRAM_ADMIN_CHAT_ID = (process.env.TELEGRAM_ADMIN_CHAT_ID || '').trim();
+
+interface VerifySession {
+  id: string;
+  code: string;
+  name: string;
+  contact: string;
+  contactType: 'email' | 'telegram' | 'phone';
+  service: string;
+  verified: boolean;
+  verifiedValue?: string;
+  expiresAt: number;
+}
+
+const verifySessions = new Map<string, VerifySession>();
+const pendingPhoneByChat = new Map<number, string>();
+
+async function tgApi(method: string, body: Record<string, any>): Promise<any> {
+  if (!TELEGRAM_BOT_TOKEN) return null;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+if (TELEGRAM_BOT_TOKEN) {
+  (async () => {
+    if (!telegramBotUsername) {
+      const me = await tgApi('getMe', {});
+      if (me?.ok && me.result?.username) {
+        telegramBotUsername = String(me.result.username);
+      }
+    }
+    let offset = 0;
+    while (true) {
+      const updates = await tgApi('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] });
+      if (updates?.ok && Array.isArray(updates.result)) {
+        for (const u of updates.result) {
+          offset = Math.max(offset, Number(u.update_id) + 1);
+          const msg = u.message;
+          if (!msg || !msg.chat?.id) continue;
+          const chatId = Number(msg.chat.id);
+          const text = String(msg.text || '').trim();
+          console.log('[tg] message:', chatId, text || (msg.contact ? 'CONTACT' : 'OTHER'));
+
+          if (text === '/start') {
+            await tgApi('sendMessage', {
+              chat_id: chatId,
+              text: '👋 Вітаємо у боті KRAY DIGITAL!\nЩоб підтвердити контакт, поверніться на сайт і натисніть кнопку переходу в бот ще раз.',
+            });
+            continue;
+          }
+
+          if (text.startsWith('/start verify_')) {
+            const sid = text.replace('/start verify_', '').trim();
+            const sess = verifySessions.get(sid);
+            if (!sess || sess.expiresAt < Date.now()) {
+              await tgApi('sendMessage', {
+                chat_id: chatId,
+                text: '⏳ Термін дії коду минув. Поверніться на сайт і надішліть заявку ще раз.',
+              });
+              continue;
+            }
+            if (sess.contactType === 'telegram') {
+              const uname = msg.from?.username ? `@${msg.from.username}` : `tg:${chatId}`;
+              sess.verified = true;
+              sess.verifiedValue = uname;
+              await tgApi('sendMessage', {
+                chat_id: chatId,
+                text: `✅ Контакт ${uname} підтверджено!\n🔐 Ваш 4-значний код: ${sess.code}\nМожете повернутися на сайт — форма підтвердиться автоматично.`,
+              });
+            } else if (sess.contactType === 'phone') {
+              pendingPhoneByChat.set(chatId, sid);
+              await tgApi('sendMessage', {
+                chat_id: chatId,
+                text: '📱 Натисніть кнопку нижче, щоб підтвердити ваш реальний номер телефону:',
+                reply_markup: {
+                  keyboard: [[{ text: '📱 Поділитися номером телефону', request_contact: true }]],
+                  resize_keyboard: true,
+                  one_time_keyboard: true,
+                },
+              });
+            }
+            continue;
+          }
+
+          if (msg.contact?.phone_number) {
+            const sid = pendingPhoneByChat.get(chatId);
+            const sess = sid ? verifySessions.get(sid) : undefined;
+            if (sess && sess.expiresAt >= Date.now()) {
+              const rawPhone = String(msg.contact.phone_number).trim();
+              const normPhone = rawPhone.startsWith('+') ? rawPhone : `+${rawPhone}`;
+              sess.verified = true;
+              sess.verifiedValue = normPhone;
+              pendingPhoneByChat.delete(chatId);
+              await tgApi('sendMessage', {
+                chat_id: chatId,
+                text: `✅ Номер ${normPhone} підтверджено!\n🔐 Ваш 4-значний код: ${sess.code}\nПоверніться на сайт — заявка відправиться автоматично.`,
+                reply_markup: { remove_keyboard: true },
+              });
+            }
+          }
+        }
+      } else {
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+  })();
+}
+
+app.post('/api/verify/check-email', async (req, res) => {
+  const email = String(req.body?.email || '').trim();
+  const check = await checkEmailDomainDeliverable(email);
+  return res.json({ success: check.ok, reason: check.reason || '' });
+});
+
+app.post('/api/verify/start', async (req, res) => {
+  const now = Date.now();
+  for (const [k, v] of verifySessions.entries()) {
+    if (v.expiresAt < now) verifySessions.delete(k);
+  }
+  const name = String(req.body?.name || '').trim().slice(0, 80);
+  const contact = String(req.body?.contact || '').trim().slice(0, 120);
+  const contactType = req.body?.contactType;
+  const service = String(req.body?.service || '').trim().slice(0, 300);
+
+  if (!name || !contact || !['email', 'telegram', 'phone'].includes(contactType) || !service) {
+    return res.status(400).json({ success: false, error: 'Invalid fields' });
+  }
+
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  verifySessions.set(id, {
+    id,
+    code,
+    name,
+    contact,
+    contactType,
+    service,
+    verified: false,
+    expiresAt: now + 10 * 60 * 1000,
+  });
+
+  if (contactType === 'email') {
+    const emailCheck = await checkEmailDomainDeliverable(contact);
+    if (!emailCheck.ok) {
+      verifySessions.delete(id);
+      return res.status(400).json({ success: false, error: 'invalid_email_domain', reason: emailCheck.reason });
+    }
+    const sheetResp = await syncToGoogleSheets({
+      type: 'send_email_code',
+      email: contact,
+      code,
+      name,
+    });
+    if (!sheetResp || sheetResp.success === false) {
+      verifySessions.delete(id);
+      return res.status(502).json({ success: false, error: 'email_send_failed' });
+    }
+    return res.json({
+      success: true,
+      sessionId: id,
+      mode: 'email',
+      emailConfigured: Boolean(SHEETS_WEBHOOK_URL),
+      dispatched: true,
+    });
+  }
+
+  const botConfigured = Boolean(TELEGRAM_BOT_TOKEN && telegramBotUsername);
+  const botUrl = botConfigured ? `https://t.me/${telegramBotUsername}?start=verify_${id}` : '';
+  return res.json({
+    success: true,
+    sessionId: id,
+    mode: contactType,
+    botConfigured,
+    botUrl,
+  });
+});
+
+app.get('/api/verify/status', (req, res) => {
+  const sid = String(req.query.sessionId || '');
+  const sess = verifySessions.get(sid);
+  if (!sess || sess.expiresAt < Date.now()) {
+    return res.json({ success: false, expired: true, verified: false });
+  }
+  return res.json({
+    success: true,
+    verified: sess.verified,
+    verifiedValue: sess.verifiedValue || '',
+  });
+});
+
+app.post('/api/verify/confirm', async (req, res) => {
+  const sid = String(req.body?.sessionId || '');
+  const code = String(req.body?.code || '').trim();
+  const sess = verifySessions.get(sid);
+  if (!sess || sess.expiresAt < Date.now()) {
+    return res.status(400).json({ success: false, error: 'expired' });
+  }
+  const codeMatches = code.length === 4 && code === sess.code;
+  if (!sess.verified && !codeMatches) {
+    return res.status(400).json({ success: false, error: 'invalid_code' });
+  }
+
+  const finalContact = sess.verifiedValue || sess.contact;
+  verifySessions.delete(sid);
+
+  await syncToGoogleSheets({
+    type: 'lead',
+    name: sess.name,
+    contact: finalContact,
+    contactType: sess.contactType,
+    service: sess.service,
+    verified: true,
+    createdAt: new Date().toISOString(),
+  });
+
+  if (TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID) {
+    await tgApi('sendMessage', {
+      chat_id: TELEGRAM_ADMIN_CHAT_ID,
+      text: `🆕 Підтверджена заявка KRAY DIGITAL\n👤 Ім'я: ${sess.name}\n📱 Контакт (${sess.contactType}): ${finalContact}\n📋 Проєкт: ${sess.service}`,
+    });
+  }
+
+  return res.json({ success: true, verifiedContact: finalContact });
+});
+
+app.post('/api/leads/quick', async (req, res) => {
+  const name = String(req.body?.name || 'Швидка заявка').trim().slice(0, 80);
+  const phone = String(req.body?.phone || '').trim().slice(0, 120);
+  const service = String(req.body?.service || '').trim().slice(0, 300);
+  if (!phone || !service) {
+    return res.status(400).json({ success: false, error: 'Missing contact or service' });
+  }
+  const contactType = phone.includes('@') && phone.includes('.') && !phone.startsWith('@')
+    ? 'email'
+    : phone.startsWith('@')
+    ? 'telegram'
+    : 'phone';
+
+  await syncToGoogleSheets({
+    type: 'lead',
+    name,
+    contact: phone,
+    contactType,
+    service,
+    verified: false,
+    createdAt: new Date().toISOString(),
+  });
+
+  if (TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID) {
+    await tgApi('sendMessage', {
+      chat_id: TELEGRAM_ADMIN_CHAT_ID,
+      text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}`,
+    });
+  }
+
+  return res.json({ success: true });
+});
 
 const DAILY_SCHED_FILE = path.join(process.cwd(), '.cache', 'daily-schedule-tracker.json');
 let dailyScheduleTracker: { date: string; sig: string; count: number; lastChangeAt?: string } = { date: '', sig: '', count: 0, lastChangeAt: '' };
@@ -3274,149 +3608,6 @@ Your goal is to answer client questions about Kray Digital's services, pricing, 
       details: error?.message || 'Server error',
     });
   }
-});
-
-// Telegram Phone Verification (Option 2 - Local/Bot integration)
-const TG_BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
-const TG_BOT_USERNAME = (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '').trim();
-
-interface PhoneVerificationSession {
-  status: 'pending' | 'verified';
-  enteredPhone: string;
-  verifiedPhone: string | null;
-  chatId?: number;
-  createdAt: number;
-}
-
-const phoneVerifications = new Map<string, PhoneVerificationSession>();
-const chatIdToToken = new Map<number, string>();
-
-// Clean up expired sessions (> 15 min) periodically
-setInterval(() => {
-  const cutoff = Date.now() - 15 * 60 * 1000;
-  for (const [tok, sess] of phoneVerifications.entries()) {
-    if (sess.createdAt < cutoff) phoneVerifications.delete(tok);
-  }
-}, 60000);
-
-async function tgApiCall(method: string, payload: Record<string, any>) {
-  if (!TG_BOT_TOKEN) return null;
-  const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  return res.json();
-}
-
-let tgLastUpdateId = 0;
-async function pollTelegramUpdates() {
-  if (!TG_BOT_TOKEN) return;
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=15`);
-    if (res.ok) {
-      const data: any = await res.json();
-      if (data.ok && Array.isArray(data.result)) {
-        for (const upd of data.result) {
-          tgLastUpdateId = Math.max(tgLastUpdateId, upd.update_id);
-          const msg = upd.message;
-          if (!msg || !msg.chat) continue;
-          const chatId = msg.chat.id;
-          const text = (msg.text || '').trim();
-
-          if (text.startsWith('/start')) {
-            const parts = text.split(/\s+/);
-            const token = parts[1] || '';
-            if (token && phoneVerifications.has(token)) {
-              chatIdToToken.set(chatId, token);
-              const sess = phoneVerifications.get(token)!;
-              sess.chatId = chatId;
-              await tgApiCall('sendMessage', {
-                chat_id: chatId,
-                text: 'Натисніть кнопку нижче, щоб підтвердити ваш номер телефону для заявки на сайті KRAY DIGITAL:',
-                reply_markup: {
-                  keyboard: [[{ text: '📱 Поділитися номером телефону', request_contact: true }]],
-                  resize_keyboard: true,
-                  one_time_keyboard: true
-                }
-              });
-            } else {
-              await tgApiCall('sendMessage', {
-                chat_id: chatId,
-                text: 'Будь ласка, перейдіть за посиланням підтвердження безпосередньо з форми на сайті.'
-              });
-            }
-          } else if (msg.contact && msg.contact.phone_number) {
-            // Ensure contact belongs to the Telegram sender
-            if (msg.contact.user_id && msg.from && msg.contact.user_id !== msg.from.id) {
-              await tgApiCall('sendMessage', {
-                chat_id: chatId,
-                text: '⚠️ Будь ласка, надішліть саме свій власний контакт.'
-              });
-              continue;
-            }
-            const token = chatIdToToken.get(chatId);
-            if (token && phoneVerifications.has(token)) {
-              const sess = phoneVerifications.get(token)!;
-              const rawPhone = String(msg.contact.phone_number);
-              sess.verifiedPhone = rawPhone.startsWith('+') ? rawPhone : `+${rawPhone}`;
-              sess.status = 'verified';
-              await tgApiCall('sendMessage', {
-                chat_id: chatId,
-                text: `✅ Номер ${sess.verifiedPhone} підтверджено! Поверніться на сайт — заявка відправиться автоматично.`,
-                reply_markup: { remove_keyboard: true }
-              });
-            }
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.error('TG polling error:', err);
-  }
-  setTimeout(pollTelegramUpdates, 1000);
-}
-
-if (TG_BOT_TOKEN) {
-  pollTelegramUpdates();
-}
-
-app.post('/api/verify-phone/start', (req, res) => {
-  const enteredPhone = String((req.body && req.body.phone) || '').trim();
-  if (!TG_BOT_TOKEN || !TG_BOT_USERNAME) {
-    return res.json({
-      success: false,
-      needsBotConfig: true,
-      message: 'Telegram Bot не налаштований у .env (потрібні TELEGRAM_BOT_TOKEN та TELEGRAM_BOT_USERNAME)'
-    });
-  }
-
-  const token = crypto.randomBytes(12).toString('hex');
-  phoneVerifications.set(token, {
-    status: 'pending',
-    enteredPhone,
-    verifiedPhone: null,
-    createdAt: Date.now()
-  });
-
-  res.json({
-    success: true,
-    token,
-    botUrl: `https://t.me/${TG_BOT_USERNAME}?start=${token}`
-  });
-});
-
-app.get('/api/verify-phone/status', (req, res) => {
-  const token = String(req.query.token || '').trim();
-  if (!token || !phoneVerifications.has(token)) {
-    return res.status(404).json({ success: false, status: 'expired' });
-  }
-  const sess = phoneVerifications.get(token)!;
-  res.json({
-    success: true,
-    status: sess.status,
-    verifiedPhone: sess.verifiedPhone
-  });
 });
 
 const TOOL_ROUTE_DIRS: [string, string][] = [

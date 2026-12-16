@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { ShieldCheck, ChevronDown } from 'lucide-react';
+import { ShieldCheck, ChevronDown, Send } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 interface FooterProps {
@@ -31,7 +31,7 @@ export default function Footer(_props: FooterProps) {
 
   const usefulResources = [
     {
-      href: '/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/',
+      href: '/svitlo-dnipro/',
       label: language === 'ru'
         ? '⚡ Графики отключений света (Днепр)'
         : language === 'en'
@@ -162,10 +162,27 @@ export default function Footer(_props: FooterProps) {
             </button>
           </h2>
 
-          {/* Right: SSL Badge */}
-          <div className="flex items-center gap-1.5 text-[11px] text-brand-on-surface-variant/70">
-            <ShieldCheck className="w-3.5 h-3.5 text-brand-tertiary-container shrink-0" />
-            <span>Secured by SSL 256-bit Encryption</span>
+          {/* Right: Telegram Channel + SSL Badge */}
+          <div className="flex items-center gap-3 flex-wrap justify-center">
+            <a
+              href="https://t.me/s/kray_digital"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/20 text-xs font-semibold transition-colors"
+            >
+              <Send className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {language === 'ru'
+                  ? 'Telegram-канал'
+                  : language === 'en'
+                    ? 'Telegram Channel'
+                    : 'Telegram-канал'}
+              </span>
+            </a>
+            <div className="flex items-center gap-1.5 text-[11px] text-brand-on-surface-variant/70">
+              <ShieldCheck className="w-3.5 h-3.5 text-brand-tertiary-container shrink-0" />
+              <span>Secured by SSL 256-bit Encryption</span>
+            </div>
           </div>
         </div>
 
