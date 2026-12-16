@@ -135,12 +135,11 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
 
   const handleQuickSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickContact.trim()) {
+    if (!quickContact.trim() || !isQuickReady) {
       setQuickSubmitAttempted(true);
       quickInputRef.current?.focus();
       return;
     }
-    if (!isQuickReady) return;
     const val = quickNormalizedPhone || quickContact.trim();
     if (onQuickLead) {
       onQuickLead({
@@ -236,8 +235,7 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
                     />
                     <button
                       type="submit"
-                      disabled={Boolean(quickContact.trim()) && !isQuickReady}
-                      className="px-5 py-2.5 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 font-bold text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-cyan-400/15"
+                      className="px-5 py-2.5 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 font-bold text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer"
                     >
                       {language === 'ru' ? 'Получить расчёт' : language === 'en' ? 'Get Estimate' : 'Отримати розрахунок'}
                     </button>
@@ -245,10 +243,11 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
                   {((quickContact.trim() && quickLiveError) || (!quickContact.trim() && quickSubmitAttempted)) && (
                     <div
                       role="tooltip"
-                      className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
+                      className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
                     >
-                      <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
-                      {!quickContact.trim() ? contactTexts.errContact : quickLiveError}
+                      <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                      <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                      <span>{!quickContact.trim() ? contactTexts.errContact : quickLiveError}</span>
                     </div>
                   )}
                   {quickContact.trim() && quickContactType === 'email' && emailStatus === 'checking' && (

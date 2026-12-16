@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, MessageSquare, CheckCircle2, Send } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { normalizePhoneE164, detectContactType, getContactLiveError } from '../utils/contactValidation';
@@ -43,8 +43,8 @@ const TEXTS = {
     errEmailDomain: 'Домен цієї пошти не існує — перевірте адресу',
     errBotNotSet: 'Telegram-бот ще не підключений на сервері (потрібен TELEGRAM_BOT_TOKEN).',
     waitingBot: 'Очікуємо підтвердження з Telegram...',
-    errName: "Вкажіть коректне ім'я (мінімум 2 літери, без набору випадкових символів)",
-    errContact: 'Почніть телефон з + (напр. +380...), або введіть @telegram чи email',
+    errName: "Вкажіть Ваше ім'я!",
+    errContact: 'Вкажіть Ваш телефон з + (напр. +380...), або введіть @telegram чи email',
     errContactNeedPlus: 'Почніть номер обов’язково з + (напр. +380...)',
     errContactDigits: 'Невірна кількість цифр або код країни для цього номера',
     errContactSameDigits: 'Номер не може складатися з однакових цифр',
@@ -88,8 +88,8 @@ const TEXTS = {
     errEmailDomain: 'Домен этой почты не существует — проверьте адрес',
     errBotNotSet: 'Telegram-бот ещё не подключён на сервере (нужен TELEGRAM_BOT_TOKEN).',
     waitingBot: 'Ожидаем подтверждение из Telegram...',
-    errName: 'Укажите корректное имя (минимум 2 буквы, без случайного набора символов)',
-    errContact: 'Начните телефон с + (напр. +380...), или введите @telegram либо email',
+    errName: 'Укажите Ваше имя!',
+    errContact: 'Укажите Ваш телефон с + (напр. +380...), или введите @telegram либо email',
     errContactNeedPlus: 'Начните номер обязательно с + (напр. +380...)',
     errContactDigits: 'Неверное количество цифр или код страны для этого номера',
     errContactSameDigits: 'Номер не может состоять из одинаковых цифр',
@@ -133,8 +133,8 @@ const TEXTS = {
     errEmailDomain: 'This email domain does not exist — please check the address',
     errBotNotSet: 'Telegram bot is not configured on the server yet (TELEGRAM_BOT_TOKEN missing).',
     waitingBot: 'Waiting for Telegram confirmation...',
-    errName: 'Please enter a valid name (at least 2 letters)',
-    errContact: 'Start phone with + (e.g. +380...), or enter @telegram or email',
+    errName: 'Please enter your name!',
+    errContact: 'Enter your phone with + (e.g. +380...), or @telegram or email',
     errContactNeedPlus: 'Phone number must start with + (e.g. +380...)',
     errContactDigits: 'Invalid digit count or country code for this number',
     errContactSameDigits: 'Number cannot consist of identical digits',
@@ -195,6 +195,9 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
   const [contactTouched, setContactTouched] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [message, setMessage] = useState('');
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const contactInputRef = useRef<HTMLInputElement>(null);
+  const msgInputRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -359,10 +362,18 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitAttempted(true);
-    if (!nameValid) return setError(txt.errName);
-    if (!contactType) return setError(txt.errContact);
-    if (contactType === 'email' && emailDomainStatus === 'invalid') return setError(txt.errEmailDomain);
-    if (message.trim().length < 5) return setError(txt.errMsg);
+    if (!nameValid) {
+      nameInputRef.current?.focus();
+      return;
+    }
+    if (!contactType || (contactType === 'email' && emailDomainStatus === 'invalid')) {
+      contactInputRef.current?.focus();
+      return;
+    }
+    if (message.trim().length < 5) {
+      msgInputRef.current?.focus();
+      return;
+    }
 
     setError('');
     setIsSending(true);
@@ -576,56 +587,72 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
 
             <div>
               <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.nameLabel} *</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => { setName(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
-                onFocus={() => setNameTouched(false)}
-                onBlur={() => { if (name.trim()) setNameTouched(true); }}
-                placeholder={txt.namePlaceholder}
-                className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
-                  name.trim()
-                    ? nameValid
-                      ? 'border-emerald-500/60 focus:border-emerald-400'
-                      : (nameTouched || submitAttempted)
+              <div className="relative">
+                <input
+                  ref={nameInputRef}
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                  onFocus={() => setNameTouched(false)}
+                  onBlur={() => { if (name.trim()) setNameTouched(true); }}
+                  placeholder={txt.namePlaceholder}
+                  className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
+                    name.trim()
+                      ? nameValid
+                        ? 'border-emerald-500/60 focus:border-emerald-400'
+                        : 'border-rose-500/60 focus:border-rose-400'
+                      : submitAttempted
                       ? 'border-rose-500/60 focus:border-rose-400'
                       : 'border-white/10 focus:border-brand-primary-container'
-                    : 'border-white/10 focus:border-brand-primary-container'
-                }`}
-              />
-              {name.trim() && !nameValid && (nameTouched || submitAttempted) && (
-                <div className="mt-1.5 text-[11px] font-semibold text-rose-400">{txt.errName}</div>
-              )}
+                  }`}
+                />
+                {((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
+                  <div
+                    role="tooltip"
+                    className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
+                  >
+                    <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                    <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                    <span>{txt.errName}</span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="relative">
+            <div>
               <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.contactLabel} *</label>
-              <input
-                type="text"
-                required
-                value={contact}
-                onChange={(e) => { setContact(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
-                onFocus={() => setContactTouched(false)}
-                onBlur={() => { if (contact.trim()) setContactTouched(true); }}
-                placeholder={txt.contactPlaceholder}
-                className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
-                  contact.trim()
-                    ? contactType && emailDomainStatus !== 'invalid'
-                      ? 'border-emerald-500/60 focus:border-emerald-400'
-                      : 'border-rose-500/60 focus:border-rose-400'
-                    : 'border-white/10 focus:border-brand-primary-container'
-                }`}
-              />
-              {contact.trim() && liveContactError && (
-                <div
-                  role="tooltip"
-                  className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
-                >
-                  <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
-                  {liveContactError}
-                </div>
-              )}
+              <div className="relative">
+                <input
+                  ref={contactInputRef}
+                  type="text"
+                  required
+                  value={contact}
+                  onChange={(e) => { setContact(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                  onFocus={() => setContactTouched(false)}
+                  onBlur={() => { if (contact.trim()) setContactTouched(true); }}
+                  placeholder={txt.contactPlaceholder}
+                  className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white ${
+                    contact.trim()
+                      ? contactType && emailDomainStatus !== 'invalid'
+                        ? 'border-emerald-500/60 focus:border-emerald-400'
+                        : 'border-rose-500/60 focus:border-rose-400'
+                      : submitAttempted && nameValid
+                      ? 'border-rose-500/60 focus:border-rose-400'
+                      : 'border-white/10 focus:border-brand-primary-container'
+                  }`}
+                />
+                {((contact.trim() && liveContactError) || (!contact.trim() && submitAttempted && nameValid)) && (
+                  <div
+                    role="tooltip"
+                    className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
+                  >
+                    <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                    <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                    <span>{!contact.trim() ? txt.errContact : liveContactError}</span>
+                  </div>
+                )}
+              </div>
               {!contact.trim() ? (
                 <div className="mt-1.5 text-[11px] text-gray-400">{txt.contactHint}</div>
               ) : contactType === 'email' && emailDomainStatus === 'checking' ? (
@@ -652,21 +679,38 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
 
             <div>
               <label className="block text-xs font-semibold text-gray-300 mb-1.5">{txt.msgLabel} *</label>
-              <textarea
-                rows={3}
-                required
-                value={message}
-                onChange={(e) => { setMessage(e.target.value); if (error) setError(''); }}
-                placeholder={txt.msgPlaceholder}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border border-white/10 focus:border-brand-primary-container outline-none text-sm text-white resize-none"
-              />
+              <div className="relative">
+                <textarea
+                  ref={msgInputRef}
+                  rows={3}
+                  required
+                  value={message}
+                  onChange={(e) => { setMessage(e.target.value); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
+                  placeholder={txt.msgPlaceholder}
+                  className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0b101b] border outline-none text-sm text-white resize-none ${
+                    submitAttempted && nameValid && contactType && message.trim().length < 5
+                      ? 'border-rose-500/60 focus:border-rose-400'
+                      : 'border-white/10 focus:border-brand-primary-container'
+                  }`}
+                />
+                {submitAttempted && nameValid && contactType && message.trim().length < 5 && (
+                  <div
+                    role="tooltip"
+                    className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
+                  >
+                    <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                    <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                    <span>{txt.errMsg}</span>
+                  </div>
+                )}
+              </div>
             </div>
 
             {error && <div className="text-xs font-semibold text-red-400">{error}</div>}
 
             <button
               type="submit"
-              disabled={!isFormReady || isSending}
+              disabled={isSending}
               className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041322] font-extrabold text-sm flex items-center justify-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100"
             >
               <Send className="w-4 h-4" />

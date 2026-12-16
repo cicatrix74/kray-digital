@@ -1,7 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, PhoneCall, Clock, CheckCircle2, Sparkles } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { getKyivScheduleProgress } from './ContactLinks';
+import {
+  CONTACT_UI_TEXTS,
+  isValidName,
+  normalizePhoneE164,
+  getContactLiveError,
+} from '../utils/contactValidation';
 
 interface CallbackModalProps {
   isOpen: boolean;
@@ -23,12 +29,12 @@ const CALLBACK_TEXTS = {
     nameLabel: "Ваше ім'я",
     namePlaceholder: 'Олександр',
     phoneLabel: 'Номер телефону',
-    phonePlaceholder: '+38 (0__) ___-__-__',
+    phonePlaceholder: '+380...',
     timeLabel: 'Коли зручно зателефонувати?',
     times: ['Зараз (5–10 хв)', 'Протягом години', 'Сьогодні 14:00–18:00', 'Завтра вранці'],
     submit: 'Чекаю дзвінка',
-    errName: "Вкажіть, будь ласка, ім'я",
-    errPhone: 'Введіть номер телефону',
+    errName: "Вкажіть Ваше ім'я!",
+    errPhone: 'Вкажіть Ваш телефон!',
     errPhoneShort: 'Перевірте правильність номера',
     successTitle: 'Заявку прийнято!',
     successDesc: 'Я вже бачу ваш номер і наберу вас у вибраний час.',
@@ -43,12 +49,12 @@ const CALLBACK_TEXTS = {
     nameLabel: 'Ваше имя',
     namePlaceholder: 'Александр',
     phoneLabel: 'Номер телефона',
-    phonePlaceholder: '+38 (0__) ___-__-__',
+    phonePlaceholder: '+380...',
     timeLabel: 'Когда удобно позвонить?',
     times: ['Сейчас (5–10 мин)', 'В течение часа', 'Сегодня 14:00–18:00', 'Завтра утром'],
     submit: 'Жду звонка',
-    errName: 'Укажите, пожалуйста, имя',
-    errPhone: 'Введите номер телефона',
+    errName: 'Укажите Ваше имя!',
+    errPhone: 'Укажите Ваш телефон!',
     errPhoneShort: 'Проверьте корректность номера',
     successTitle: 'Заявка принята!',
     successDesc: 'Я уже получил ваш номер и перезвоню в выбранное время.',
@@ -63,12 +69,12 @@ const CALLBACK_TEXTS = {
     nameLabel: 'Your Name',
     namePlaceholder: 'Alex',
     phoneLabel: 'Phone Number',
-    phonePlaceholder: '+38 (0__) ___-__-__',
+    phonePlaceholder: '+380...',
     timeLabel: 'Best time to call?',
     times: ['Right now (5–10 min)', 'Within 1 hour', 'Today 14:00–18:00', 'Tomorrow morning'],
     submit: 'Request Callback',
-    errName: 'Please enter your name',
-    errPhone: 'Please enter your phone number',
+    errName: 'Please enter your name!',
+    errPhone: 'Please enter your phone!',
     errPhoneShort: 'Please enter a valid phone number',
     successTitle: 'Request Received!',
     successDesc: 'I have received your number and will call at your preferred time.',
@@ -217,8 +223,19 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [selectedTime, setSelectedTime] = useState(texts.times[0]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+
+  const cTxt = CONTACT_UI_TEXTS[language] || CONTACT_UI_TEXTS.uk;
+  const nameValid = isValidName(name);
+  const normalizedPhone = normalizePhoneE164(phone);
+  const phoneLiveError = phone.trim() && !normalizedPhone
+    ? (getContactLiveError(phone, cTxt) || cTxt.errContactNeedPlus)
+    : null;
+  const hasStartedTyping = Boolean(name.trim() || phone.trim());
+  const isFormReady = nameValid && Boolean(normalizedPhone);
 
   useEffect(() => {
     setSelectedTime(texts.times[0]);
@@ -237,27 +254,19 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const newErrors: Record<string, string> = {};
-
-    if (!name.trim()) {
-      newErrors.name = texts.errName;
+    setSubmitAttempted(true);
+    if (!nameValid) {
+      nameInputRef.current?.focus();
+      return;
     }
-    const digits = phone.replace(/\D/g, '');
-    if (!phone.trim()) {
-      newErrors.phone = texts.errPhone;
-    } else if (digits.length < 9) {
-      newErrors.phone = texts.errPhoneShort;
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
+    if (!normalizedPhone) {
+      phoneInputRef.current?.focus();
       return;
     }
 
-    setErrors({});
     onSubmitLead({
       name: name.trim(),
-      phone: phone.trim(),
+      phone: normalizedPhone,
       service: texts.serviceTag,
       budget: texts.budgetTag,
       timeline: selectedTime,
@@ -269,14 +278,13 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
     setIsSuccess(false);
     setName('');
     setPhone('');
-    setErrors({});
+    setSubmitAttempted(false);
     onClose();
   };
 
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#070a12]/80 backdrop-blur-md animate-fade-in"
-      onClick={handleResetAndClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="callback-modal-title"
@@ -313,41 +321,83 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
               {texts.subtitle}
             </p>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <div className="relative">
                 <label
                   htmlFor="callback-name"
                   className="block text-xs font-semibold text-brand-on-surface-variant mb-1.5"
                 >
-                  {texts.nameLabel}
+                  {texts.nameLabel} *
                 </label>
                 <input
+                  ref={nameInputRef}
                   id="callback-name"
                   type="text"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => { setName(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
                   placeholder={texts.namePlaceholder}
-                  className="w-full bg-brand-surface-container border border-brand-outline-variant/50 rounded-xl px-4 py-3 text-sm text-brand-on-surface focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container outline-none transition-colors"
+                  className={`w-full bg-brand-surface-container border rounded-xl px-4 py-3 text-sm text-brand-on-surface outline-none transition-colors ${
+                    name.trim()
+                      ? nameValid
+                        ? 'border-emerald-500/60 focus:border-emerald-400'
+                        : 'border-rose-500/60 focus:border-rose-400'
+                      : submitAttempted
+                      ? 'border-rose-500/60 focus:border-rose-400'
+                      : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
+                  }`}
                 />
-                {errors.name && <p className="text-[11px] text-red-400 mt-1">{errors.name}</p>}
+                {((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
+                  <div
+                    role="tooltip"
+                    className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
+                  >
+                    <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                    <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                    <span>{cTxt.errName}</span>
+                  </div>
+                )}
               </div>
 
-              <div>
+              <div className="relative">
                 <label
                   htmlFor="callback-phone"
                   className="block text-xs font-semibold text-brand-on-surface-variant mb-1.5"
                 >
-                  {texts.phoneLabel}
+                  {texts.phoneLabel} *
                 </label>
                 <input
+                  ref={phoneInputRef}
                   id="callback-phone"
                   type="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => { setPhone(e.target.value); if (submitAttempted) setSubmitAttempted(false); }}
                   placeholder={texts.phonePlaceholder}
-                  className="w-full bg-brand-surface-container border border-brand-outline-variant/50 rounded-xl px-4 py-3 text-sm text-brand-on-surface focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container outline-none transition-colors"
+                  className={`w-full bg-brand-surface-container border rounded-xl px-4 py-3 text-sm text-brand-on-surface outline-none transition-colors ${
+                    phone.trim()
+                      ? normalizedPhone
+                        ? 'border-emerald-500/60 focus:border-emerald-400'
+                        : 'border-rose-500/60 focus:border-rose-400'
+                      : submitAttempted && nameValid
+                      ? 'border-rose-500/60 focus:border-rose-400'
+                      : 'border-brand-outline-variant/50 focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container'
+                  }`}
                 />
-                {errors.phone && <p className="text-[11px] text-red-400 mt-1">{errors.phone}</p>}
+                {((phone.trim() && phoneLiveError) || (!phone.trim() && submitAttempted && nameValid)) && (
+                  <div
+                    role="tooltip"
+                    className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
+                  >
+                    <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                    <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                    <span>{!phone.trim() ? texts.errPhone : phoneLiveError}</span>
+                  </div>
+                )}
+                {phone.trim() && normalizedPhone && (
+                  <div className="mt-1.5 text-[11px] font-semibold flex items-center gap-1 text-emerald-400">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{`${cTxt.okPhone}: ${normalizedPhone}`}</span>
+                  </div>
+                )}
               </div>
 
               <div>

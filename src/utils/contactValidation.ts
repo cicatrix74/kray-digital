@@ -21,8 +21,8 @@ export interface ContactErrorTexts {
 
 export const CONTACT_UI_TEXTS: Record<'uk' | 'ru' | 'en', ContactErrorTexts> = {
   uk: {
-    errName: "Вкажіть коректне ім'я (мінімум 2 літери, без випадкових символів)",
-    errContact: 'Почніть телефон з + (напр. +380...), або введіть @telegram чи email',
+    errName: "Вкажіть Ваше ім'я!",
+    errContact: 'Вкажіть Ваш телефон з + (напр. +380...), або введіть @telegram чи email',
     errContactNeedPlus: 'Почніть номер обов’язково з + (напр. +380...)',
     errContactDigits: 'Невірна кількість цифр або код країни для цього номера',
     errContactSameDigits: 'Номер не може складатися з однакових цифр',
@@ -37,8 +37,8 @@ export const CONTACT_UI_TEXTS: Record<'uk' | 'ru' | 'en', ContactErrorTexts> = {
     okEmail: 'Поштовий домен підтверджено',
   },
   ru: {
-    errName: 'Укажите корректное имя (минимум 2 буквы, без случайных символов)',
-    errContact: 'Начните телефон с + (напр. +380...), или введите @telegram либо email',
+    errName: 'Укажите Ваше имя!',
+    errContact: 'Укажите Ваш телефон с + (напр. +380...), или введите @telegram либо email',
     errContactNeedPlus: 'Начните номер обязательно с + (напр. +380...)',
     errContactDigits: 'Неверное количество цифр или код страны для этого номера',
     errContactSameDigits: 'Номер не может состоять из одинаковых цифр',
@@ -53,8 +53,8 @@ export const CONTACT_UI_TEXTS: Record<'uk' | 'ru' | 'en', ContactErrorTexts> = {
     okEmail: 'Почтовый домен подтверждён',
   },
   en: {
-    errName: 'Please enter a valid name (at least 2 letters)',
-    errContact: 'Start phone with + (e.g. +380...), or enter @telegram or email',
+    errName: 'Please enter your name!',
+    errContact: 'Enter your phone with + (e.g. +380...), or @telegram or email',
     errContactNeedPlus: 'Phone number must start with + (e.g. +380...)',
     errContactDigits: 'Invalid digit count or country code for this number',
     errContactSameDigits: 'Number cannot consist of identical digits',

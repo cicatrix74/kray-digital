@@ -205,10 +205,11 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                       {((name.trim() && !nameValid) || (!name.trim() && submitAttempted)) && (
                         <div
                           role="tooltip"
-                          className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
+                          className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
                         >
-                          <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
-                          {!name.trim() ? t.contact.err_name : cTxt.errName}
+                          <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                          <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                          <span>{cTxt.errName}</span>
                         </div>
                       )}
                     </div>
@@ -237,10 +238,11 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                       {((phone.trim() && liveContactError) || (!phone.trim() && submitAttempted && nameValid)) && (
                         <div
                           role="tooltip"
-                          className="absolute left-0 top-full mt-2 z-30 max-w-full rounded-xl bg-[#24111c] border border-rose-500/60 px-3 py-2 text-[11px] font-semibold text-rose-200 shadow-2xl"
+                          className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
                         >
-                          <span className="absolute -top-1.5 left-5 w-2.5 h-2.5 rotate-45 bg-[#24111c] border-l border-t border-rose-500/60" />
-                          {!phone.trim() ? cTxt.errContact : liveContactError}
+                          <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                          <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                          <span>{!phone.trim() ? cTxt.errContact : liveContactError}</span>
                         </div>
                       )}
                       {phone.trim() && contactType === 'email' && emailStatus === 'checking' && (
@@ -287,7 +289,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
 
                     <button
                       type="submit"
-                      disabled={isSubmitting || (hasStartedTyping && !isFormReady)}
+                      disabled={isSubmitting}
                       className="w-full mt-6 bg-brand-primary-container text-[#00363a] font-bold text-xs sm:text-sm py-4 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100"
                     >
                       {isSubmitting ? (
