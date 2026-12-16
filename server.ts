@@ -694,7 +694,7 @@ async function syncToGoogleSheets(payload: Record<string, any>): Promise<any> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(SHEETS_SECRET ? { ...payload, token: SHEETS_SECRET } : payload),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(payload.attachment ? 15000 : 8000),
     });
     if (!res.ok) return null;
     const text = await res.text();
@@ -1004,12 +1004,38 @@ app.post('/api/verify/confirm', async (req, res) => {
   return res.json({ success: true, verifiedContact: finalContact });
 });
 
+const ALLOWED_LEAD_EXTS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xlsx', 'txt', 'zip']);
+
+function sanitizeLeadAttachment(att: any): { name: string; mimeType: string; base64: string } | null | 'invalid' {
+  if (!att) return null;
+  const name = String(att.name || '').trim().slice(0, 120);
+  const mimeType = String(att.mimeType || 'application/octet-stream').trim().slice(0, 100);
+  const base64 = String(att.base64 || '').replace(/\s+/g, '');
+  const ext = name.split('.').pop()?.toLowerCase() || '';
+  if (!name || !base64 || !ALLOWED_LEAD_EXTS.has(ext)) return 'invalid';
+  const buf = Buffer.from(base64, 'base64');
+  if (buf.length === 0 || buf.length > 5 * 1024 * 1024) return 'invalid';
+  const h = buf.subarray(0, 16);
+  const ascii = h.toString('utf8');
+  if (ascii.startsWith('MZ') || ascii.startsWith('\x7fELF') || ascii.startsWith('#!/')) return 'invalid';
+  if (ext === 'pdf' && !ascii.startsWith('%PDF')) return 'invalid';
+  if (ext === 'png' && !(h[0] === 0x89 && h[1] === 0x50 && h[2] === 0x4e && h[3] === 0x47)) return 'invalid';
+  if ((ext === 'jpg' || ext === 'jpeg') && !(h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff)) return 'invalid';
+  if (ext === 'webp' && !(ascii.startsWith('RIFF') && buf.subarray(8, 12).toString('utf8') === 'WEBP')) return 'invalid';
+  if ((ext === 'zip' || ext === 'docx' || ext === 'xlsx') && !(h[0] === 0x50 && h[1] === 0x4b)) return 'invalid';
+  return { name, mimeType, base64 };
+}
+
 app.post('/api/leads/quick', async (req, res) => {
   const name = String(req.body?.name || 'Швидка заявка').trim().slice(0, 80);
   const phone = String(req.body?.phone || '').trim().slice(0, 120);
   const service = String(req.body?.service || '').trim().slice(0, 300);
   if (!phone || !service) {
     return res.status(400).json({ success: false, error: 'Missing contact or service' });
+  }
+  const attachment = sanitizeLeadAttachment(req.body?.attachment);
+  if (attachment === 'invalid') {
+    return res.status(400).json({ success: false, error: 'Invalid file attachment' });
   }
   const contactType = phone.includes('@') && phone.includes('.') && !phone.startsWith('@')
     ? 'email'
@@ -1024,13 +1050,15 @@ app.post('/api/leads/quick', async (req, res) => {
     contactType,
     service,
     verified: Boolean(req.body?.verified),
+    attachment: attachment || undefined,
     createdAt: new Date().toISOString(),
   });
 
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID) {
+    const fileLine = attachment ? `\n📎 Файл: ${attachment.name}` : '';
     await tgApi('sendMessage', {
       chat_id: TELEGRAM_ADMIN_CHAT_ID,
-      text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}`,
+      text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}${fileLine}`,
     });
   }
 

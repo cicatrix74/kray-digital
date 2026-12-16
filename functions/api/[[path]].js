@@ -891,7 +891,7 @@ export async function onRequest(context) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(sheetsSecret ? { ...payload, token: sheetsSecret } : payload),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(payload && payload.attachment ? 15000 : 8000),
       });
       if (!res.ok) return null;
       const text = await res.text();
@@ -3427,6 +3427,47 @@ function deduplicateAddressResults(items) {
     if (!phone || !service) {
       return new Response(JSON.stringify({ success: false, error: 'Missing contact or service' }), { status: 400, headers: corsHeaders });
     }
+    let cleanAttachment;
+    if (body?.attachment) {
+      const att = body.attachment;
+      const attName = String(att.name || '').trim().slice(0, 120);
+      const attMime = String(att.mimeType || 'application/octet-stream').trim().slice(0, 100);
+      const attB64 = String(att.base64 || '').replace(/\s+/g, '');
+      const ext = attName.split('.').pop()?.toLowerCase() || '';
+      const allowed = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xlsx', 'txt', 'zip']);
+      if (!attName || !attB64 || !allowed.has(ext)) {
+        return new Response(JSON.stringify({ success: false, error: 'Invalid file type' }), { status: 400, headers: corsHeaders });
+      }
+      try {
+        const bin = atob(attB64);
+        if (!bin.length || bin.length > 5 * 1024 * 1024) {
+          return new Response(JSON.stringify({ success: false, error: 'File too large' }), { status: 400, headers: corsHeaders });
+        }
+        const b0 = bin.charCodeAt(0), b1 = bin.charCodeAt(1), b2 = bin.charCodeAt(2), b3 = bin.charCodeAt(3);
+        const head = bin.slice(0, 16);
+        if (head.startsWith('MZ') || head.startsWith('\x7fELF') || head.startsWith('#!/')) {
+          return new Response(JSON.stringify({ success: false, error: 'Executable blocked' }), { status: 400, headers: corsHeaders });
+        }
+        if (ext === 'pdf' && !head.startsWith('%PDF')) {
+          return new Response(JSON.stringify({ success: false, error: 'Invalid PDF' }), { status: 400, headers: corsHeaders });
+        }
+        if (ext === 'png' && !(b0 === 0x89 && b1 === 0x50 && b2 === 0x4e && b3 === 0x47)) {
+          return new Response(JSON.stringify({ success: false, error: 'Invalid PNG' }), { status: 400, headers: corsHeaders });
+        }
+        if ((ext === 'jpg' || ext === 'jpeg') && !(b0 === 0xff && b1 === 0xd8 && b2 === 0xff)) {
+          return new Response(JSON.stringify({ success: false, error: 'Invalid JPG' }), { status: 400, headers: corsHeaders });
+        }
+        if (ext === 'webp' && !(head.startsWith('RIFF') && bin.slice(8, 12) === 'WEBP')) {
+          return new Response(JSON.stringify({ success: false, error: 'Invalid WEBP' }), { status: 400, headers: corsHeaders });
+        }
+        if ((ext === 'zip' || ext === 'docx' || ext === 'xlsx') && !(b0 === 0x50 && b1 === 0x4b)) {
+          return new Response(JSON.stringify({ success: false, error: 'Invalid archive' }), { status: 400, headers: corsHeaders });
+        }
+        cleanAttachment = { name: attName, mimeType: attMime, base64: attB64 };
+      } catch {
+        return new Response(JSON.stringify({ success: false, error: 'Invalid base64' }), { status: 400, headers: corsHeaders });
+      }
+    }
     const contactType = phone.includes('@') && phone.includes('.') && !phone.startsWith('@')
       ? 'email'
       : phone.startsWith('@')
@@ -3439,12 +3480,14 @@ function deduplicateAddressResults(items) {
       contactType,
       service,
       verified: Boolean(body?.verified),
+      attachment: cleanAttachment,
       createdAt: new Date().toISOString(),
     });
     if (tgBotToken && tgAdminChatId) {
+      const fileLine = cleanAttachment ? `\n📎 Файл: ${cleanAttachment.name}` : '';
       await tgApiCF('sendMessage', {
         chat_id: tgAdminChatId,
-        text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}`,
+        text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}${fileLine}`,
       });
     }
     return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });

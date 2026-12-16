@@ -147,7 +147,15 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
   };
 
   // Submission handler for Contact Form or Calculator
-  const handleAddLead = (rawLead: { name: string; phone: string; service: string; budget?: string; timeline?: string; alreadySynced?: boolean }) => {
+  const handleAddLead = (rawLead: {
+    name: string;
+    phone: string;
+    service: string;
+    budget?: string;
+    timeline?: string;
+    alreadySynced?: boolean;
+    attachment?: { name: string; mimeType: string; base64: string };
+  }) => {
     const now = new Date();
     const formattedDate = now.toLocaleString('uk-UA', {
       day: '2-digit',
@@ -193,6 +201,7 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
           name: rawLead.name,
           phone: rawLead.phone,
           service: rawLead.service,
+          attachment: rawLead.attachment,
         }),
       }).catch((err) => {
         console.error('Помилка надсилання заявки:', err);

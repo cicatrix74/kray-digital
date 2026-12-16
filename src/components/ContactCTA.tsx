@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle2, Zap, Send, Check } from 'lucide-react';
+import { CheckCircle2, Zap, Send, Check, Paperclip, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import {
   CONTACT_UI_TEXTS,
@@ -10,8 +10,24 @@ import {
   getContactLiveError,
 } from '../utils/contactValidation';
 
+interface LeadAttachment {
+  name: string;
+  mimeType: string;
+  base64: string;
+}
+
+const ALLOWED_FILE_EXTS = new Set([
+  'pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xlsx', 'txt', 'zip',
+]);
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
 interface ContactCTAProps {
-  onSubmitLead: (lead: { name: string; phone: string; service: string }) => void;
+  onSubmitLead: (lead: {
+    name: string;
+    phone: string;
+    service: string;
+    attachment?: LeadAttachment;
+  }) => void;
   onOpenCallback?: () => void;
 }
 
@@ -22,10 +38,14 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
   const [service, setService] = useState('');
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [attachment, setAttachment] = useState<LeadAttachment | null>(null);
+  const [fileSize, setFileSize] = useState(0);
+  const [fileError, setFileError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const contactInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const cTxt = CONTACT_UI_TEXTS[language] || CONTACT_UI_TEXTS.uk;
   const nameValid = isValidName(name);
@@ -82,9 +102,56 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
     }
 
     setIsSubmitting(true);
-    onSubmitLead({ name: name.trim(), phone: normalizedPhone || phone.trim(), service });
+    onSubmitLead({
+      name: name.trim(),
+      phone: normalizedPhone || phone.trim(),
+      service,
+      attachment: attachment || undefined,
+    });
     setIsSubmitting(false);
     setIsSuccess(true);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!ALLOWED_FILE_EXTS.has(ext)) {
+      setFileError(
+        language === 'ru'
+          ? 'Разрешены: .pdf, .png, .jpg, .webp, .doc, .docx, .xlsx, .txt, .zip'
+          : language === 'en'
+          ? 'Allowed: .pdf, .png, .jpg, .webp, .doc, .docx, .xlsx, .txt, .zip'
+          : 'Дозволено: .pdf, .png, .jpg, .webp, .doc, .docx, .xlsx, .txt, .zip'
+      );
+      return;
+    }
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setFileError(
+        language === 'ru'
+          ? 'Максимальный размер файла — 5 МБ'
+          : language === 'en'
+          ? 'Maximum file size is 5 MB'
+          : 'Максимальний розмір файлу — 5 МБ'
+      );
+      return;
+    }
+    setFileError('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      if (base64) {
+        setAttachment({
+          name: file.name.slice(0, 120),
+          mimeType: file.type || 'application/octet-stream',
+          base64,
+        });
+        setFileSize(file.size);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const bullets = [
@@ -284,6 +351,62 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                             <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
                           </svg>
                         </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xlsx,.txt,.zip"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                      <div className="relative">
+                        {attachment ? (
+                          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-200">
+                            <span className="flex items-center gap-2 truncate">
+                              <Paperclip className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                              <span className="truncate font-semibold">{attachment.name}</span>
+                              <span className="text-[10px] text-emerald-300/75 shrink-0">
+                                ({(fileSize / 1024 / 1024).toFixed(fileSize >= 1024 * 1024 ? 1 : 2)} MB)
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => { setAttachment(null); setFileSize(0); setFileError(''); }}
+                              aria-label="Remove file"
+                              className="p-1 rounded hover:bg-white/10 text-gray-300 hover:text-white cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="w-full py-2.5 px-3.5 rounded-xl border border-dashed border-brand-outline-variant/60 bg-brand-surface-container/40 hover:bg-brand-surface-container/80 hover:border-brand-primary-container/50 text-xs text-brand-on-surface-variant hover:text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <Paperclip className="w-3.5 h-3.5 text-brand-primary-container" />
+                            <span>
+                              {language === 'ru'
+                                ? 'Прикрепить файл / ТЗ (до 5 МБ)'
+                                : language === 'en'
+                                ? 'Attach file / brief (up to 5 MB)'
+                                : 'Прикріпити файл / ТЗ (до 5 МБ)'}
+                            </span>
+                          </button>
+                        )}
+                        {fileError && (
+                          <div
+                            role="tooltip"
+                            className="absolute left-0 top-full mt-1 z-30 max-w-full rounded-lg bg-emerald-400 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow-2xl flex items-center gap-2"
+                          >
+                            <span className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-emerald-400 border-l border-t border-emerald-300" />
+                            <span className="w-4 h-4 rounded bg-slate-950 text-emerald-400 text-[10px] font-black flex items-center justify-center shrink-0">!</span>
+                            <span>{fileError}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
