@@ -1275,7 +1275,7 @@ export async function onRequest(context) {
         }
       } catch {}
     }
-    if (!globalThis.__dailyScheduleTracker.sig && sheetsUrl) {
+    if (!globalThis.__dailyScheduleTracker.sig && (d1Db || sheetsUrl)) {
       const sheetSaved = await fetchFromGoogleSheetsCF({ type: 'outage', date: todayStr });
       if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && (sheetSaved.count > 0 || sheetSaved.sig)) {
         globalThis.__dailyScheduleTracker = {
