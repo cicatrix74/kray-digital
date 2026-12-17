@@ -1535,6 +1535,8 @@
 
     const coordSlotCount = new Map();
 
+    const isInitialThreatRender = renderedThreatSnapshots.size === 0;
+
     mergedThreats.forEach((thr, idx) => {
       const from = thr.from;
       const rawTo = thr.to;
@@ -1615,7 +1617,7 @@
                       ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg);filter:drop-shadow(0 0 5px #f97316)"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.4"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>`
                       : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
 
-      const isEntering = !renderedThreatSnapshots.has(thr._renderKey) && !isStaticEvent && !isOrbit && Array.isArray(from) && Array.isArray(to);
+      const isEntering = !isInitialThreatRender && !renderedThreatSnapshots.has(thr._renderKey) && !isStaticEvent && !isOrbit && Array.isArray(from) && Array.isArray(to);
       const approachFrom = isEntering
         ? [from[0] + (to[0] - from[0]) * 0.35, from[1] + (to[1] - from[1]) * 0.35]
         : to;
