@@ -452,7 +452,7 @@ nav[aria-label*="breadcrumb" i] {
   }
 }
 
-.leaflet-overlay-pane svg path {
+body.kray-map-animated .leaflet-overlay-pane svg path {
   transition: fill 1.2s ease, fill-opacity 1.2s ease, stroke 1.2s ease, stroke-opacity 1.2s ease, stroke-width 0.4s ease;
 }
 

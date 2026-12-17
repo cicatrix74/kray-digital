@@ -1859,7 +1859,11 @@
             raionsData = rData;
             renderMapAndList();
           }
+          requestAnimationFrame(() => {
+            setTimeout(() => document.body.classList.add('kray-map-animated'), 150);
+          });
         });
+      setTimeout(() => document.body.classList.add('kray-map-animated'), 1800);
       threatsPromise.then((tData) => {
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
