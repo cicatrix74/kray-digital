@@ -801,6 +801,7 @@
         const tData = await threatsRes.json();
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
+          try { localStorage.setItem('kray_karta_threats_v1', JSON.stringify({ savedAt: Date.now(), threats: latestThreats })); } catch {}
           if (tData.dailyStats) {
             latestDailyStats = tData.dailyStats;
             window.latestDailyStats = tData.dailyStats;
@@ -1809,6 +1810,16 @@
 
   async function bootstrap() {
     initMap();
+    try {
+      const rawCached = localStorage.getItem('kray_karta_threats_v1');
+      if (rawCached) {
+        const parsedCached = JSON.parse(rawCached);
+        if (parsedCached && Array.isArray(parsedCached.threats) && Date.now() - (parsedCached.savedAt || 0) < 10 * 60 * 1000) {
+          latestThreats = parsedCached.threats;
+          renderThreats();
+        }
+      }
+    } catch {}
     const fetchFrontline = async () => {
       try {
         const fRes = await fetch('/api/frontline');
@@ -1850,6 +1861,7 @@
       threatsPromise.then((tData) => {
         if (tData && tData.success) {
           latestThreats = tData.threats || [];
+          try { localStorage.setItem('kray_karta_threats_v1', JSON.stringify({ savedAt: Date.now(), threats: latestThreats })); } catch {}
           if (tData.dailyStats) {
             latestDailyStats = tData.dailyStats;
             window.latestDailyStats = tData.dailyStats;

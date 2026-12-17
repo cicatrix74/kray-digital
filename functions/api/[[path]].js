@@ -2181,7 +2181,10 @@ function deduplicateAddressResults(items) {
       }
       if (dailyThreatStatsCF.seenKeys.size === 0) {
         try {
-          const sheetRes = await fetchFromGoogleSheetsCF({ type: 'threats', date: dateStr });
+          const sheetRes = await Promise.race([
+            fetchFromGoogleSheetsCF({ type: 'threats', date: dateStr }),
+            new Promise((resolve) => setTimeout(() => resolve(null), 900)),
+          ]);
           if (sheetRes && sheetRes.success && sheetRes.data && sheetRes.data.counts) {
             const sData = sheetRes.data;
             const sHourly = (sData.hourly && typeof sData.hourly === 'object') ? sData.hourly : {};
@@ -2397,6 +2400,16 @@ function deduplicateAddressResults(items) {
     if (now - lastAirThreatsFetch < 45000 && lastAirThreatsFetch > 0) {
       return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(lastAirThreatsFetch).toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF(), forecast: cachedThreatForecastCF }), { headers: corsHeaders });
     }
+    const edgeThreatsCacheKey = 'https://internal.kray-digital.cache/air-threats-v1';
+    if (typeof caches !== 'undefined' && caches.default) {
+      try {
+        const cachedResp = await caches.default.match(edgeThreatsCacheKey);
+        if (cachedResp) {
+          const bodyText = await cachedResp.text();
+          return new Response(bodyText, { headers: corsHeaders });
+        }
+      } catch {}
+    }
     try {
       const threatSources = [
         { handle: 'kpszsu', dniproOnly: false },
@@ -2506,12 +2519,28 @@ function deduplicateAddressResults(items) {
           }
         }
       });
-      if (backfillPromises.length) await Promise.all(backfillPromises);
-      await recordDailyItemsCF(dailyItems, officialSummaries);
+      if (backfillPromises.length) {
+        context.waitUntil(
+          Promise.all(backfillPromises)
+            .then(() => recordDailyItemsCF(dailyItems, officialSummaries))
+            .catch(() => {})
+        );
+      } else {
+        context.waitUntil(recordDailyItemsCF(dailyItems, officialSummaries).catch(() => {}));
+      }
       cachedAirThreats = parsed;
       cachedThreatForecastCF = computeThreatForecastCF(parsed, alertsData, recentPosts, now);
       lastAirThreatsFetch = now;
-      return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyPayloadCF(), forecast: cachedThreatForecastCF }), { headers: corsHeaders });
+      const payloadJson = JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date(now).toISOString(), threats: parsed, dailyStats: getDailyPayloadCF(), forecast: cachedThreatForecastCF });
+      if (typeof caches !== 'undefined' && caches.default) {
+        context.waitUntil(
+          caches.default.put(
+            edgeThreatsCacheKey,
+            new Response(payloadJson, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=35' } })
+          ).catch(() => {})
+        );
+      }
+      return new Response(payloadJson, { headers: corsHeaders });
     } catch {
       return new Response(JSON.stringify({ success: true, source: '@kpszsu', updatedAt: new Date().toISOString(), threats: cachedAirThreats, dailyStats: getDailyPayloadCF(), forecast: cachedThreatForecastCF }), { headers: corsHeaders });
     }
