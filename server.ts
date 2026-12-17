@@ -2355,19 +2355,22 @@ function parseThreatItemsFromText(opts: {
     });
 
     const dirSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
-    const explicitWest = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${dirSuffix}(?:$|[^а-яіїєґ])|західн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
-    const explicitEast = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${dirSuffix}(?:$|[^а-яіїєґ])|східн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
-    const explicitSouth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${dirSuffix}(?:$|[^а-яіїєґ])|південн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
-    const explicitNorth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${dirSuffix}(?:$|[^а-яіїєґ])|північн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+    const explicitWest = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${dirSuffix}(?:$|[^а-яіїєґ])|західн(?:им|ім)\\s+(?:курсом|напрям)|(?:зі|з)\\s+сходу(?:$|[^а-яіїєґ])|(?:зі|з)\\s+східного\\s+(?:боку|напрям))`, 'i').test(lower);
+    const explicitEast = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${dirSuffix}(?:$|[^а-яіїєґ])|східн(?:им|ім)\\s+(?:курсом|напрям)|(?:із|з)\\s+заходу(?:$|[^а-яіїєґ])|(?:із|з)\\s+західного\\s+(?:боку|напрям))`, 'i').test(lower);
+    const explicitSouth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${dirSuffix}(?:$|[^а-яіїєґ])|південн(?:им|ім)\\s+(?:курсом|напрям)|(?:із|з)\\s+півночі(?:$|[^а-яіїєґ])|(?:із|з)\\s+північного\\s+(?:боку|напрям))`, 'i').test(lower);
+    const explicitNorth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${dirSuffix}(?:$|[^а-яіїєґ])|північн(?:им|ім)\\s+(?:курсом|напрям)|(?:із|з)\\s+півдня(?:$|[^а-яіїєґ])|(?:із|з)\\s+південного\\s+(?:боку|напрям))`, 'i').test(lower);
 
     const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
 
     // Preposition-aware & course-aware swap: "для/загроза/по/на <Target> ... з/із/через/від/біля <Source>"
     let secondWasSource = false;
+    let firstWasTarget = false;
     if (filteredMatched.length >= 2) {
       const firstPrefix = lower.slice(Math.max(0, filteredMatched[0].idx - 16), filteredMatched[0].idx);
       const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
       const firstIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(firstPrefix);
+      const secondIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(secondPrefix);
+      firstWasTarget = firstIsTarget;
       const firstIsSource = /(?:^|\s)(з|із|зі|від|з боку)\s*$/i.test(firstPrefix);
       const secondIsStrictSource = /(?:^|\s)(з|із|зі|від|з боку)\s*$/i.test(secondPrefix);
       const secondIsSource = secondIsStrictSource || /(?:^|\s)(через|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
@@ -2384,7 +2387,8 @@ function parseThreatItemsFromText(opts: {
         (firstIsTarget && secondIsSource) ||
         (secondIsStrictSource && !firstIsSource) ||
         secondIsExternalOrigin ||
-        (secondIsSource && (westSwap || eastSwap))
+        (secondIsSource && (westSwap || eastSwap)) ||
+        (firstIsTarget && !secondIsTarget && (westSwap || eastSwap))
       ) {
         filteredMatched = [filteredMatched[1], filteredMatched[0]];
       } else if (secondIsParallel) {
@@ -2411,7 +2415,7 @@ function parseThreatItemsFromText(opts: {
       if (bothExternal || fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
         if (bothExternal) {
           targetLoc = sourceLoc;
-        } else if (contradictsCourse && secondWasSource) {
+        } else if (contradictsCourse && (secondWasSource || firstWasTarget)) {
           targetLoc = sourceLoc;
         } else if (!isOblastActiveInAlerts(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveInAlerts(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
           targetLoc = sourceLoc;

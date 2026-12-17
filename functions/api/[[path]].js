@@ -1939,22 +1939,25 @@ function deduplicateAddressResults(items) {
       });
 
       const dirSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
-      const explicitWest = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${dirSuffix}(?:$|[^а-яіїєґ])|західн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
-      const explicitEast = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${dirSuffix}(?:$|[^а-яіїєґ])|східн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
-      const explicitSouth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${dirSuffix}(?:$|[^а-яіїєґ])|південн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
-      const explicitNorth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${dirSuffix}(?:$|[^а-яіїєґ])|північн(?:им|ім)\\s+(?:курсом|напрям))`, 'i').test(lower);
+      const explicitWest = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${dirSuffix}(?:$|[^а-яіїєґ])|західн(?:им|ім)\\s+(?:курсом|напрям)|(?:зі|з)\\s+сходу(?:$|[^а-яіїєґ])|(?:зі|з)\\s+східного\\s+(?:боку|напрям))`, 'i').test(lower);
+      const explicitEast = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${dirSuffix}(?:$|[^а-яіїєґ])|східн(?:им|ім)\\s+(?:курсом|напрям)|(?:із|з)\\s+заходу(?:$|[^а-яіїєґ])|(?:із|з)\\s+західного\\s+(?:боку|напрям))`, 'i').test(lower);
+      const explicitSouth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+південь(?:$|[^а-яіїєґ])|на\\s+південь${dirSuffix}(?:$|[^а-яіїєґ])|південн(?:им|ім)\\s+(?:курсом|напрям)|(?:із|з)\\s+півночі(?:$|[^а-яіїєґ])|(?:із|з)\\s+північного\\s+(?:боку|напрям))`, 'i').test(lower);
+      const explicitNorth = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+північ(?:$|[^а-яіїєґ])|на\\s+північ${dirSuffix}(?:$|[^а-яіїєґ])|північн(?:им|ім)\\s+(?:курсом|напрям)|(?:із|з)\\s+півдня(?:$|[^а-яіїєґ])|(?:із|з)\\s+південного\\s+(?:боку|напрям))`, 'i').test(lower);
 
       let secondWasSource = false;
+      let firstWasTarget = false;
       if (filteredMatched.length >= 2) {
         const firstPrefix = lower.slice(Math.max(0, filteredMatched[0].idx - 16), filteredMatched[0].idx);
         const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
         const firstIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(firstPrefix);
+        const secondIsTarget = /(?:^|\s)(для|загроза|по|у напрямку|в бік|на)\s*$/i.test(secondPrefix);
+        firstWasTarget = firstIsTarget;
         const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
         const secondIsParallel = /(?:(?:^|\s)(?:та|і|й|або)|,)\s*$/i.test(secondPrefix) && !/(?:^|\s)(?:на|в|у|до|через|бік|напрямку)\s*$/i.test(secondPrefix);
         secondWasSource = secondIsSource;
         const westSwap = explicitWest && filteredMatched[0].coords[1] < filteredMatched[1].coords[1] - 0.15;
         const eastSwap = explicitEast && filteredMatched[0].coords[1] > filteredMatched[1].coords[1] + 0.15;
-        if ((firstIsTarget && secondIsSource) || (secondIsSource && (westSwap || eastSwap))) {
+        if ((firstIsTarget && secondIsSource) || (secondIsSource && (westSwap || eastSwap)) || (firstIsTarget && !secondIsTarget && (westSwap || eastSwap))) {
           filteredMatched = [filteredMatched[1], filteredMatched[0]];
         } else if (secondIsParallel) {
           filteredMatched = [filteredMatched[filteredMatched.length - 1]];
@@ -1979,7 +1982,7 @@ function deduplicateAddressResults(items) {
         if (bothExternal || fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
           if (bothExternal) {
             targetLoc = sourceLoc;
-          } else if (contradictsCourse && secondWasSource) {
+          } else if (contradictsCourse && (secondWasSource || firstWasTarget)) {
             targetLoc = sourceLoc;
           } else if (!isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveCF(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
             targetLoc = sourceLoc;
