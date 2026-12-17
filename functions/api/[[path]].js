@@ -1,6 +1,43 @@
 // Cloudflare Pages Functions - Live API routes for Kray Digital Dnipro Outages
 import streetsData from './streets-data.js';
 
+let d1SchemaReady = false;
+async function ensureD1Schema(db) {
+  if (!db || d1SchemaReady) return;
+  try {
+    await db.batch([
+      db.prepare(`CREATE TABLE IF NOT EXISTS threats_daily (
+        date TEXT PRIMARY KEY,
+        total INTEGER NOT NULL DEFAULT 0,
+        shot_down INTEGER NOT NULL DEFAULT 0,
+        counts_json TEXT NOT NULL DEFAULT '{}',
+        hourly_json TEXT NOT NULL DEFAULT '{}',
+        updated_at TEXT NOT NULL
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS outage_changes (
+        date TEXT PRIMARY KEY,
+        count INTEGER NOT NULL DEFAULT 0,
+        sig TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS leads (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        name TEXT NOT NULL,
+        contact TEXT NOT NULL,
+        contact_type TEXT NOT NULL,
+        verified INTEGER NOT NULL DEFAULT 0,
+        service TEXT NOT NULL DEFAULT '',
+        attachment_name TEXT NOT NULL DEFAULT ''
+      )`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_leads_contact_verified ON leads(contact, verified)`),
+    ]);
+    d1SchemaReady = true;
+  } catch (e) {
+    console.warn('D1 schema init warning:', e && e.message);
+  }
+}
+
 const PROVIDERS = [
   { 
     id: 'dtek_dnipro', 
@@ -872,7 +909,8 @@ export async function onRequest(context) {
   const tgBotToken = (env && env.TELEGRAM_BOT_TOKEN ? String(env.TELEGRAM_BOT_TOKEN) : '').trim();
   const tgBotUsername = (env && env.TELEGRAM_BOT_USERNAME ? String(env.TELEGRAM_BOT_USERNAME) : '').trim().replace(/^@/, '');
   const tgAdminChatId = (env && env.TELEGRAM_ADMIN_CHAT_ID ? String(env.TELEGRAM_ADMIN_CHAT_ID) : '').trim();
-  const fetchFromGoogleSheetsCF = async (params) => {
+  const d1Db = env && env.DB ? env.DB : null;
+  const fetchSheetsRaw = async (params) => {
     const targetUrl = params && params.type === 'check_verified_lead' ? leadsSheetsUrl : sheetsUrl;
     if (!targetUrl || !sheetsSecret) return null;
     try {
@@ -882,7 +920,7 @@ export async function onRequest(context) {
       return await res.json();
     } catch { return null; }
   };
-  const syncToGoogleSheetsCF = async (payload) => {
+  const syncSheetsRaw = async (payload) => {
     const isLeadOrMail = payload && (payload.type === 'send_email_code' || payload.type === 'lead');
     const targetUrl = isLeadOrMail ? leadsSheetsUrl : sheetsUrl;
     if (!targetUrl) return null;
@@ -901,6 +939,147 @@ export async function onRequest(context) {
         return null;
       }
     } catch { return null; }
+  };
+  const fetchFromGoogleSheetsCF = async (params) => {
+    const type = (params && params.type) || 'threats';
+    if (d1Db) {
+      try {
+        await ensureD1Schema(d1Db);
+        if (type === 'check_verified_lead') {
+          const target = String((params && params.contact) || '').trim().toLowerCase();
+          if (target) {
+            const hit = await d1Db.prepare('SELECT 1 FROM leads WHERE lower(contact) = ? AND verified = 1 LIMIT 1').bind(target).first();
+            if (hit) return { success: true, verified: true };
+          }
+          const fallback = await fetchSheetsRaw(params);
+          if (fallback && fallback.verified && target) {
+            context.waitUntil(
+              d1Db.prepare('INSERT INTO leads (created_at, name, contact, contact_type, verified, service, attachment_name) VALUES (?, ?, ?, ?, 1, ?, ?)')
+                .bind(new Date().toISOString(), '', target, 'migrated', 'migrated', '').run().catch(() => {})
+            );
+          }
+          return fallback || { success: true, verified: false };
+        }
+        if (type === 'outage') {
+          const targetDate = String((params && params.date) || '');
+          const row = await d1Db.prepare('SELECT date, count, sig, updated_at FROM outage_changes WHERE date = ?').bind(targetDate).first();
+          if (row) {
+            return { success: true, date: row.date, count: Number(row.count) || 0, sig: String(row.sig || ''), updatedAt: String(row.updated_at || '') };
+          }
+          const fallback = await fetchSheetsRaw(params);
+          if (fallback && fallback.success && (Number(fallback.count) > 0 || fallback.sig)) {
+            context.waitUntil(
+              d1Db.prepare('INSERT INTO outage_changes (date, count, sig, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(date) DO UPDATE SET count = excluded.count, sig = excluded.sig, updated_at = excluded.updated_at')
+                .bind(targetDate, Number(fallback.count) || 0, String(fallback.sig || ''), String(fallback.updatedAt || new Date().toISOString())).run().catch(() => {})
+            );
+          }
+          return fallback || { success: true, date: targetDate, count: 0, sig: '' };
+        }
+        if (params && params.action === 'dates') {
+          const res = await d1Db.prepare('SELECT date FROM threats_daily ORDER BY date DESC').all();
+          const d1Dates = (res && res.results ? res.results : []).map((r) => r.date).filter(Boolean);
+          if (d1Dates.length > 0) return { success: true, dates: d1Dates };
+          return await fetchSheetsRaw(params);
+        }
+        if (params && params.from && params.to) {
+          const res = await d1Db.prepare('SELECT date, total, shot_down, counts_json, hourly_json FROM threats_daily WHERE date >= ? AND date <= ? ORDER BY date ASC')
+            .bind(String(params.from), String(params.to)).all();
+          const d1Rows = (res && res.results ? res.results : []).map((r) => ({
+            date: r.date,
+            total: Number(r.total) || 0,
+            shotDown: Number(r.shot_down) || 0,
+            counts: JSON.parse(r.counts_json || '{}'),
+            hourly: JSON.parse(r.hourly_json || '{}'),
+          }));
+          if (d1Rows.length > 0) return { success: true, rows: d1Rows };
+          const fallback = await fetchSheetsRaw(params);
+          if (fallback && fallback.success && Array.isArray(fallback.rows) && fallback.rows.length > 0) {
+            const nowIso = new Date().toISOString();
+            context.waitUntil(
+              d1Db.batch(fallback.rows.map((r) =>
+                d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING')
+                  .bind(String(r.date), Number(r.total) || 0, Number(r.shotDown) || 0, JSON.stringify(r.counts || {}), JSON.stringify(r.hourly || {}), nowIso)
+              )).catch(() => {})
+            );
+          }
+          return fallback;
+        }
+        const targetDate = String((params && params.date) || '');
+        if (targetDate) {
+          const row = await d1Db.prepare('SELECT date, total, shot_down, counts_json, hourly_json FROM threats_daily WHERE date = ?').bind(targetDate).first();
+          if (row) {
+            return {
+              success: true,
+              data: {
+                date: row.date,
+                total: Number(row.total) || 0,
+                shotDown: Number(row.shot_down) || 0,
+                counts: JSON.parse(row.counts_json || '{}'),
+                hourly: JSON.parse(row.hourly_json || '{}'),
+              },
+            };
+          }
+          const fallback = await fetchSheetsRaw(params);
+          if (fallback && fallback.success && fallback.data) {
+            const d = fallback.data;
+            context.waitUntil(
+              d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING')
+                .bind(String(d.date || targetDate), Number(d.total) || 0, Number(d.shotDown) || 0, JSON.stringify(d.counts || {}), JSON.stringify(d.hourly || {}), new Date().toISOString())
+                .run().catch(() => {})
+            );
+          }
+          return fallback;
+        }
+      } catch (e) {
+        console.warn('D1 read fallback:', e && e.message);
+      }
+    }
+    return await fetchSheetsRaw(params);
+  };
+  const syncToGoogleSheetsCF = async (payload) => {
+    const type = (payload && payload.type) || 'threats';
+    if (type === 'send_email_code') {
+      return await syncSheetsRaw(payload);
+    }
+    const nowIso = new Date().toISOString();
+    if (d1Db) {
+      try {
+        await ensureD1Schema(d1Db);
+        if (type === 'lead') {
+          await d1Db.prepare('INSERT INTO leads (created_at, name, contact, contact_type, verified, service, attachment_name) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            .bind(
+              nowIso,
+              String(payload.name || ''),
+              String(payload.contact || '').trim().toLowerCase(),
+              String(payload.contactType || ''),
+              payload.verified ? 1 : 0,
+              String(payload.service || ''),
+              String((payload.attachment && payload.attachment.name) || '')
+            ).run();
+          // Keep Google Apps Script for email notification & Drive attachment upload
+          const mailRes = await syncSheetsRaw(payload);
+          return mailRes || { success: true, inserted: true };
+        }
+        if (type === 'outage') {
+          await d1Db.prepare('INSERT INTO outage_changes (date, count, sig, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(date) DO UPDATE SET count = excluded.count, sig = excluded.sig, updated_at = excluded.updated_at')
+            .bind(String(payload.date || ''), Number(payload.count) || 0, String(payload.sig || ''), nowIso).run();
+          return { success: true, updated: true };
+        }
+        await d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO UPDATE SET total = excluded.total, shot_down = excluded.shot_down, counts_json = excluded.counts_json, hourly_json = excluded.hourly_json, updated_at = excluded.updated_at')
+          .bind(
+            String(payload.date || ''),
+            Number(payload.total) || 0,
+            Number(payload.shotDown) || 0,
+            JSON.stringify(payload.counts || {}),
+            JSON.stringify(payload.hourly || {}),
+            nowIso
+          ).run();
+        return { success: true, updated: true };
+      } catch (e) {
+        console.warn('D1 write fallback:', e && e.message);
+      }
+    }
+    return await syncSheetsRaw(payload);
   };
 
   const corsHeaders = {
