@@ -7,7 +7,7 @@ import { AnimatedCounter } from './AnimatedCounter';
 export default function Stats() {
   const { t } = useLanguage();
   const gridRef = useRef<HTMLDivElement>(null);
-  const isStatsInView = useInView(gridRef, { once: true, amount: 0.3 });
+  const isStatsInView = useInView(gridRef, { once: true, amount: 0.15 });
 
   const statsList = [
     {
@@ -91,6 +91,18 @@ export default function Stats() {
                 {st.desc}
               </p>
             </motion.div>
+          ))}
+        </div>
+
+        {/* Tech Stack Ribbon */}
+        <div className="mt-12 flex flex-wrap items-center justify-center gap-2.5">
+          {['React & Next.js', 'TypeScript', 'Cloudflare Edge & D1', 'WordPress', 'Google Ads', 'Technical SEO', 'PageSpeed 95+'].map((tech) => (
+            <span
+              key={tech}
+              className="px-3.5 py-1.5 rounded-full bg-brand-surface-container-low/60 border border-brand-outline-variant/20 text-xs font-semibold text-brand-on-surface-variant"
+            >
+              {tech}
+            </span>
           ))}
         </div>
       </div>

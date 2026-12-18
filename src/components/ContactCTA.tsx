@@ -37,6 +37,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [service, setService] = useState('');
+  const [comment, setComment] = useState('');
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [activeField, setActiveField] = useState<'name' | 'phone' | null>(null);
@@ -104,10 +105,11 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
     }
 
     setIsSubmitting(true);
+    const fullService = comment.trim() ? `${service} — ${comment.trim().slice(0, 220)}` : service;
     onSubmitLead({
       name: name.trim(),
       phone: normalizedPhone || phone.trim(),
-      service,
+      service: fullService,
       attachment: attachment || undefined,
     });
     setIsSubmitting(false);
@@ -356,6 +358,32 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                           </svg>
                         </div>
                       </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="cta-comment" className="block text-xs font-semibold text-brand-on-surface-variant mb-1.5">
+                        {language === 'ru'
+                          ? 'Комментарий или ссылка на сайт (необязательно)'
+                          : language === 'en'
+                          ? 'Comment or website link (optional)'
+                          : "Коментар або посилання на сайт (необов'язково)"}
+                      </label>
+                      <textarea
+                        id="cta-comment"
+                        rows={2}
+                        maxLength={250}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        onFocus={() => { setActiveField(null); if (fileError) setFileError(''); }}
+                        placeholder={
+                          language === 'ru'
+                            ? 'Например: https://site.ua или кратко опишите задачу...'
+                            : language === 'en'
+                            ? 'e.g. https://site.com or briefly describe your task...'
+                            : 'Наприклад: https://site.ua або коротко опишіть задачу...'
+                        }
+                        className="w-full bg-brand-surface-container border border-brand-outline-variant/50 rounded-xl px-4 py-2.5 text-xs md:text-sm text-brand-on-surface focus:border-brand-primary-container focus:ring-1 focus:ring-brand-primary-container outline-none transition-colors resize-none"
+                      />
                     </div>
 
                     <div>

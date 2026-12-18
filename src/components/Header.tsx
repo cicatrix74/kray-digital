@@ -13,18 +13,24 @@ interface HeaderProps {
 const NAV_ITEMS = {
   uk: [
     { id: 'pricing-section', label: 'Послуги та ціни' },
+    { id: 'stats-section', label: 'Переваги' },
+    { id: 'services-showcase-section', label: 'Сервіси' },
     { id: 'portfolio-section', label: 'Кейси' },
     { id: 'faq-section', label: 'FAQ' },
     { id: 'contact-cta-section', label: 'Контакти' }
   ],
   ru: [
     { id: 'pricing-section', label: 'Услуги и цены' },
+    { id: 'stats-section', label: 'Преимущества' },
+    { id: 'services-showcase-section', label: 'Сервисы' },
     { id: 'portfolio-section', label: 'Кейсы' },
     { id: 'faq-section', label: 'FAQ' },
     { id: 'contact-cta-section', label: 'Контакты' }
   ],
   en: [
     { id: 'pricing-section', label: 'Services & Pricing' },
+    { id: 'stats-section', label: 'Advantages' },
+    { id: 'services-showcase-section', label: 'Live Tools' },
     { id: 'portfolio-section', label: 'Case Studies' },
     { id: 'faq-section', label: 'FAQ' },
     { id: 'contact-cta-section', label: 'Contacts' }

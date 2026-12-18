@@ -13,6 +13,8 @@ import { LeadSubmission } from './types';
 const ContactCTA = lazy(() => import('./components/ContactCTA'));
 const Portfolio = lazy(() => import('./components/Portfolio'));
 const PricingSection = lazy(() => import('./components/PricingSection'));
+const Stats = lazy(() => import('./components/Stats'));
+const AuthorityShowcase = lazy(() => import('./components/AuthorityShowcase'));
 const CasesDrawer = lazy(() => import('./components/CasesDrawer'));
 const CallbackModal = lazy(() => import('./components/CallbackModal'));
 const MessageModal = lazy(() => import('./components/MessageModal'));
@@ -334,6 +336,8 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
                   onSelectService={handleOpenCalculatorWithService}
                   onScrollToContact={() => handleScrollToSection('contact-cta-section')}
                 />
+                <Stats />
+                <AuthorityShowcase />
                 <Portfolio onOpenCase={handleOpenCasesWithCase} />
                 <FAQ 
                   onScrollToContact={() => handleScrollToSection('contact-cta-section')}
@@ -369,10 +373,8 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
               setIsCasesOpen(false);
               setSelectedCaseId(null);
             }}
-            onContactClick={() => {
-              setTimeout(() => {
-                handleScrollToSection('contact-cta-section');
-              }, 300);
+            onContactClick={(caseContext) => {
+              handleOpenCalculatorWithService(caseContext || '');
             }}
           />
         )}

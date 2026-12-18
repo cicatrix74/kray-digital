@@ -145,23 +145,6 @@ export default function Footer(_props: FooterProps) {
             {t.footer.copyright}
           </span>
 
-          {/* Center: Useful Resources Toggle */}
-          <h2 className="text-center">
-            <button
-              type="button"
-              onClick={toggleResources}
-              aria-expanded={isResourcesOpen}
-              aria-controls="useful-resources-list"
-              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-primary-container hover:text-white transition-colors cursor-pointer py-1"
-            >
-              <span>{t.footer.resources_title}</span>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${isResourcesOpen ? 'rotate-180' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-          </h2>
-
           {/* Right: Telegram Channel + SSL Badge */}
           <div className="flex items-center gap-3 flex-wrap justify-center">
             <a
@@ -185,31 +168,6 @@ export default function Footer(_props: FooterProps) {
             </div>
           </div>
         </div>
-
-        <ul
-          id="useful-resources-list"
-          ref={resourcesListRef}
-          hidden={!isResourcesOpen}
-          className={
-            isResourcesOpen
-              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 list-none pt-4 border-t border-[#3b494b]/15'
-              : 'hidden'
-          }
-        >
-          {usefulResources.map((item) => {
-            const langPrefix = language === 'uk' ? '' : `/${language}`;
-            return (
-              <li key={item.href} className={item.href === '/photoeditor/' ? 'hidden md:block' : ''}>
-                <a
-                  href={`${langPrefix}${item.href}`}
-                  className="inline-flex items-center text-xs sm:text-sm text-brand-on-surface-variant hover:text-brand-primary-container transition-colors py-1"
-                >
-                  {item.label}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
       </div>
     </footer>
   );

@@ -45,7 +45,7 @@ const HERO_CARD_STRINGS = {
       'Інтеграція заявок у Telegram і CRM'
     ],
     footerLoc: 'Дніпро • Україна & Світ',
-    footerReply: 'Відповідь за 10–15 хв'
+    footerReply: 'Прямий контакт'
   },
   ru: {
     status: 'На связи • Готов к работе',
@@ -65,7 +65,7 @@ const HERO_CARD_STRINGS = {
       'Интеграция заявок в Telegram и CRM'
     ],
     footerLoc: 'Днепр • Украина и Мир',
-    footerReply: 'Ответ за 10–15 мин'
+    footerReply: 'Прямой контакт'
   },
   en: {
     status: 'Online • Available for Projects',
@@ -85,7 +85,7 @@ const HERO_CARD_STRINGS = {
       'Instant leads to Telegram, Email or CRM'
     ],
     footerLoc: 'Dnipro • Ukraine & Worldwide',
-    footerReply: 'Reply in 10–15 min'
+    footerReply: 'Direct contact'
   }
 };
 
@@ -310,7 +310,6 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
                   <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
                   <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
                   <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
-                  <span className="ml-2 font-mono text-[11px] text-gray-400">kray-digital.pp.ua</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full font-medium">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -368,7 +367,6 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
               {/* Subtle Footer Strip */}
               <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1">
                 <span>{cardStrings.footerLoc}</span>
-                <span className="text-emerald-400 font-medium">{cardStrings.footerReply}</span>
               </div>
 
             </div>

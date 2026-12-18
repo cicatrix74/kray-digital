@@ -7,7 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 interface CasesDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onContactClick?: () => void;
+  onContactClick?: (caseContext?: string) => void;
   initialCaseId?: string | null;
 }
 
@@ -72,7 +72,7 @@ export default function CasesDrawer({ isOpen, onClose, onContactClick, initialCa
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex justify-end" id="cases-drawer-container">
+    <div className="fixed inset-0 z-[150] flex justify-end" id="cases-drawer-container">
       {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
@@ -321,7 +321,9 @@ export default function CasesDrawer({ isOpen, onClose, onContactClick, initialCa
             onClick={() => {
               onClose();
               if (onContactClick) {
-                onContactClick();
+                const prefix = language === 'ru' ? 'Кейс' : language === 'en' ? 'Case study' : 'Кейс';
+                const ctx = activeCase ? `${prefix} (${activeCase.category}): ${activeCase.title}` : '';
+                onContactClick(ctx);
               }
             }}
             className="px-5 py-2 rounded bg-brand-primary-container text-[#00363a] text-xs font-bold hover:brightness-110 cursor-pointer shadow-glow transition-all border-none"

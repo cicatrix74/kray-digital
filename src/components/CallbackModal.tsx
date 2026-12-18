@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, PhoneCall, Clock, CheckCircle2, Sparkles } from 'lucide-react';
+import { X, PhoneCall, Clock, CheckCircle2, Sparkles, Moon } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { getKyivScheduleProgress } from './ContactLinks';
 import {
@@ -30,7 +30,7 @@ const CALLBACK_TEXTS = {
     nameLabel: "Ваше ім'я",
     namePlaceholder: 'Олександр',
     phoneLabel: 'Номер телефону',
-    phonePlaceholder: '+380...',
+    phonePlaceholder: '+380 (99) 123-45-67',
     timeLabel: 'Коли зручно зателефонувати?',
     times: ['Зараз (5–10 хв)', 'Протягом години', 'Сьогодні 14:00–18:00', 'Завтра вранці'],
     submit: 'Чекаю дзвінка',
@@ -50,7 +50,7 @@ const CALLBACK_TEXTS = {
     nameLabel: 'Ваше имя',
     namePlaceholder: 'Александр',
     phoneLabel: 'Номер телефона',
-    phonePlaceholder: '+380...',
+    phonePlaceholder: '+380 (99) 123-45-67',
     timeLabel: 'Когда удобно позвонить?',
     times: ['Сейчас (5–10 мин)', 'В течение часа', 'Сегодня 14:00–18:00', 'Завтра утром'],
     submit: 'Жду звонка',
@@ -70,7 +70,7 @@ const CALLBACK_TEXTS = {
     nameLabel: 'Your Name',
     namePlaceholder: 'Alex',
     phoneLabel: 'Phone Number',
-    phonePlaceholder: '+380...',
+    phonePlaceholder: '+380 (99) 123-45-67',
     timeLabel: 'Best time to call?',
     times: ['Right now (5–10 min)', 'Within 1 hour', 'Today 14:00–18:00', 'Tomorrow morning'],
     submit: 'Request Callback',
@@ -234,7 +234,13 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
   const nameValid = isValidName(name);
   const normalizedPhone = normalizePhoneE164(phone);
   const phoneLiveError = phone.trim() && !normalizedPhone
-    ? (getContactLiveError(phone, cTxt) || cTxt.errContactNeedPlus)
+    ? (getContactLiveError(phone, {
+        ...cTxt,
+        errContact: texts.errPhone,
+        errContactInvalid: cTxt.errContactNeedPlus,
+        errContactTg: cTxt.errContactNeedPlus,
+        errContactEmail: cTxt.errContactNeedPlus,
+      }) || cTxt.errContactNeedPlus)
     : null;
   const hasStartedTyping = Boolean(name.trim() || phone.trim());
   const isFormReady = nameValid && Boolean(normalizedPhone);
@@ -310,7 +316,11 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
         {!isSuccess ? (
           <>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-primary-container/10 border border-brand-primary-container/25 text-brand-primary-container text-xs font-semibold mb-4">
-              <PhoneCall className="w-3.5 h-3.5 animate-phone-ring" />
+              {isWorking ? (
+                <PhoneCall className="w-3.5 h-3.5 animate-phone-ring" />
+              ) : (
+                <Moon className="w-3.5 h-3.5" />
+              )}
               <span>{texts.badge}</span>
             </div>
 

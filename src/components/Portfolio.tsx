@@ -190,17 +190,6 @@ export default function Portfolio({ onOpenCase }: PortfolioProps) {
           ))}
         </div>
 
-        {/* View All CTA */}
-        <div className="text-center mt-12">
-          <button
-            onClick={() => onOpenCase(null)}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-primary-container/10 border border-brand-primary-container/20 text-brand-primary-container font-bold hover:bg-brand-primary-container/20 transition-all duration-300 cursor-pointer text-sm"
-          >
-            <span>{t.portfolio.viewAll}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
       </div>
     </section>
   );
