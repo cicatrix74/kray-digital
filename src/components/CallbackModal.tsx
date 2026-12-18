@@ -334,7 +334,7 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
               {texts.subtitle}
             </p>
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-4">
               <div className="relative">
                 <label
                   htmlFor="callback-name"
@@ -346,6 +346,7 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
                   ref={nameInputRef}
                   id="callback-name"
                   type="text"
+                  autoComplete="off"
                   value={name}
                   onChange={(e) => { setName(e.target.value); setActiveField('name'); if (submitAttempted) setSubmitAttempted(false); }}
                   onFocus={() => setActiveField('name')}
@@ -383,6 +384,7 @@ export default function CallbackModal({ isOpen, onClose, onSubmitLead }: Callbac
                   ref={phoneInputRef}
                   id="callback-phone"
                   type="tel"
+                  autoComplete="off"
                   value={phone}
                   onChange={(e) => { setPhone(e.target.value); setActiveField('phone'); if (submitAttempted) setSubmitAttempted(false); }}
                   onFocus={() => setActiveField('phone')}

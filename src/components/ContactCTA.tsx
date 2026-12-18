@@ -247,6 +247,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                     key="form"
                     onSubmit={handleSubmit}
                     noValidate
+                    autoComplete="off"
                     initial={{ opacity: 1 }}
                     exit={{ opacity: 0, y: -10 }}
                     className="space-y-4"
@@ -260,6 +261,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                         ref={nameInputRef}
                         id="cta-name"
                         type="text"
+                        autoComplete="off"
                         value={name}
                         onChange={(e) => { setName(e.target.value); setActiveField('name'); if (submitAttempted) setSubmitAttempted(false); }}
                         onFocus={() => { setActiveField('name'); if (fileError) setFileError(''); }}
@@ -294,6 +296,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                         ref={contactInputRef}
                         id="cta-phone"
                         type="text"
+                        autoComplete="off"
                         value={phone}
                         onChange={(e) => { setPhone(e.target.value); setActiveField('phone'); if (submitAttempted) setSubmitAttempted(false); }}
                         onFocus={() => { setActiveField('phone'); if (fileError) setFileError(''); }}

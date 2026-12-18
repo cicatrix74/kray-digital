@@ -571,7 +571,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
             </div>
           </form>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
               <MessageSquare className="w-3.5 h-3.5" />
               <span>{txt.badge}</span>
@@ -587,6 +587,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                 <input
                   ref={nameInputRef}
                   type="text"
+                  autoComplete="off"
                   required
                   value={name}
                   onChange={(e) => { setName(e.target.value); setActiveField('name'); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
@@ -622,6 +623,7 @@ export default function MessageModal({ isOpen, onClose, initialService = '', onS
                 <input
                   ref={contactInputRef}
                   type="text"
+                  autoComplete="off"
                   required
                   value={contact}
                   onChange={(e) => { setContact(e.target.value); setActiveField('contact'); if (error) setError(''); if (submitAttempted) setSubmitAttempted(false); }}
