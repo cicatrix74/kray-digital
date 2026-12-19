@@ -1,6 +1,20 @@
 (function initSharedToolsMenu() {
   const TOOLS = [
     {
+      href: '/karta-trevog/',
+      icon: '🚨',
+      uk: 'Карта повітряних тривог',
+      ru: 'Карта воздушных тревог',
+      en: 'Air Alert Live Map'
+    },
+    {
+      href: '/svitlo-dnipro/',
+      icon: '⚡',
+      uk: 'Графіки світла (Дніпро)',
+      ru: 'Графики света (Днепр)',
+      en: 'Dnipro Power Schedules'
+    },
+    {
       href: '/konvertor-webp/',
       icon: '🖼️',
       uk: 'Конвертер WebP та AVIF',
@@ -113,7 +127,9 @@
     style.id = 'kray-tools-menu-styles';
     style.textContent = `
       .site-header {
-        padding: 18px 0 !important;
+        box-sizing: border-box;
+        padding-top: 18px !important;
+        padding-bottom: 18px !important;
       }
       .site-header .header-container {
         min-height: 44px;
@@ -213,8 +229,9 @@
         bottom: 0;
         width: 100%;
         max-width: 100%;
-        background: rgba(12, 17, 29, 0.98);
-        backdrop-filter: blur(18px);
+        background: rgba(8, 13, 24, 0.56);
+        backdrop-filter: blur(18px) saturate(140%);
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
         border: none;
         border-top: 1px solid rgba(34, 211, 238, 0.25);
         border-radius: 0;
@@ -245,14 +262,27 @@
           grid-template-columns: 1fr;
         }
       }
-      body.kray-menu-open {
-        overflow: hidden;
+      html.kray-menu-open {
+        overflow-y: hidden !important;
       }
-      body.kray-menu-open > main,
-      body.kray-menu-open > .main-content,
-      body.kray-menu-open > .site-footer,
-      body.kray-menu-open > .container:not(.header-container) {
-        display: none !important;
+      body.kray-menu-open {
+        padding-top: var(--kray-hdr-h, 0px) !important;
+        padding-right: var(--kray-sbw, 0px) !important;
+      }
+      body.kray-menu-open .site-header {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        padding-right: var(--kray-sbw, 0px) !important;
+        z-index: 10000 !important;
+      }
+      body.kray-menu-open .kray-scroll-top-btn,
+      body.kray-menu-open .kray-mascot-widget {
+        visibility: hidden;
+        pointer-events: none;
       }
       .kray-dropdown-title {
         font-size: 12px;
@@ -268,9 +298,9 @@
         gap: 10px;
         padding: 12px 14px;
         border-radius: 11px;
-        background: rgba(25, 35, 59, 0.45);
-        border: 1px solid rgba(59, 73, 75, 0.35);
-        color: #cbd5e1;
+        background: rgba(15, 23, 42, 0.74);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        color: #e2e8f0;
         text-decoration: none;
         font-size: 14px;
         font-weight: 500;
@@ -307,7 +337,8 @@
       }
       @media (max-width: 768px) {
         .site-header {
-          padding: 14px 0 !important;
+          padding-top: 14px !important;
+          padding-bottom: 14px !important;
         }
         .kray-desktop-only {
           display: none !important;
@@ -731,17 +762,32 @@
     const closeMenu = () => {
       dropdown.classList.remove('is-open');
       btn.classList.remove('is-open');
+      document.documentElement.classList.remove('kray-menu-open');
       document.body.classList.remove('kray-menu-open');
+      document.documentElement.style.removeProperty('--kray-sbw');
+      document.documentElement.style.removeProperty('--kray-hdr-h');
       btn.setAttribute('aria-expanded', 'false');
     };
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const open = dropdown.classList.toggle('is-open');
-      if (open) syncTop();
-      btn.classList.toggle('is-open', open);
-      document.body.classList.toggle('kray-menu-open', open);
-      btn.setAttribute('aria-expanded', String(open));
+      const willOpen = !dropdown.classList.contains('is-open');
+      if (willOpen) {
+        const htmlWidth = document.documentElement.getBoundingClientRect().width;
+        const sbw = Math.max(0, window.innerWidth - htmlWidth);
+        const hdrH = headerEl.getBoundingClientRect().height;
+        document.documentElement.style.setProperty('--kray-sbw', `${sbw}px`);
+        document.documentElement.style.setProperty('--kray-hdr-h', `${hdrH}px`);
+        document.documentElement.classList.add('kray-menu-open');
+        document.body.classList.add('kray-menu-open');
+        dropdown.classList.add('is-open');
+        syncTop();
+      } else {
+        closeMenu();
+        return;
+      }
+      btn.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
     });
 
     window.addEventListener('resize', () => {

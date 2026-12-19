@@ -13,12 +13,48 @@
   padding: 0;
 }
 
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at 20% 0%, #162447 0%, #0c111d 55%);
+  background: #080d18;
   color: var(--text-main);
   min-height: 100vh;
   line-height: 1.5;
+  position: relative;
+}
+
+/* Lightweight pure-CSS blueprint grid + dot accents (0 KB, no JS) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(56, 189, 248, 0.24) 1px, transparent 0),
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+}
+
+/* Soft ambient aurora glow (sky + amber + emerald, GPU-friendly static mesh) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 36% at 15% 12%, rgba(56, 189, 248, 0.14) 0%, transparent 70%),
+    radial-gradient(40% 34% at 85% 18%, rgba(245, 158, 11, 0.11) 0%, transparent 72%),
+    radial-gradient(44% 38% at 50% 92%, rgba(16, 185, 129, 0.11) 0%, transparent 72%),
+    radial-gradient(28% 24% at 76% 68%, rgba(20, 184, 166, 0.09) 0%, transparent 70%);
 }
 
 .container {
@@ -114,9 +150,15 @@ body {
   display: none;
 }
 
+.header-right-area {
+  display: none !important;
+}
+
 /* Main */
 .main-content {
   padding: 24px 0 42px;
+  position: relative;
+  z-index: 1;
 }
 
 .hero-card,
@@ -386,6 +428,7 @@ body {
 }
 
 .hotel-price-pin {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -396,14 +439,35 @@ body {
   color: #ffffff;
   white-space: nowrap;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
-  border: 1.5px solid rgba(255, 255, 255, 0.75);
-  transform: translate(-50%, -50%);
+  border: 1.5px solid #d8e2ea;
+  transform: translate(-50%, calc(-100% - 5px));
   cursor: pointer;
   transition: transform 0.15s ease;
 }
 
+.hotel-price-pin > span {
+  position: relative;
+  z-index: 1;
+}
+
+.hotel-price-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4.5px;
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  border-right: 1.5px solid #d8e2ea;
+  border-bottom: 1.5px solid #d8e2ea;
+  border-bottom-right-radius: 1px;
+  transform: translateX(-50%) rotate(45deg);
+  z-index: 0;
+  pointer-events: none;
+}
+
 .hotel-price-pin:hover {
-  transform: translate(-50%, -56%) scale(1.08);
+  transform: translate(-50%, calc(-100% - 8px)) scale(1.08);
 }
 
 .hotel-price-pin.pin-green { background: #15803d; }
@@ -560,6 +624,11 @@ body {
   text-align: center;
   font-size: 13px;
   color: var(--text-muted);
+  position: relative;
+  z-index: 1;
+  background: rgba(8, 13, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .site-footer a {

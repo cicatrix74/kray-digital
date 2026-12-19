@@ -8,6 +8,7 @@ interface HeaderProps {
   onOpenCallback?: () => void;
   onScrollToSection: (elementId: string) => void;
   onOpenCases: () => void;
+  onTopbarHiddenChange?: (hidden: boolean) => void;
 }
 
 const NAV_ITEMS = {
@@ -37,7 +38,7 @@ const NAV_ITEMS = {
   ]
 };
 
-export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSection, onOpenCases }: HeaderProps) {
+export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSection, onOpenCases, onTopbarHiddenChange }: HeaderProps) {
   const { language, t } = useLanguage();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -71,17 +72,19 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
       s.peakY = Math.max(s.peakY, cur);
 
       if (cur <= 120) {
-        if (s.hidden) { setIsTopbarHidden(false); s.hidden = false; }
+        if (s.hidden) { setIsTopbarHidden(false); s.hidden = false; onTopbarHiddenChange?.(false); }
         s.peakY = cur;
       } else if (!s.hidden && s.velocity > 2) {
         // Явное устойчивое движение вниз — скрываем.
         setIsTopbarHidden(true);
         s.hidden = true;
+        onTopbarHiddenChange?.(true);
         s.peakY = cur;
       } else if (s.hidden && s.velocity < -2 && cur < s.peakY - 80) {
         // Устойчивое движение вверх + откат от пика ≥ 80px — показываем.
         setIsTopbarHidden(false);
         s.hidden = false;
+        onTopbarHiddenChange?.(false);
         s.peakY = cur;
       }
 
@@ -164,8 +167,8 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
     <header className="fixed top-0 w-full z-50 bg-[#0f131e]/95 md:bg-[#0f131e]/90 md:backdrop-blur-xl border-b border-[#3b494b]/20">
       {/* Sleek Desktop Topbar */}
       <div
-        className={`hidden lg:block bg-[#0a0e19]/90 border-b border-[#3b494b]/20 overflow-hidden transition-all duration-300 ease-out ${
-          isTopbarHidden ? 'max-h-0 opacity-0 border-b-transparent' : 'max-h-10 opacity-100'
+        className={`hidden lg:block bg-[#0a0e19]/90 border-b border-[#3b494b]/20 transition-all duration-300 ease-out ${
+          isTopbarHidden ? 'max-h-0 opacity-0 border-b-transparent overflow-hidden pointer-events-none' : 'max-h-10 opacity-100 overflow-visible'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 md:px-10 h-10 flex items-center justify-between text-xs">

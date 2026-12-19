@@ -817,12 +817,91 @@
     }
   }
 
+  function getThreatIconSvg(kind, size = 20, extraStyle = '', ariaHidden = false) {
+    const s = Number(size) || 20;
+    const aria = ariaHidden ? ' aria-hidden="true"' : '';
+    let baseFilter = '';
+    let inner = '';
+    if (kind === 'drone') {
+      // Shahed-136 / Geran-2: wide clipped delta wing, nose fuselage, wingtip vertical winglets, rear pusher propeller
+      inner =
+        '<path d="M16 2.5L17.6 6.2L28.2 21.8V24.4L25.6 24.4L21.4 22.8L17.9 25.4V27H14.1V25.4L10.6 22.8L6.4 24.4H3.8V21.8L14.4 6.2Z" fill="#111827" stroke="#f8fafc" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<path d="M3.8 18.2V24.6M28.2 18.2V24.6" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M16 4.6L17.6 10L17.4 25.2H14.6L14.4 10Z" fill="#1f2937" stroke="#94a3b8" stroke-width="0.75"/>' +
+        '<path d="M15.2 11L7.4 22.4M16.8 11L24.6 22.4" stroke="#64748b" stroke-width="0.7" opacity="0.9"/>' +
+        '<path d="M10.5 28.4H21.5" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<circle cx="16" cy="28.4" r="1.4" fill="#f8fafc"/>';
+    } else if (kind === 'jet_drone') {
+      // Shahed-238 / Geran-4: dark cropped delta, dorsal turbojet air intake, cropped winglets, layered jet plume
+      baseFilter = 'filter:drop-shadow(0 0 4px rgba(249,115,22,0.85));';
+      inner =
+        '<path d="M13.6 24.6L16 31.2L18.4 24.6Z" fill="#f97316"/>' +
+        '<path d="M14.7 24.8L16 29.2L17.3 24.8Z" fill="#fef08a"/>' +
+        '<path d="M16 2L17.7 5.8L28.5 21V24L25.4 24.2L20.8 22.2L18.3 24.8H13.7L11.2 22.2L6.6 24.2L3.5 24V21L14.3 5.8Z" fill="#090d16" stroke="#fb923c" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<path d="M3.5 17.5V24.2M28.5 17.5V24.2" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="M14.3 13.5C14.3 11.4 17.7 11.4 17.7 13.5L18 23.6H14Z" fill="#1f2937" stroke="#fb923c" stroke-width="0.9"/>' +
+        '<ellipse cx="16" cy="13.4" rx="1.4" ry="1" fill="#020617" stroke="#fdba74" stroke-width="0.7"/>' +
+        '<path d="M14.4 11L7.2 22.2M17.6 11L24.8 22.2" stroke="#c2410c" stroke-width="0.7" opacity="0.85"/>';
+    } else if (kind === 'ballistic') {
+      // Iskander-M / KN-23: thick cylindrical missile, sharp ogive nosecone, stage bands, flared trapezoidal tail fins, bright booster plume
+      baseFilter = 'filter:drop-shadow(0 0 5px rgba(239,68,68,0.9));';
+      inner =
+        '<path d="M13 24.8L16 31.6L19 24.8Z" fill="#ef4444"/>' +
+        '<path d="M13.9 24.8L16 30.2L18.1 24.8Z" fill="#f97316"/>' +
+        '<path d="M14.8 24.8L16 28.4L17.2 24.8Z" fill="#fef9c3"/>' +
+        '<path d="M12.6 18.8L8.2 22.2V24.6L12.8 23.6ZM19.4 18.8L23.8 22.2V24.6L19.2 23.6Z" fill="#7f1d1d" stroke="#fecaca" stroke-width="1.15" stroke-linejoin="round"/>' +
+        '<path d="M16 1.6C17.5 4.2 19.3 7.6 19.3 10.6V23.6L18.4 25H13.6L12.7 23.6V10.6C12.7 7.6 14.5 4.2 16 1.6Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.25" stroke-linejoin="round"/>' +
+        '<path d="M14.6 6.2H15.5L15.4 23.4H14.1Z" fill="#dc2626" opacity="0.75"/>' +
+        '<path d="M12.8 10.6H19.2M12.8 18.8H19.2" stroke="#fecaca" stroke-width="0.85" opacity="0.85"/>' +
+        '<path d="M16 19.4V24.8" stroke="#fecaca" stroke-width="1.2" stroke-linecap="round"/>';
+    } else if (kind === 'recon') {
+      // Orlan-10 / ZALA / Supercam: ultra-wide slender straight wings, slim cigar fuselage, front tractor prop, sensor turret, wide tailplane
+      inner =
+        '<path d="M12.8 3.2H19.2" stroke="#bae6fd" stroke-width="1.4" stroke-linecap="round"/>' +
+        '<path d="M14.4 10.8L1.8 11.4V13.7L14.4 14.6ZM17.6 10.8L30.2 11.4V13.7L17.6 14.6Z" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.15" stroke-linejoin="round"/>' +
+        '<path d="M14.7 23.8L9.6 24.4V26.2L14.7 26.4ZM17.3 23.8L22.4 24.4V26.2L17.3 26.4Z" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.1" stroke-linejoin="round"/>' +
+        '<path d="M16 3.5C17.3 5 17.8 8 17.8 11.5L17.2 26.5L16 28.4L14.8 26.5L14.2 11.5C14.2 8 14.7 5 16 3.5Z" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<circle cx="16" cy="8.2" r="1.1" fill="#38bdf8"/>' +
+        '<path d="M16 24V28.3" stroke="#bae6fd" stroke-width="1.1"/>';
+    } else if (kind === 'kab') {
+      // KAB / UMPK 250-1500: chunky blunt-nosed steel bomb + compact pop-out glide wings + rear UMPK fins
+      inner =
+        '<path d="M12.2 13.6L5.8 15.6L6.2 18L12.6 16.8ZM19.8 13.6L26.2 15.6L25.8 18L19.4 16.8Z" fill="#475569" stroke="#e2e8f0" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<path d="M14 23.6L10.4 25.6L10.9 27.2L14.3 26ZM18 23.6L21.6 25.6L21.1 27.2L17.7 26Z" fill="#334155" stroke="#cbd5e1" stroke-width="1.1" stroke-linejoin="round"/>' +
+        '<path d="M16 4C18.8 4.4 20.4 7.8 20.4 12.6C20.4 18.2 19 22.8 17.4 26.8H14.6C13 22.8 11.6 18.2 11.6 12.6C11.6 7.8 13.2 4.4 16 4Z" fill="#1e293b" stroke="#f8fafc" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<rect x="14.9" y="2.6" width="2.2" height="1.8" rx="0.6" fill="#cbd5e1"/>' +
+        '<path d="M11.8 10.6H20.2" stroke="#94a3b8" stroke-width="0.9"/>' +
+        '<rect x="14.8" y="12.8" width="2.4" height="11.6" rx="0.6" fill="#334155" stroke="#c084fc" stroke-width="0.85"/>';
+    } else if (kind === 'banderol') {
+      // S8000 Banderol: sleek mini-cruise munition, swept folding wings, dorsal turbojet inlet pod, amber jet plume
+      inner =
+        '<path d="M14.6 26.2L16 30.8L17.4 26.2Z" fill="#f59e0b"/>' +
+        '<path d="M15.2 26.2L16 29L16.8 26.2Z" fill="#fef08a"/>' +
+        '<path d="M13.6 13.2L2.8 18.6L3.6 20.6L13.8 16.8ZM18.4 13.2L29.2 18.6L28.4 20.6L18.2 16.8Z" fill="#b45309" stroke="#fcd34d" stroke-width="1.1" stroke-linejoin="round"/>' +
+        '<path d="M14.4 22.8L10.2 25.4L10.8 26.8L14.6 25.2ZM17.6 22.8L21.8 25.4L21.2 26.8L17.4 25.2Z" fill="#78350f" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/>' +
+        '<path d="M16 2.8C17.6 4.8 18.4 7.6 18.4 10.6V24.4L17.5 26.4H14.5L13.6 24.4V10.6C13.6 7.6 14.4 4.8 16 2.8Z" fill="#111827" stroke="#fbbf24" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<rect x="14.9" y="18.2" width="2.2" height="5" rx="1" fill="#0f172a" stroke="#fde68a" stroke-width="0.8"/>';
+    } else {
+      // Cruise missile: sleek slender cylindrical airframe, rear tail stabilizers, subtle cyan exhaust glow
+      inner =
+        '<path d="M14.9 27.6L16 30.8L17.1 27.6Z" fill="#38bdf8"/>' +
+        '<path d="M14 22.8L9.8 26.4L10.4 28L14.6 25.8ZM18 22.8L22.2 26.4L21.6 28L17.4 25.8Z" fill="#1e293b" stroke="#e2e8f0" stroke-width="1.15" stroke-linejoin="round"/>' +
+        '<path d="M16 1.8C17.5 3.6 18.2 6.2 18.2 9.2V25.4L17.2 27.6H14.8L13.8 25.4V9.2C13.8 6.2 14.5 3.6 16 1.8Z" fill="#0f172a" stroke="#f8fafc" stroke-width="1.25" stroke-linejoin="round"/>' +
+        '<path d="M14 8.2H18M14 21.8H18" stroke="#94a3b8" stroke-width="0.75"/>' +
+        '<path d="M16 22.8V27.6" stroke="#f8fafc" stroke-width="1.1" stroke-linecap="round"/>';
+    }
+    const style = (extraStyle + baseFilter).trim();
+    const styleAttr = style ? ` style="${style}"` : '';
+    return `<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none"${styleAttr}${aria}>${inner}</svg>`;
+  }
+  window.getThreatIconSvg = getThreatIconSvg;
+
   const THREAT_SPECS = {
     drone: {
       photo: '/karta-trevog/media/threats/drone.jpg',
       title: { uk: 'Шахед (Shahed-136 / Герань-2)', ru: 'Шахед (Shahed-136 / Герань-2)', en: 'Shahed-136 / Geran-2' },
       sub: { uk: 'Ударний БПЛА з поршневим двигуном', ru: 'Ударный БПЛА с поршневым двигателем', en: 'Piston-engine loitering munition' },
-      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 8L158 84L148 92L108 78L98 94H82L72 78L32 92L22 84L90 8Z" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.2"/><path d="M90 12V88" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="4 3"/><circle cx="90" cy="93" r="4" fill="#94a3b8"/><path d="M77 95L103 95" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/><path d="M26 82L26 68M154 82L154 68" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`,
+      svg: getThreatIconSvg('drone', 100),
       rows: [
         [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$20 000–50 000'],
         [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '~200 кг'],
@@ -842,7 +921,7 @@
       photo: '/karta-trevog/media/threats/jet_drone.jpg',
       title: { uk: 'Реактивний Шахед (Shahed-238 / Герань-4, Герань-5)', ru: 'Реактивный Шахед (Shahed-238 / Герань-4, Герань-5)', en: 'Jet Shahed-238 / Geran-4, Geran-5' },
       sub: { uk: 'Реактивний ударний БПЛА', ru: 'Реактивный ударный БПЛА', en: 'Turbojet loitering munition' },
-      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 8L158 82L144 90L106 76L98 88H82L74 76L36 90L22 82L90 8Z" fill="#1e293b" stroke="#fb923c" stroke-width="2.2"/><path d="M84 88L90 103L96 88Z" fill="#f97316"/><path d="M87 88L90 98L93 88Z" fill="#fef08a"/><circle cx="90" cy="40" r="6" fill="#0f172a" stroke="#fb923c" stroke-width="1.5"/></svg>`,
+      svg: getThreatIconSvg('jet_drone', 100),
       rows: [
         [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$150 000–300 000'],
         [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '~250–300 кг'],
@@ -862,7 +941,7 @@
       photo: '/karta-trevog/media/threats/banderol.jpg',
       title: { uk: '«Бандероль» (S8000)', ru: '«Бандероль» (S8000)', en: 'Banderol (S8000)' },
       sub: { uk: 'Реактивна міні-ракета / баражуючий боєприпас', ru: 'Реактивная мини-ракета / барражирующий боеприпас', en: 'Jet-powered mini cruise munition' },
-      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 6L99 28V80L90 98L81 80V28L90 6Z" fill="#1e293b" stroke="#f59e0b" stroke-width="2.2"/><path d="M81 48L36 72L81 66ZM99 48L144 72L99 66Z" fill="#f59e0b"/><path d="M85 92L90 103L95 92Z" fill="#fbbf24"/></svg>`,
+      svg: getThreatIconSvg('banderol', 100),
       rows: [
         [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$100 000–200 000'],
         [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '~300 кг'],
@@ -882,7 +961,7 @@
       photo: '/karta-trevog/media/threats/missile.jpg',
       title: { uk: 'Крилата ракета (Х-101 / Калібр / Х-59)', ru: 'Крылатая ракета (Х-101 / Калибр / Х-59)', en: 'Cruise Missile (Kh-101 / Kalibr)' },
       sub: { uk: 'Дозвукова керована ракета', ru: 'Дозвуковая крылатая ракета', en: 'Subsonic guided cruise missile' },
-      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 6L101 26V78L114 94L90 86L66 94L79 78V26L90 6Z" fill="#1e293b" stroke="#f8fafc" stroke-width="2.2"/><path d="M79 45L32 58L79 56ZM101 45L148 58L101 56Z" fill="#38bdf8"/></svg>`,
+      svg: getThreatIconSvg('missile', 100),
       rows: [
         [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '$1.5M–$13M'],
         [{ uk: 'Стартова вага', ru: 'Стартовый вес', en: 'Launch weight' }, '1 770–2 400 кг'],
@@ -902,7 +981,7 @@
       photo: '/karta-trevog/media/threats/ballistic.jpg',
       title: { uk: 'Балістична ракета (Іскандер-М / Кинджал)', ru: 'Баллистическая ракета (Искандер-М / Кинжал)', en: 'Ballistic Missile (Iskander-M / Kinzhal)' },
       sub: { uk: 'Надзвукова / гіперзвукова загроза', ru: 'Сверхзвуковая / гиперзвуковая угроза', en: 'High-speed ballistic threat' },
-      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 4L102 30V76L114 90L90 82L66 90L78 76V30L90 4Z" fill="#991b1b" stroke="#fecaca" stroke-width="2.2"/><path d="M82 84L90 104L98 84Z" fill="#f97316"/><path d="M86 84L90 97L94 84Z" fill="#fef08a"/></svg>`,
+      svg: getThreatIconSvg('ballistic', 100),
       rows: [
         [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '$3M–$10M'],
         [{ uk: 'Стартова вага', ru: 'Стартовый вес', en: 'Launch weight' }, '3 800–4 300 кг'],
@@ -922,7 +1001,7 @@
       photo: '/karta-trevog/media/threats/kab.jpg',
       title: { uk: 'КАБ (УМПК 250 / 500 / 1500)', ru: 'КАБ (УМПК 250 / 500 / 1500)', en: 'Guided Aerial Bomb (KAB)' },
       sub: { uk: 'Керована авіаційна бомба з крилами', ru: 'Корректируемая авиационная бомба', en: 'Gliding guided bomb' },
-      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 10L104 38L100 84L90 96L80 84L76 38L90 10Z" fill="#1e293b" stroke="#f8fafc" stroke-width="2.2"/><path d="M78 46L30 62L78 60ZM102 46L150 62L102 60Z" fill="#94a3b8"/></svg>`,
+      svg: getThreatIconSvg('kab', 100),
       rows: [
         [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$20 000–35 000'],
         [{ uk: 'Загальна вага', ru: 'Общий вес', en: 'Total weight' }, '500–1 550 кг'],
@@ -942,7 +1021,7 @@
       photo: '/karta-trevog/media/threats/recon.jpg',
       title: { uk: 'Розвідувальний БПЛА (Орлан-10 / ZALA / Supercam)', ru: 'Разведывательный БПЛА (Орлан-10 / ZALA / Supercam)', en: 'Recon UAV (Orlan-10 / ZALA / Supercam)' },
       sub: { uk: 'Коригування вогню та оптична розвідка', ru: 'Корректировка огня и разведка', en: 'Optical recon & targeting UAV' },
-      svg: `<svg width="180" height="105" viewBox="0 0 180 105" fill="none"><path d="M90 10L97 38L164 48V58L97 53L95 82L116 94V100L90 93L64 100V94L85 82L83 53L16 58V48L83 38L90 10Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/></svg>`,
+      svg: getThreatIconSvg('recon', 100),
       rows: [
         [{ uk: 'Приблизна вартість', ru: 'Примерная стоимость', en: 'Approx. cost' }, '~$80 000–120 000'],
         [{ uk: 'Злітна вага', ru: 'Взлётный вес', en: 'Takeoff weight' }, '12–18 кг'],
@@ -1066,37 +1145,37 @@
       {
         key: 'drone',
         title: isEn ? 'Shahed / UAV' : (isRu ? 'БПЛА / Шахеды' : 'БПЛА / Шахеди'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+        svg: getThreatIconSvg('drone', 18)
       },
       {
         key: 'jet_drone',
         title: isEn ? 'Jet Shahed' : (isRu ? 'Реактивный Шахед' : 'Реактивний Шахед'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.6"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>'
+        svg: getThreatIconSvg('jet_drone', 18)
       },
       {
         key: 'missile',
         title: isEn ? 'Missiles' : (isRu ? 'Ракеты' : 'Ракети'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+        svg: getThreatIconSvg('missile', 18)
       },
       {
         key: 'banderol',
         title: 'Бандероль',
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.5"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>'
+        svg: getThreatIconSvg('banderol', 18)
       },
       {
         key: 'ballistic',
         title: isEn ? 'Ballistic' : (isRu ? 'Баллистика' : 'Балістика'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.5"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>'
+        svg: getThreatIconSvg('ballistic', 18)
       },
       {
         key: 'kab',
         title: isEn ? 'KAB' : (isRu ? 'КАБ' : 'КАБ'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>'
+        svg: getThreatIconSvg('kab', 18)
       },
       {
         key: 'recon',
         title: isEn ? 'Recon UAV' : (isRu ? 'Разведчики' : 'Розвідники'),
-        svg: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/></svg>'
+        svg: getThreatIconSvg('recon', 18)
       }
     ];
   }
@@ -1604,18 +1683,18 @@
         : isPpo
           ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(14,165,233,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #38bdf8;">🛡️</div>`
           : isBallistic
-            ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg);filter:drop-shadow(0 0 6px #ef4444)"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.4"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>`
+            ? getThreatIconSvg('ballistic', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
             : isBanderol
-              ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.35"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>`
+              ? getThreatIconSvg('banderol', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
               : isMissile
-                ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
+                ? getThreatIconSvg('missile', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
                 : isKab
-                  ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`
+                  ? getThreatIconSvg('kab', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
                   : isRecon
-                    ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/></svg>`
+                    ? getThreatIconSvg('recon', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
                     : isJetDrone
-                      ? `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg);filter:drop-shadow(0 0 5px #f97316)"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.4"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>`
-                      : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.4"/></svg>`;
+                      ? getThreatIconSvg('jet_drone', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
+                      : getThreatIconSvg('drone', 26, `transform:rotate(${deg.toFixed(1)}deg);`);
 
       const isEntering = !isInitialThreatRender && !renderedThreatSnapshots.has(thr._renderKey) && !isStaticEvent && !isOrbit && Array.isArray(from) && Array.isArray(to);
       const approachFrom = isEntering
@@ -3161,7 +3240,7 @@
     {
       key: 'recon',
       color: '#38bdf8',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L13.4 8.5L22 10.5V12.5L13.4 11.8L13 18L16.5 20.5V22L12 20.5L7.5 22V20.5L11 18L10.6 11.8L2 12.5V10.5L10.6 8.5L12 2Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/></svg>',
+      svg: window.getThreatIconSvg('recon', 20, '', true),
       uk: 'Розвід-БПЛА',
       ru: 'Развед-БПЛА',
       en: 'Recon UAVs',
@@ -3172,7 +3251,7 @@
     {
       key: 'drone',
       color: '#facc15',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L20 17L12 14L4 17L12 3Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>',
+      svg: window.getThreatIconSvg('drone', 20, '', true),
       uk: 'Шахеди (БПЛА)',
       ru: 'Шахеды (БПЛА)',
       en: 'Shahed UAVs',
@@ -3183,7 +3262,7 @@
     {
       key: 'jet_drone',
       color: '#ef4444',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 4px #f97316)" aria-hidden="true"><path d="M12 2L20 16L12 13L4 16L12 2Z" fill="#0b0f19" stroke="#fb923c" stroke-width="1.6"/><path d="M10 14.5L12 21.5L14 14.5Z" fill="#f97316"/></svg>',
+      svg: window.getThreatIconSvg('jet_drone', 20, '', true),
       uk: 'Реактивний Шахед',
       ru: 'Реактивный Шахед',
       en: 'Jet Shahed',
@@ -3194,7 +3273,7 @@
     {
       key: 'kab',
       color: '#a855f7',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L17 11L15 19L12 21L9 19L7 11L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>',
+      svg: window.getThreatIconSvg('kab', 20, '', true),
       uk: 'КАБи',
       ru: 'КАБы',
       en: 'Guided Bombs (KAB)',
@@ -3205,7 +3284,7 @@
     {
       key: 'banderol',
       color: '#22c55e',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5L14.2 7.5V16.5L12 22.5L9.8 16.5V7.5L12 1.5Z" fill="#0b0f19" stroke="#f59e0b" stroke-width="1.5"/><path d="M9.8 11.5L5.2 15.5L9.8 14.8ZM14.2 11.5L18.8 15.5L14.2 14.8Z" fill="#f59e0b"/></svg>',
+      svg: window.getThreatIconSvg('banderol', 20, '', true),
       uk: 'Бандероль',
       ru: 'Бандероль',
       en: 'Banderol',
@@ -3216,7 +3295,7 @@
     {
       key: 'missile',
       color: '#f97316',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L15 9V17L17 20L12 18.5L7 20L9 17V9L12 2Z" fill="#0b0f19" stroke="#ffffff" stroke-width="1.6"/></svg>',
+      svg: window.getThreatIconSvg('missile', 20, '', true),
       uk: 'Крилаті ракети',
       ru: 'Крылатые ракеты',
       en: 'Cruise Missiles',
@@ -3227,7 +3306,7 @@
     {
       key: 'ballistic',
       color: '#e2e8f0',
-      svg: '<svg width="16" height="16" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 4px #ef4444)" aria-hidden="true"><path d="M12 1L14.6 7.5V16.5L17 20L12 18L7 20L9.4 16.5V7.5L12 1Z" fill="#991b1b" stroke="#fecaca" stroke-width="1.6"/><path d="M10.5 18.5L12 23L13.5 18.5Z" fill="#f97316"/></svg>',
+      svg: window.getThreatIconSvg('ballistic', 20, '', true),
       uk: 'Балістика',
       ru: 'Баллистика',
       en: 'Ballistic',

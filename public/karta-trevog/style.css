@@ -18,9 +18,14 @@
   box-sizing: border-box;
 }
 
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: var(--bg-main);
+  background-color: #050a12;
   color: var(--text-main);
   min-height: 100vh;
   display: flex;
@@ -29,7 +34,50 @@ body {
   position: relative;
 }
 
-/* PC-Only Radar Background */
+/* Unique tactical radar rings + azimuth crosshairs + grid (pure CSS, 0 KB, no JS) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    /* Concentric radar range rings */
+    repeating-radial-gradient(
+      circle at 50% 42%,
+      transparent 0,
+      transparent 128px,
+      rgba(34, 211, 238, 0.085) 129px,
+      rgba(34, 211, 238, 0.085) 130px,
+      transparent 131px
+    ),
+    /* Horizontal & vertical tactical crosshairs */
+    linear-gradient(to bottom, transparent calc(42% - 0.5px), rgba(34, 211, 238, 0.09) 42%, transparent calc(42% + 0.5px)),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(34, 211, 238, 0.09) 50%, transparent calc(50% + 0.5px)),
+    /* Fine military coordinate grid */
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 42%, #000 32%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 88% at 50% 42%, #000 32%, rgba(0, 0, 0, 0.45) 78%, transparent 100%);
+}
+
+/* Soft alert-zone ambient glow mesh (crimson threat flanks + cyan/emerald radar core + amber tint) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 34% at 88% 16%, rgba(239, 68, 68, 0.14) 0%, transparent 72%),
+    radial-gradient(36% 32% at 10% 78%, rgba(220, 38, 38, 0.11) 0%, transparent 72%),
+    radial-gradient(44% 40% at 50% 38%, rgba(6, 182, 212, 0.1) 0%, transparent 72%),
+    radial-gradient(34% 28% at 18% 14%, rgba(16, 185, 129, 0.09) 0%, transparent 70%),
+    radial-gradient(30% 26% at 82% 86%, rgba(245, 158, 11, 0.07) 0%, transparent 70%);
+}
+
+/* PC-Only Pure-CSS Rotating Radar Sweep Beam (0 KB, GPU transform-only) */
 .pc-radar-bg {
   display: none;
 }
@@ -38,33 +86,54 @@ body {
   .pc-radar-bg {
     display: block;
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+    inset: 0;
     z-index: 0;
     pointer-events: none;
-    background:
-      linear-gradient(180deg, rgba(12, 17, 29, 0.58) 0%, rgba(12, 17, 29, 0.72) 450px, rgba(12, 17, 29, 0.90) 100%),
-      url('./media/radar-bg.webp') center center / cover no-repeat;
-    transform: translateZ(0);
+    overflow: hidden;
+  }
+
+  .pc-radar-bg::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: 140vmax;
+    height: 140vmax;
+    margin-left: -70vmax;
+    margin-top: -70vmax;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 295deg,
+      rgba(16, 185, 129, 0.015) 325deg,
+      rgba(34, 211, 238, 0.055) 348deg,
+      rgba(34, 211, 238, 0.13) 358deg,
+      rgba(165, 243, 252, 0.2) 360deg
+    );
+    -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.55) 38%, transparent 62%);
+    mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.55) 38%, transparent 62%);
+    transform-origin: center center;
+    animation: krayRadarSweep 12s linear infinite;
     will-change: transform;
   }
 
-  .main-content,
-  .site-footer {
-    position: relative;
-    z-index: 1;
+  @keyframes krayRadarSweep {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-radar-bg::before {
+    animation: none;
+    transform: rotate(35deg);
   }
 }
 
 @media (max-width: 768px) {
   .pc-radar-bg {
     display: none !important;
-  }
-
-  body {
-    background: radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.06) 0%, transparent 55%), var(--bg-main);
   }
 }
 
@@ -191,6 +260,8 @@ body {
 .main-content {
   flex: 1;
   padding: 24px 0 48px;
+  position: relative;
+  z-index: 1;
 }
 
 .breadcrumbs,
@@ -1535,6 +1606,11 @@ body.kray-map-fullscreen .main-content {
   text-align: center;
   font-size: 13px;
   color: var(--text-muted);
+  position: relative;
+  z-index: 1;
+  background: rgba(5, 10, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .site-footer a {

@@ -16,14 +16,50 @@
   box-sizing: border-box;
 }
 
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.07) 0%, transparent 55%), var(--bg-main);
+  background: #080d18;
   color: var(--text-main);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   line-height: 1.5;
+  position: relative;
+}
+
+/* Lightweight pure-CSS blueprint grid + dot accents (0 KB, no JS) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(251, 191, 36, 0.22) 1px, transparent 0),
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+}
+
+/* Soft ambient aurora glow (amber + pink + cyan, GPU-friendly static mesh) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 36% at 15% 12%, rgba(245, 158, 11, 0.12) 0%, transparent 70%),
+    radial-gradient(40% 34% at 85% 18%, rgba(236, 72, 153, 0.12) 0%, transparent 72%),
+    radial-gradient(44% 38% at 50% 92%, rgba(0, 240, 255, 0.11) 0%, transparent 72%),
+    radial-gradient(28% 24% at 76% 68%, rgba(139, 92, 246, 0.09) 0%, transparent 70%);
 }
 
 .container {
@@ -155,6 +191,8 @@ body {
 .main-content {
   flex: 1;
   padding: 24px 0 56px;
+  position: relative;
+  z-index: 1;
 }
 
 .editor-hero {
@@ -449,6 +487,11 @@ body {
   text-align: center;
   font-size: 13px;
   color: var(--text-muted);
+  position: relative;
+  z-index: 1;
+  background: rgba(8, 13, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .site-footer a {

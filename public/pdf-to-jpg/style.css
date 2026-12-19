@@ -18,15 +18,45 @@
 }
 
 body {
-  background: radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.1), transparent 40%),
-              radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.08), transparent 45%),
-              var(--bg);
+  background: #080d18;
   color: var(--text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   line-height: 1.55;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Lightweight pure-CSS blueprint grid + dot accents (0 KB, no JS) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(56, 189, 248, 0.22) 1px, transparent 0),
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+}
+
+/* Soft ambient aurora glow (cyan + blue + subtle rose/amber PDF accent, GPU-friendly static mesh) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 36% at 15% 12%, rgba(244, 63, 94, 0.12) 0%, transparent 70%),
+    radial-gradient(40% 34% at 84% 16%, rgba(0, 240, 255, 0.13) 0%, transparent 72%),
+    radial-gradient(44% 38% at 50% 90%, rgba(59, 130, 246, 0.12) 0%, transparent 72%),
+    radial-gradient(28% 24% at 78% 68%, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
 }
 
 .container {
@@ -145,6 +175,8 @@ body {
 .main-content {
   flex: 1;
   padding: 34px 0 60px;
+  position: relative;
+  z-index: 1;
 }
 
 .hero-header {
@@ -686,8 +718,12 @@ body {
 
 /* Footer */
 .site-footer {
+  position: relative;
+  z-index: 1;
   border-top: 1px solid var(--border);
-  background: rgba(12, 17, 29, 0.9);
+  background: rgba(8, 13, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   padding: 18px 0;
 }
 

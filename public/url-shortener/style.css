@@ -15,15 +15,44 @@
 html, body { overflow-x: clip; max-width: 100%; }
 
 body {
-  background: radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.1), transparent 40%),
-              radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.08), transparent 45%),
-              var(--bg);
+  background: #080d18;
   color: var(--text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   line-height: 1.55;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+}
+
+/* Lightweight pure-CSS blueprint grid + dot accents (0 KB, no JS) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(56, 189, 248, 0.24) 1px, transparent 0),
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 25%, #000 35%, rgba(0, 0, 0, 0.25) 85%, transparent 100%);
+}
+
+/* Soft ambient aurora glow (blue + cyan + emerald, GPU-friendly static mesh) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 36% at 15% 12%, rgba(59, 130, 246, 0.14) 0%, transparent 70%),
+    radial-gradient(40% 34% at 85% 18%, rgba(0, 240, 255, 0.13) 0%, transparent 72%),
+    radial-gradient(44% 38% at 50% 92%, rgba(16, 185, 129, 0.1) 0%, transparent 72%),
+    radial-gradient(28% 24% at 76% 68%, rgba(99, 102, 241, 0.09) 0%, transparent 70%);
 }
 
 .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
@@ -45,7 +74,7 @@ body {
 .page-badge { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--accent); letter-spacing: 0.08em; }
 .mobile-menu-btn { display: none; }
 
-.main-content { flex: 1; padding: 34px 0 60px; }
+.main-content { flex: 1; padding: 34px 0 60px; position: relative; z-index: 1; }
 .hero-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 24px; flex-wrap: wrap; }
 .hero-header h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.18; color: #fff; margin-bottom: 10px; }
 .hero-subtitle { color: var(--muted); max-width: 720px; font-size: 0.98rem; }
@@ -153,7 +182,15 @@ body {
 .seo-faq-wrap { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
 .seo-faq-heading { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; color: #fff; margin-bottom: 6px; }
 
-.site-footer { border-top: 1px solid var(--border); background: rgba(12, 17, 29, 0.9); padding: 18px 0; }
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: rgba(8, 13, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 18px 0;
+  position: relative;
+  z-index: 1;
+}
 
 @media (max-width: 768px) {
   .site-header { padding: 14px 0; }

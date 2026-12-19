@@ -313,7 +313,8 @@
           icon: L.divIcon({
             className: 'hotel-price-pin-wrap',
             html: `<div class="hotel-price-pin ${pinCls}"><span>${h.starNum}★</span><span>$${h.price}</span><span>• ${h.occ}%</span></div>`,
-            iconSize: [0, 0]
+            iconSize: [0, 0],
+            popupAnchor: [0, -34]
           })
         });
         marker.bindPopup(`

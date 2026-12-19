@@ -8,6 +8,8 @@ export const CONTACT_EMAIL_HREF = 'mailto:info@kray-digital.pp.ua';
 interface ContactLinkProps {
   className?: string;
   popoverPosition?: 'bottom' | 'top';
+  showIcon?: boolean;
+  labelOverride?: string;
 }
 
 interface WorkScheduleState {
@@ -96,7 +98,7 @@ export function AnimatedPhoneIcon({
   );
 }
 
-export function PhoneLink({ className = '', popoverPosition = 'bottom' }: ContactLinkProps) {
+export function PhoneLink({ className = '', popoverPosition = 'bottom', showIcon = true, labelOverride }: ContactLinkProps) {
   const { language } = useLanguage();
   const [schedule, setSchedule] = useState<WorkScheduleState>({ isWorkingHours: false, progressPercent: 0 });
   const [revealedPhone, setRevealedPhone] = useState<{ display: string; href: string } | null>(null);
@@ -138,12 +140,13 @@ export function PhoneLink({ className = '', popoverPosition = 'bottom' }: Contac
     };
   }, [revealedPhone]);
 
-  const callLabel =
+  const callLabel = labelOverride || (
     language === 'ru'
       ? 'Позвонить'
       : language === 'en'
         ? 'Call us'
-        : 'Зателефонувати';
+        : 'Зателефонувати'
+  );
 
   const handleCallClick = async () => {
     if (!schedule.isWorkingHours) return;
@@ -199,7 +202,7 @@ export function PhoneLink({ className = '', popoverPosition = 'bottom' }: Contac
         aria-label={callLabel}
         className={`inline-flex items-center justify-center gap-2 text-brand-on-surface hover:text-brand-primary-container transition-colors group cursor-pointer disabled:opacity-60 ${className}`}
       >
-        <AnimatedPhoneIcon />
+        {showIcon && <AnimatedPhoneIcon />}
         <span className="font-semibold tracking-tight whitespace-nowrap">
           {callLabel}
         </span>

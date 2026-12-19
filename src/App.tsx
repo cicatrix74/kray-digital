@@ -85,6 +85,7 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
   const [orderService, setOrderService] = useState('');
   const [leads, setLeads] = useState<LeadSubmission[]>([]);
   const [showBelowFold, setShowBelowFold] = useState(false);
+  const [isTopbarHidden, setIsTopbarHidden] = useState(false);
 
   useEffect(() => {
     const onOpenMsg = () => setIsMessageModalOpen(true);
@@ -314,6 +315,7 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
         onOpenCallback={() => setIsCallbackOpen(true)}
         onScrollToSection={handleScrollToSection}
         onOpenCases={() => handleOpenCasesWithCase(null)}
+        onTopbarHiddenChange={setIsTopbarHidden}
       />
 
        {/* Main layout */}
@@ -416,7 +418,7 @@ export default function App({ initialIsNotFound }: AppProps = {}) {
       </Suspense>
 
       {/* Floating Callback Widget */}
-      <CallbackWidget onClick={() => setIsCallbackOpen(true)} />
+      <CallbackWidget onClick={() => setIsCallbackOpen(true)} showCallBubble={isTopbarHidden} />
 
       {/* Floating Scroll to Top Action */}
       <ScrollToTop />
