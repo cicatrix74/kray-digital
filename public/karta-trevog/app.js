@@ -1646,30 +1646,50 @@
       const isDroneKind = !isMissile && !isBallistic && !isBanderol && !isKab && !isStaticEvent;
       const isOrbit = Boolean(thr.orbit && isDroneKind);
 
+      const threatKind = isExplosion ? 'explosion'
+        : isPpo ? 'ppo'
+        : isBallistic ? 'ballistic'
+        : isBanderol ? 'banderol'
+        : isMissile ? 'missile'
+        : isKab ? 'kab'
+        : isRecon ? 'recon'
+        : isJetDrone ? 'jet_drone'
+        : 'drone';
+      const trackColor = isBallistic ? '#ef4444'
+        : isJetDrone ? '#f97316'
+        : isBanderol ? '#f59e0b'
+        : isRecon ? '#38bdf8'
+        : isKab ? '#c084fc'
+        : '#ffffff';
+      const trackCls = isBallistic || isMissile ? 'threat-track-fast'
+        : isJetDrone || isBanderol || isKab ? 'threat-track-med'
+        : 'threat-track-slow';
+
       if (isOrbit) {
         L.circle(to, {
           radius: 4200,
-          color: '#ffffff',
+          color: isRecon ? '#38bdf8' : (isJetDrone ? '#fb923c' : '#ffffff'),
           weight: 1.8,
-          opacity: 0.6,
-          dashArray: '4 5',
+          opacity: 0.65,
+          dashArray: '5 6',
           fillColor: '#0b0f19',
           fillOpacity: 0.08,
+          className: `threat-flight-path ${trackCls}`,
           interactive: false
         }).addTo(threatsLayer);
       } else if (!isStaticEvent) {
         L.polyline([from, to], {
-          color: '#ffffff',
-          weight: 3.4,
-          opacity: 0.7,
-          dashArray: '6 8',
+          color: '#0b0f19',
+          weight: 4,
+          opacity: 0.55,
           interactive: false
         }).addTo(threatsLayer);
         L.polyline([from, to], {
-          color: '#0b0f19',
-          weight: 1.6,
-          opacity: 0.95,
+          color: trackColor,
+          weight: 2.1,
+          opacity: 0.85,
           dashArray: '6 8',
+          className: `threat-flight-path ${trackCls}`,
           interactive: false
         }).addTo(threatsLayer);
       }
@@ -1677,24 +1697,13 @@
       const dLat = to[0] - from[0];
       const dLng = (to[1] - from[1]) * Math.cos(((from[0] + to[0]) / 2) * Math.PI / 180);
       const deg = isOrbit ? 90 : (Math.atan2(dLng, dLat) * 180) / Math.PI;
+      const animDelay = ((idx * 0.37) % 1.8).toFixed(2);
 
       const svgHtml = isExplosion
         ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(239,68,68,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #ef4444;">💥</div>`
         : isPpo
           ? `<div style="width:26px;height:26px;border-radius:50%;background:rgba(14,165,233,0.92);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px #38bdf8;">🛡️</div>`
-          : isBallistic
-            ? getThreatIconSvg('ballistic', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
-            : isBanderol
-              ? getThreatIconSvg('banderol', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
-              : isMissile
-                ? getThreatIconSvg('missile', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
-                : isKab
-                  ? getThreatIconSvg('kab', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
-                  : isRecon
-                    ? getThreatIconSvg('recon', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
-                    : isJetDrone
-                      ? getThreatIconSvg('jet_drone', 26, `transform:rotate(${deg.toFixed(1)}deg);`)
-                      : getThreatIconSvg('drone', 26, `transform:rotate(${deg.toFixed(1)}deg);`);
+          : `<span class="threat-craft" style="transform:rotate(${deg.toFixed(1)}deg);"><span class="threat-wake" style="animation-delay:-${animDelay}s;"></span><span class="threat-flight-bob" style="animation-delay:-${animDelay}s;">${getThreatIconSvg(threatKind, 26)}</span></span>`;
 
       const isEntering = !isInitialThreatRender && !renderedThreatSnapshots.has(thr._renderKey) && !isStaticEvent && !isOrbit && Array.isArray(from) && Array.isArray(to);
       const approachFrom = isEntering
@@ -1753,8 +1762,8 @@
             const lng = item.to[1] + Math.sin(angle) * 0.036;
             item.marker.setLatLng([lat, lng]);
             const el = item.marker.getElement();
-            const svg = el ? el.querySelector('svg') : null;
-            if (svg) svg.style.transform = `rotate(${((item.phase * 360) + 90).toFixed(1)}deg)`;
+            const craft = el ? (el.querySelector('.threat-craft') || el.querySelector('svg')) : null;
+            if (craft) craft.style.transform = `rotate(${((item.phase * 360) + 90).toFixed(1)}deg)`;
           } else if (item.entering) {
             const t = Math.min(1, (nowMs - item.enterStart) / item.enterDuration);
             const eased = 1 - Math.pow(1 - t, 3);

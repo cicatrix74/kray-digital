@@ -538,6 +538,39 @@ body.kray-map-animated .leaflet-overlay-pane svg path {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: visible;
+}
+.threat-craft {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  will-change: transform;
+}
+.threat-flight-bob {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+.threat-wake {
+  position: absolute;
+  left: 50%;
+  top: 21px;
+  width: 6px;
+  height: 20px;
+  margin-left: -3px;
+  border-radius: 999px;
+  transform-origin: top center;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.72;
+  will-change: transform, opacity;
 }
 .threat-pulse {
   position: absolute;
@@ -549,7 +582,146 @@ body.kray-map-animated .leaflet-overlay-pane svg path {
 }
 .threat-missile,
 .threat-kab,
-.threat-drone { color: #111827; filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8)); }
+.threat-drone { color: #f8fafc; filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.75)); }
+.threat-jet-drone { color: #fb923c; filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.85)); }
+.threat-ballistic { color: #ef4444; filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9)); }
+.threat-banderol { color: #fbbf24; filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.8)); }
+.threat-recon { color: #38bdf8; filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.75)); }
+
+/* Per-target exhaust plumes & aerodynamic contrails */
+.threat-drone .threat-wake {
+  width: 8px;
+  height: 18px;
+  margin-left: -4px;
+  top: 22px;
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.55) 0%, rgba(148, 163, 184, 0.25) 55%, transparent 100%);
+  animation: threatWakeProp 1.1s ease-in-out infinite;
+}
+.threat-drone .threat-flight-bob {
+  animation: threatFlyProp 1.8s ease-in-out infinite;
+}
+.threat-recon .threat-wake {
+  width: 3px;
+  height: 18px;
+  margin-left: -1.5px;
+  top: 22px;
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.7) 0%, rgba(56, 189, 248, 0.22) 60%, transparent 100%);
+  animation: threatWakeProp 1.5s ease-in-out infinite;
+}
+.threat-recon .threat-flight-bob {
+  animation: threatFlyProp 2.6s ease-in-out infinite;
+}
+.threat-kab .threat-wake {
+  width: 14px;
+  height: 18px;
+  margin-left: -7px;
+  top: 17px;
+  background:
+    linear-gradient(180deg, rgba(216, 180, 254, 0.45) 0%, transparent 100%) left / 2px 100% no-repeat,
+    linear-gradient(180deg, rgba(216, 180, 254, 0.45) 0%, transparent 100%) right / 2px 100% no-repeat,
+    linear-gradient(180deg, rgba(248, 250, 252, 0.3) 0%, transparent 80%) center / 4px 100% no-repeat;
+  animation: threatWakeGlide 0.9s ease-in-out infinite;
+}
+.threat-kab .threat-flight-bob {
+  animation: threatFlyJet 1.1s ease-in-out infinite;
+}
+.threat-jet-drone .threat-wake {
+  width: 7px;
+  height: 26px;
+  margin-left: -3.5px;
+  top: 21px;
+  background: linear-gradient(180deg, #fef08a 0%, #f97316 38%, rgba(239, 68, 68, 0.45) 72%, transparent 100%);
+  animation: threatWakeJet 0.28s ease-in-out infinite alternate;
+}
+.threat-jet-drone .threat-flight-bob {
+  animation: threatFlyJet 0.65s ease-in-out infinite;
+}
+.threat-banderol .threat-wake {
+  width: 6px;
+  height: 24px;
+  margin-left: -3px;
+  top: 21px;
+  background: linear-gradient(180deg, #fef9c3 0%, #f59e0b 42%, rgba(217, 119, 6, 0.35) 75%, transparent 100%);
+  animation: threatWakeJet 0.32s ease-in-out infinite alternate;
+}
+.threat-banderol .threat-flight-bob {
+  animation: threatFlyJet 0.72s ease-in-out infinite;
+}
+.threat-missile .threat-wake {
+  width: 5px;
+  height: 30px;
+  margin-left: -2.5px;
+  top: 22px;
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0.95) 0%, rgba(56, 189, 248, 0.62) 35%, rgba(248, 250, 252, 0.22) 72%, transparent 100%);
+  animation: threatWakeJet 0.24s ease-in-out infinite alternate;
+}
+.threat-missile .threat-flight-bob {
+  animation: threatFlyMissile 0.42s linear infinite;
+}
+.threat-ballistic .threat-wake {
+  width: 8px;
+  height: 38px;
+  margin-left: -4px;
+  top: 21px;
+  background: linear-gradient(180deg, #fef9c3 0%, #fb923c 28%, #ef4444 62%, rgba(185, 28, 28, 0.25) 86%, transparent 100%);
+  animation: threatWakeJet 0.16s ease-in-out infinite alternate;
+}
+.threat-ballistic .threat-flight-bob {
+  animation: threatFlyMissile 0.28s linear infinite;
+}
+
+/* Flowing dashed flight trajectories (march from origin -> target) */
+.threat-flight-path {
+  animation: threatTrackFlow 1.2s linear infinite;
+}
+.threat-track-slow {
+  animation-duration: 1.4s;
+}
+.threat-track-med {
+  animation-duration: 0.78s;
+}
+.threat-track-fast {
+  animation-duration: 0.42s;
+}
+@keyframes threatTrackFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes threatFlyProp {
+  0%, 100% { transform: translateY(1.2px) rotate(-1.5deg); }
+  50% { transform: translateY(-2.4px) rotate(1.5deg); }
+}
+@keyframes threatFlyJet {
+  0%, 100% { transform: translateY(1.5px) translateX(-0.5px); }
+  50% { transform: translateY(-3px) translateX(0.5px); }
+}
+@keyframes threatFlyMissile {
+  0% { transform: translateY(0.8px) translateX(-0.4px); }
+  25% { transform: translateY(-2.2px) translateX(0.4px); }
+  50% { transform: translateY(-0.5px) translateX(-0.3px); }
+  75% { transform: translateY(-2.8px) translateX(0.3px); }
+  100% { transform: translateY(0.8px) translateX(-0.4px); }
+}
+@keyframes threatWakeProp {
+  0%, 100% { transform: translateY(0) scaleY(0.85); opacity: 0.42; }
+  50% { transform: translateY(-1.5px) scaleY(1.18); opacity: 0.78; }
+}
+@keyframes threatWakeGlide {
+  0%, 100% { transform: translateY(0) scaleY(0.88); opacity: 0.45; }
+  50% { transform: translateY(-2px) scaleY(1.22); opacity: 0.85; }
+}
+@keyframes threatWakeJet {
+  0% { transform: translateY(0) scaleY(0.82) scaleX(0.9); opacity: 0.78; }
+  100% { transform: translateY(-1.5px) scaleY(1.24) scaleX(1.08); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .threat-flight-path,
+  .threat-flight-bob,
+  .threat-wake,
+  .threat-pulse {
+    animation: none !important;
+  }
+}
 @keyframes threatPulse {
   0% { transform: scale(0.75); opacity: 0.85; }
   100% { transform: scale(1.65); opacity: 0; }

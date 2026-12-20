@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Аналіз сайту онлайн — аудит SEO, швидкості та безпеки (1–100) | KRAY DIGITAL</title>
+  <meta name="description" content="Безкоштовний онлайн аудит сайту за ключовими критеріями: SEO, швидкість і код, безпека HTTPS, мобільність і доступність. Оцінка від 1 до 100 та конкретні рекомендації, що виправити.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#080d18">
+  <link rel="canonical" href="https://kray-digital.pp.ua/site-audit/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kray-digital.pp.ua/site-audit/">
+  <meta property="og:title" content="Аналіз сайту онлайн — аудит SEO, швидкості та безпеки (1–100) | KRAY DIGITAL">
+  <meta property="og:description" content="Перевірте будь-який сайт за 33 технічними критеріями: оцінка 1–100, слабкі місця, заголовки безпеки, метатеги та готові рекомендації щодо виправлення.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "KRAY DIGITAL Website Audit Tool",
+        "url": "https://kray-digital.pp.ua/site-audit/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "All",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "UAH"
+        },
+        "inLanguage": ["uk", "ru", "en"]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Як розраховується оцінка сайту від 1 до 100?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Сервіс перевіряє 33 технічні параметри в 5 категоріях: SEO (25 балів), швидкість і оптимізація коду (25), безпека та HTTPS (20), мобільність і UX (15) та доступність (15). Сума формує підсумковий рейтинг від 1 до 100."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Чи зберігаються результати перевірки мого сайту?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ні, звіт формується на льоту та не публікується у відкритих каталогах. Дані тимчасово кешуються лише на 60 секунд для прискорення повторного запиту."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Чому деякі сайти не вдається перевірити?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Окремі ресурси блокують автоматичні запити за допомогою Cloudflare Turnstile / WAF або віддають контент виключно через JavaScript. Також закриті локальні адреси (localhost та приватні IP)."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
+  <link rel="stylesheet" href="./style.css?v=1.2">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg?v=2" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge" id="i18nBadge">WEB TOOLS • WEBSITE AUDIT 1–100</span>
+          </div>
+        </a>
+      </div>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="headerNav">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+      <div class="header-right-area" id="headerNav"></div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <section class="hero-header">
+        <div>
+          <h1 id="i18nTitle">Аналіз сайту онлайн — аудит SEO, швидкості та безпеки</h1>
+          <p class="hero-subtitle" id="i18nSubtitle">Введіть адресу будь-якого сайту та отримайте оцінку від 1 до 100 за 33 ключовими критеріями з конкретними рекомендаціями, що виправити в першу чергу.</p>
+        </div>
+        <div class="format-badges">
+          <span class="fmt-pill">Score 1–100</span>
+          <span class="fmt-pill">SEO + Speed</span>
+          <span class="fmt-pill">HTTPS + A11y</span>
+        </div>
+      </section>
+
+      <section class="panel-card audit-form-card">
+        <form id="auditForm" class="audit-form" novalidate>
+          <div class="audit-input-wrap">
+            <span class="audit-input-icon" aria-hidden="true">🌐</span>
+            <input type="url" id="auditUrlInput" class="audit-url-input" placeholder="https://example.com" autocomplete="url" spellcheck="false" required>
+          </div>
+          <button type="submit" id="auditSubmitBtn" class="audit-submit-btn">
+            <span>🔍</span>
+            <span id="i18nBtnCheck">Перевірити сайт</span>
+          </button>
+        </form>
+        <div class="samples-row">
+          <span id="i18nTryLabel">Швидкий тест:</span>
+          <button type="button" class="sample-chip" data-sample="https://kray-digital.pp.ua/">kray-digital.pp.ua</button>
+          <button type="button" class="sample-chip" data-sample="https://example.com/">example.com</button>
+          <button type="button" class="sample-chip" data-sample="https://uk.wikipedia.org/">uk.wikipedia.org</button>
+        </div>
+        <div id="auditError" class="audit-error" hidden></div>
+      </section>
+
+      <section id="auditLoader" class="panel-card audit-loader" hidden aria-live="polite">
+        <div class="loader-ring" aria-hidden="true"></div>
+        <div>
+          <div class="loader-title" id="i18nLoaderTitle">Виконується аудит сайту...</div>
+          <div class="loader-step" id="loaderStepText">Підключення до сервера...</div>
+        </div>
+      </section>
+
+      <div id="auditResults" hidden>
+        <section class="summary-grid">
+          <div class="panel-card gauge-card">
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 180 180" aria-hidden="true">
+                <circle class="gauge-track" cx="90" cy="90" r="76"></circle>
+                <circle class="gauge-fill" id="gaugeCircle" cx="90" cy="90" r="76" stroke-dasharray="477.52" stroke-dashoffset="477.52"></circle>
+              </svg>
+              <div class="gauge-center">
+                <div class="gauge-score" id="gaugeScoreNum">0</div>
+                <div class="gauge-max">/ 100</div>
+              </div>
+            </div>
+            <div class="grade-badge is-good" id="gradeBadge">—</div>
+          </div>
+
+          <div class="panel-card overview-card">
+            <div class="overview-top">
+              <div>
+                <div class="audited-domain" id="auditedDomain">—</div>
+                <div class="audited-url" id="auditedUrl">—</div>
+              </div>
+              <div class="action-row">
+                <button type="button" class="btn-ghost" id="btnCopyReport">📋 <span id="i18nBtnCopy">Копіювати звіт</span></button>
+                <button type="button" class="btn-ghost" id="btnPrintReport">🖨️ <span id="i18nBtnPrint">PDF / Друк</span></button>
+              </div>
+            </div>
+
+            <div class="vitals-grid" id="vitalsGrid"></div>
+            <div class="status-pills-row" id="statusPillsRow"></div>
+          </div>
+        </section>
+
+        <section class="categories-grid" id="categoriesGrid"></section>
+
+        <section class="panel-card tech-card" id="techDnsCard">
+          <div class="section-head">
+            <h2 class="section-title" id="i18nTechTitle">🧩 Движок, хостинг, DNS і технології</h2>
+          </div>
+          <div class="tech-grid" id="techDnsGrid"></div>
+        </section>
+
+        <section class="panel-card recs-card">
+          <div class="section-head">
+            <h2 class="section-title" id="i18nRecsTitle">🎯 Пріоритетні рекомендації</h2>
+            <span class="fmt-pill" id="recsCountBadge">0</span>
+          </div>
+          <div class="rec-list" id="recsList"></div>
+        </section>
+
+        <section class="preview-grid">
+          <div class="panel-card">
+            <div class="section-head">
+              <h2 class="section-title" id="i18nSerpTitle">🔎 Вигляд у пошуку Google</h2>
+            </div>
+            <div class="serp-preview">
+              <div class="serp-url" id="serpUrl">—</div>
+              <div class="serp-title" id="serpTitle">—</div>
+              <div class="serp-desc" id="serpDesc">—</div>
+            </div>
+            <div class="meta-list" id="metaList"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="section-head">
+              <h2 class="section-title" id="i18nHeadersTitle">🛡️ Заголовки безпеки</h2>
+            </div>
+            <div class="headers-matrix" id="headersMatrix"></div>
+          </div>
+        </section>
+
+        <section class="panel-card" id="detailsSection">
+          <div class="section-head">
+            <h2 class="section-title" id="i18nDetailsTitle">📋 Детальний чек-лист (33 перевірки)</h2>
+            <div class="filter-pills" id="filterPills">
+              <button type="button" class="filter-btn is-active" data-filter="all" id="i18nFilterAll">Усі</button>
+              <button type="button" class="filter-btn" data-filter="fail" id="i18nFilterFail">Помилки</button>
+              <button type="button" class="filter-btn" data-filter="warn" id="i18nFilterWarn">Попередження</button>
+              <button type="button" class="filter-btn" data-filter="pass" id="i18nFilterPass">Пройдено</button>
+            </div>
+          </div>
+          <div id="detailsList"></div>
+        </section>
+
+        <section class="panel-card cta-card">
+          <div>
+            <h3 id="i18nCtaTitle">Хочете підняти оцінку сайту до 90+?</h3>
+            <p id="i18nCtaDesc">Виправлю технічне SEO, прискорю завантаження, налаштую заголовки безпеки та адаптивність — без зайвої води та передоплати.</p>
+          </div>
+          <button type="button" class="cta-btn" id="btnOpenAuditLead"><span id="i18nCtaBtn">✨ Замовити доопрацювання →</span></button>
+        </section>
+      </div>
+
+      <!-- Lead Modal (matching homepage MessageModal) -->
+      <div id="auditLeadModal" class="lead-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="i18nModalTitle">
+        <div class="lead-modal-card">
+          <button type="button" class="lead-modal-close" id="btnCloseAuditLead" aria-label="Close">×</button>
+          <div class="lead-modal-badge" id="auditLeadContext">📍 /site-audit/</div>
+          <h3 class="lead-modal-title" id="i18nModalTitle">Замовити доопрацювання сайту</h3>
+          <p class="lead-modal-desc" id="i18nModalDesc">Залиште контакт — надішлю короткий план правок і точний бюджет у Telegram або на email.</p>
+
+          <form id="auditLeadForm" class="lead-modal-form" novalidate autocomplete="off">
+            <div class="lead-field">
+              <label for="leadName" id="i18nLeadNameLbl">Ваше ім'я *</label>
+              <input type="text" id="leadName" autocomplete="off" placeholder="Олександр">
+              <div class="lead-err" id="leadNameErr" hidden></div>
+            </div>
+            <div class="lead-field">
+              <label for="leadContact" id="i18nLeadContactLbl">Телефон / Telegram / Email *</label>
+              <input type="text" id="leadContact" autocomplete="off" placeholder="+380..., @username або email">
+              <div class="lead-err" id="leadContactErr" hidden></div>
+            </div>
+            <div class="lead-field">
+              <label for="leadComment" id="i18nLeadCommentLbl">Коментар (необов'язково)</label>
+              <textarea id="leadComment" rows="3" placeholder="Наприклад: хочу виправити SEO, швидкість і заголовки безпеки..."></textarea>
+            </div>
+            <div class="lead-form-err" id="leadFormErr" hidden></div>
+            <button type="submit" class="lead-submit-btn" id="leadSubmitBtn">
+              <span id="i18nLeadSubmit">🚀 Надіслати заявку</span>
+            </button>
+          </form>
+
+          <div id="auditLeadSuccess" class="lead-success-box" hidden>
+            <div class="lead-success-icon">✅</div>
+            <h4 id="i18nLeadOkTitle">Заявку надіслано!</h4>
+            <p id="i18nLeadOkDesc">Я вже отримав ваше повідомлення разом із посиланням на перевірений сайт та його оцінкою. Скоро зв’яжуся з вами.</p>
+            <button type="button" class="btn-ghost" id="btnDoneAuditLead"><span id="i18nLeadDone">Закрити</span></button>
+          </div>
+        </div>
+      </div>
+
+      <section class="seo-section">
+        <!-- UKRAINIAN SEO BLOCK -->
+        <div class="seo-lang-block" data-lang="ua">
+          <div class="panel-card seo-card">
+            <h2>Безкоштовний онлайн аудит сайту: оцінка 1–100 та план покращень</h2>
+            <p class="seo-lead">Інструмент KRAY DIGITAL виконує живий технічний аналіз будь-якого сайту за 5 ключовими напрямами: SEO-оптимізація, швидкість і код, безпека HTTPS, мобільність/UX та доступність (A11y). Ви одразу бачите слабкі місця та пріоритетний список правок.</p>
+            <div class="seo-grid">
+              <div class="seo-col">
+                <h3>📈 Технічне SEO (25 балів)</h3>
+                <p>Перевірка довжини Title та Description, одного H1, canonical, robots.txt, sitemap.xml, Open Graph і мікророзмітки Schema.org JSON-LD.</p>
+              </div>
+              <div class="seo-col">
+                <h3>⚡ Швидкість і код (25 балів)</h3>
+                <p>Вимір часу відповіді сервера (TTFB), ваги HTML, стиснення Brotli/Gzip, кешування, блокуючих скриптів у head та сучасних форматів зображень WebP/AVIF.</p>
+              </div>
+              <div class="seo-col">
+                <h3>🔒 Безпека та UX (50 балів)</h3>
+                <p>Контроль HTTPS, HSTS, CSP, X-Frame-Options, Referrer-Policy, змішаного контенту, viewport, favicon, alt-тегів і семантичної структури.</p>
+              </div>
+            </div>
+            <div class="seo-faq">
+              <h3>Часті запитання (FAQ)</h3>
+              <details class="seo-faq-item">
+                <summary>Яка оцінка вважається хорошою?</summary>
+                <p>90–100 балів — відмінний технічний стан; 70–89 — добре, але є кілька точок росту; 45–69 — потрібні правки SEO або швидкості; нижче 45 — критичні проблеми.</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Чи замінює це Google PageSpeed Insights?</summary>
+                <p>Це експрес-аудит серверних відповідей, HTML-коду, SEO та заголовків безпеки. Він миттєво показує базові помилки, які впливають на індексацію, швидкість і довіру користувачів.</p>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- RUSSIAN SEO BLOCK -->
+        <div class="seo-lang-block" data-lang="ru" hidden>
+          <div class="panel-card seo-card">
+            <h2>Бесплатный онлайн аудит сайта: оценка 1–100 и план улучшений</h2>
+            <p class="seo-lead">Инструмент KRAY DIGITAL выполняет живой технический анализ любого сайта по 5 ключевым направлениям: SEO-оптимизация, скорость и код, безопасность HTTPS, мобильность/UX и доступность (A11y). Вы сразу видите слабые места и приоритетный список правок.</p>
+            <div class="seo-grid">
+              <div class="seo-col">
+                <h3>📈 Техническое SEO (25 баллов)</h3>
+                <p>Проверка длины Title и Description, единственного H1, canonical, robots.txt, sitemap.xml, Open Graph и микроразметки Schema.org JSON-LD.</p>
+              </div>
+              <div class="seo-col">
+                <h3>⚡ Скорость и код (25 баллов)</h3>
+                <p>Замер времени ответа сервера (TTFB), веса HTML, сжатия Brotli/Gzip, кэширования, блокирующих скриптов в head и современных форматов картинок WebP/AVIF.</p>
+              </div>
+              <div class="seo-col">
+                <h3>🔒 Безопасность и UX (50 баллов)</h3>
+                <p>Контроль HTTPS, HSTS, CSP, X-Frame-Options, Referrer-Policy, смешанного контента, viewport, favicon, alt-тегов и семантической структуры.</p>
+              </div>
+            </div>
+            <div class="seo-faq">
+              <h3>Частые вопросы (FAQ)</h3>
+              <details class="seo-faq-item">
+                <summary>Какая оценка считается хорошей?</summary>
+                <p>90–100 баллов — отличное техническое состояние; 70–89 — хорошо, но есть точки роста; 45–69 — нужны правки SEO или скорости; ниже 45 — критические проблемы.</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Заменяет ли это Google PageSpeed Insights?</summary>
+                <p>Это экспресс-аудит ответов сервера, HTML-кода, SEO и заголовков безопасности. Он мгновенно показывает базовые ошибки, влияющие на индексацию, скорость и доверие пользователей.</p>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- ENGLISH SEO BLOCK -->
+        <div class="seo-lang-block" data-lang="en" hidden>
+          <div class="panel-card seo-card">
+            <h2>Free Online Website Audit: 1–100 Score &amp; Actionable Fixes</h2>
+            <p class="seo-lead">KRAY DIGITAL runs a live technical audit across 5 core areas: SEO, speed &amp; code quality, HTTPS security, mobile UX, and accessibility (A11y). You get a clear 1–100 score and prioritized recommendations.</p>
+            <div class="seo-grid">
+              <div class="seo-col">
+                <h3>📈 Technical SEO (25 pts)</h3>
+                <p>Checks Title &amp; Description length, single H1, canonical link, robots.txt, sitemap.xml, Open Graph tags, and Schema.org JSON-LD markup.</p>
+              </div>
+              <div class="seo-col">
+                <h3>⚡ Speed &amp; Code (25 pts)</h3>
+                <p>Measures server TTFB, HTML payload size, Brotli/Gzip compression, caching headers, render-blocking head scripts, and WebP/AVIF + lazy-loaded images.</p>
+              </div>
+              <div class="seo-col">
+                <h3>🔒 Security &amp; UX (50 pts)</h3>
+                <p>Audits HTTPS, HSTS, CSP, X-Frame-Options, Referrer-Policy, mixed content, mobile viewport, favicon, alt coverage, and semantic landmarks.</p>
+              </div>
+            </div>
+            <div class="seo-faq">
+              <h3>Frequently Asked Questions (FAQ)</h3>
+              <details class="seo-faq-item">
+                <summary>What is a good score?</summary>
+                <p>90–100 is excellent; 70–89 is solid with minor opportunities; 45–69 needs SEO or speed fixes; below 45 indicates critical issues.</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Does this replace Google PageSpeed Insights?</summary>
+                <p>It is a fast diagnostic audit of server headers, HTML quality, technical SEO, and security hygiene — pinpointing high-impact fixes right away.</p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+  <div id="auditToast" class="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="/shared/tools-menu.js?v=1.4"></script>
+  <script defer src="/shared/site-footer.js"></script>
+  <script defer src="./app.js?v=1.2"></script>
+</body>
+</html>

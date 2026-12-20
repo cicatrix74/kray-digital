@@ -426,6 +426,23 @@ const TOOL_PAGES: ToolSeoEntry[] = [
       },
     },
   },
+  {
+    slug: 'site-audit',
+    meta: {
+      uk: {
+        title: 'Аналіз сайту онлайн — аудит SEO, швидкості та безпеки (1–100) | KRAY DIGITAL',
+        description: 'Безкоштовний онлайн аудит сайту за ключовими критеріями: SEO, швидкість і код, безпека HTTPS, мобільність і доступність. Оцінка від 1 до 100 та рекомендації.',
+      },
+      ru: {
+        title: 'Анализ сайта онлайн — аудит SEO, скорости и безопасности (1–100) | KRAY DIGITAL',
+        description: 'Бесплатный онлайн аудит сайта по ключевым критериям: SEO, скорость и код, безопасность HTTPS, мобильность и доступность. Оценка от 1 до 100 и рекомендации.',
+      },
+      en: {
+        title: 'Online Website Audit — SEO, Speed & Security Score (1–100) | KRAY DIGITAL',
+        description: 'Free online website audit across 33 technical criteria: SEO, speed & code, HTTPS security, mobile UX, and accessibility. Get a 1–100 score and actionable fixes.',
+      },
+    },
+  },
 ];
 
 for (const tool of TOOL_PAGES) {
@@ -783,6 +800,7 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
         { slug: 'logo-generator', uk: 'Генератор логотипів', ru: 'Генератор логотипов', en: 'Logo Generator' },
         { slug: 'url-shortener', uk: 'Скорочувач посилань', ru: 'Сокращатель ссылок', en: 'URL Shortener' },
         { slug: 'text-cleaner', uk: 'Очищувач тексту', ru: 'Очиститель текста', en: 'Text Cleaner' },
+        { slug: 'site-audit', uk: 'Аналіз сайту (1–100)', ru: 'Анализ сайта (1–100)', en: 'Website Audit' },
       ];
       const navTitle =
         v.lang === 'ru'

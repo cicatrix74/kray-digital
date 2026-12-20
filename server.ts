@@ -1030,6 +1030,7 @@ app.post('/api/leads/quick', async (req, res) => {
   const name = String(req.body?.name || 'Швидка заявка').trim().slice(0, 80);
   const phone = String(req.body?.phone || '').trim().slice(0, 120);
   const service = String(req.body?.service || '').trim().slice(0, 300);
+  const sourcePage = String(req.body?.sourcePage || '').trim().slice(0, 160);
   if (!phone || !service) {
     return res.status(400).json({ success: false, error: 'Missing contact or service' });
   }
@@ -1043,12 +1044,16 @@ app.post('/api/leads/quick', async (req, res) => {
     ? 'telegram'
     : 'phone';
 
+  const serviceWithSource = sourcePage && !service.includes(sourcePage)
+    ? `[${sourcePage}] ${service}`.slice(0, 300)
+    : service;
+
   await syncToGoogleSheets({
     type: 'lead',
     name,
     contact: phone,
     contactType,
-    service,
+    service: serviceWithSource,
     verified: Boolean(req.body?.verified),
     attachment: attachment || undefined,
     createdAt: new Date().toISOString(),
@@ -1056,9 +1061,10 @@ app.post('/api/leads/quick', async (req, res) => {
 
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID) {
     const fileLine = attachment ? `\n📎 Файл: ${attachment.name}` : '';
+    const pageLine = sourcePage ? `\n📍 Сторінка: ${sourcePage}` : '';
     await tgApi('sendMessage', {
       chat_id: TELEGRAM_ADMIN_CHAT_ID,
-      text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}${fileLine}`,
+      text: `🆕 Швидка заявка KRAY DIGITAL\n👤 Ім'я: ${name}\n📱 Контакт (${contactType}): ${phone}\n📋 Проєкт: ${service}${pageLine}${fileLine}`,
     });
   }
 
@@ -2714,6 +2720,7 @@ function computeThreatForecast(
   let ballisticTrigger = false;
   let tacticalAviation = false;
 
+  const tacticalCutoffMs = now - 40 * 60 * 1000;
   for (const p of recentPosts) {
     const t = (p.cleanText || '').toLowerCase();
     if (!t || (t.includes('відбій') && !t.includes('загроз') && !t.includes('зліт') && !t.includes('пуск'))) continue;
@@ -2721,7 +2728,7 @@ function computeThreatForecast(
     if (/ту-?95|ту-?22|стратегічн.*авіац/i.test(t)) strategicAviation = true;
     if (/калібр|ракетоносі[їй]/i.test(t)) seaCarriers = true;
     if (/загроз[аи]\s+(?:застосування\s+)?баліст|балістичн.*загроз/i.test(t)) ballisticTrigger = true;
-    if (/тактичн.*авіац/i.test(t)) tacticalAviation = true;
+    if ((!Number.isFinite(p.pubMs) || p.pubMs >= tacticalCutoffMs) && /тактичн.*авіац/i.test(t)) tacticalAviation = true;
   }
 
   let missileCount = 0;
@@ -2740,22 +2747,25 @@ function computeThreatForecast(
     }
   }
 
-  let redCount = 0;
+  const STATIC_RED_OBLASTS = new Set(['АР Крим', 'Автономна Республіка Крим', 'м. Севастополь', 'Севастополь', 'Луганська область']);
+  let activeRedCount = 0;
   let yellowCount = 0;
   const regionScores = new Map<string, { oblast: string; status: 'red' | 'yellow' | 'green'; threats: number; weight: number }>();
 
   const states = (alertsData && alertsData.states) ? alertsData.states : {};
   for (const [oblast, info] of Object.entries(states) as [string, any][]) {
     if (!info) continue;
+    const isStaticRed = STATIC_RED_OBLASTS.has(oblast);
     const isRed = Boolean(info.enabled);
     const districts = info.districts || {};
     const isYellow = !isRed && Object.values(districts).some((dv: any) => dv && dv.enabled);
-    if (isRed) redCount += 1;
+    if (isRed && !isStaticRed) activeRedCount += 1;
     else if (isYellow) yellowCount += 1;
 
     const thrHits = oblastHits.get(oblast) || 0;
     const st: 'red' | 'yellow' | 'green' = isRed ? 'red' : (isYellow ? 'yellow' : 'green');
-    const weight = thrHits * 4 + (isRed ? 2 : (isYellow ? 1 : 0));
+    const alertWeight = isStaticRed ? 0 : (isRed ? 2 : (isYellow ? 1 : 0));
+    const weight = thrHits * 4 + alertWeight;
     if (weight > 0) {
       regionScores.set(oblast, { oblast, status: st, threats: thrHits, weight });
     }
@@ -2788,7 +2798,7 @@ function computeThreatForecast(
     reasons.push({ uk: 'Загроза морських ракетоносіїв / «Калібрів»', ru: 'Угроза морских ракетоносителей / «Калибров»', en: 'Sea-launched Kalibr missile risk' });
   }
   if (ballisticTrigger) {
-    score += 15;
+    score += 20;
     reasons.push({ uk: 'Попередження про загрозу балістики', ru: 'Предупреждение об угрозе баллистики', en: 'Ballistic threat warning active' });
   }
   if (missileCount > 0) {
@@ -2800,12 +2810,12 @@ function computeThreatForecast(
     reasons.push({ uk: `Активна хвиля БПЛА на карті: ${droneCount}`, ru: `Активная волна БПЛА на карте: ${droneCount}`, en: `Active UAV wave on map: ${droneCount}` });
   }
   if (kabCount > 0 || tacticalAviation) {
-    score += 10;
+    score += kabCount > 0 ? Math.min(12, 3 + kabCount * 2) : 5;
     reasons.push({ uk: `Активність тактичної авіації / КАБ у прикордонні`, ru: `Активность тактической авиации / КАБ у границы`, en: `Tactical aviation / KAB activity near borders` });
   }
-  if (redCount + yellowCount > 0) {
-    score += Math.min(20, (redCount + yellowCount) * 2);
-    reasons.push({ uk: `Тривоги зараз: ${redCount} червоних, ${yellowCount} часткових`, ru: `Тревоги сейчас: ${redCount} красных, ${yellowCount} частичных`, en: `Active alerts: ${redCount} red, ${yellowCount} partial` });
+  if (activeRedCount + yellowCount > 0) {
+    score += Math.min(20, Math.round(activeRedCount * 2 + yellowCount * 0.5));
+    reasons.push({ uk: `Тривоги зараз (без ТОТ): ${activeRedCount} обласних, ${yellowCount} часткових`, ru: `Тревоги сейчас (без ВОТ): ${activeRedCount} областных, ${yellowCount} частичных`, en: `Active alerts (excl. occupied): ${activeRedCount} full, ${yellowCount} partial` });
   }
   if (isNightWindow) {
     score += 15;
@@ -3845,6 +3855,700 @@ app.post('/api/convert-image', async (req, res) => {
     console.error('Image convert error:', err);
     res.status(500).json({ success: false, error: err?.message || 'Conversion failed' });
   }
+});
+
+const siteAuditCache = new Map<string, { ts: number; data: any }>();
+
+function isBlockedAuditHost(hostname: string): boolean {
+  const h = (hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (h === 'localhost' || h === '0.0.0.0' || h === '::1' || h === '::' || h.endsWith('.local') || h.endsWith('.internal')) return true;
+  if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return true;
+  if (/^(fc|fd|fe80:)/i.test(h)) return true;
+  return false;
+}
+
+function normalizeAuditUrl(raw: string): URL | null {
+  let s = String(raw || '').trim();
+  if (!s || s.length > 500) return null;
+  if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    if (!u.hostname || !u.hostname.includes('.')) return null;
+    if (isBlockedAuditHost(u.hostname)) return null;
+    u.hash = '';
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+function getAttr(tag: string, name: string): string {
+  const re = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>` + '`' + `]+))`, 'i');
+  const m = re.exec(tag);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '').trim() : '';
+}
+
+function stripTags(html: string): string {
+  return html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function decodeHtmlEntitiesQuick(str: string): string {
+  return String(str || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ');
+}
+
+function analyzeHtmlSiteAudit(
+  requestedUrl: string,
+  finalUrl: string,
+  statusCode: number,
+  headers: Headers,
+  html: string,
+  htmlBytes: number,
+  ttfbMs: number,
+  robotsOk: boolean,
+  sitemapOk: boolean,
+) {
+  const isHttps = finalUrl.startsWith('https://');
+  const httpRedirectedToHttps = requestedUrl.startsWith('http://') && isHttps;
+  const contentEncoding = (headers.get('content-encoding') || '').toLowerCase();
+  const hasCompression = /\b(br|gzip|zstd|deflate)\b/.test(contentEncoding);
+  const cacheControl = headers.get('cache-control') || '';
+  const etag = headers.get('etag') || '';
+  const hsts = headers.get('strict-transport-security') || '';
+  const csp = headers.get('content-security-policy') || '';
+  const xContentType = headers.get('x-content-type-options') || '';
+  const xFrame = headers.get('x-frame-options') || '';
+  const referrerPolicy = headers.get('referrer-policy') || '';
+  const hasFrameProtection = Boolean(xFrame) || /frame-ancestors/i.test(csp);
+
+  const headMatch = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html);
+  const headHtml = headMatch ? headMatch[1] : html.slice(0, 15000);
+  const htmlTagMatch = /<html\b([^>]*)>/i.exec(html);
+  const htmlLang = htmlTagMatch ? getAttr(htmlTagMatch[1], 'lang') : '';
+
+  const titleMatch = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+  const title = titleMatch ? decodeHtmlEntitiesQuick(stripTags(titleMatch[1])) : '';
+
+  const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+  let description = '';
+  let viewport = '';
+  let robotsMeta = '';
+  let ogTitle = '';
+  let ogDescription = '';
+  let ogImage = '';
+  for (const tag of metaTags) {
+    const name = getAttr(tag, 'name').toLowerCase();
+    const prop = getAttr(tag, 'property').toLowerCase();
+    const content = decodeHtmlEntitiesQuick(getAttr(tag, 'content'));
+    if (name === 'description' && !description) description = content;
+    else if (name === 'viewport' && !viewport) viewport = content;
+    else if (name === 'robots' && !robotsMeta) robotsMeta = content;
+    else if (prop === 'og:title' && !ogTitle) ogTitle = content;
+    else if (prop === 'og:description' && !ogDescription) ogDescription = content;
+    else if (prop === 'og:image' && !ogImage) ogImage = content;
+  }
+
+  const linkTags = html.match(/<link\b[^>]*>/gi) || [];
+  let canonical = '';
+  let favicon = '';
+  let hasHreflang = false;
+  let styleCount = 0;
+  for (const tag of linkTags) {
+    const rel = getAttr(tag, 'rel').toLowerCase();
+    const href = getAttr(tag, 'href');
+    if (rel === 'canonical' && href && !canonical) canonical = href;
+    if (/\bicon\b|apple-touch-icon/.test(rel) && href && !favicon) favicon = href;
+    if (rel === 'alternate' && getAttr(tag, 'hreflang')) hasHreflang = true;
+    if (rel.includes('stylesheet') && href) styleCount += 1;
+  }
+
+  const h1Matches = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi) || [];
+  const h1s = h1Matches.map((m) => decodeHtmlEntitiesQuick(stripTags(m))).filter(Boolean);
+  const h2Count = (html.match(/<h2\b[^>]*>/gi) || []).length;
+  const hasJsonLd = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>/i.test(html);
+  const isNoindex = /\bnoindex\b/i.test(robotsMeta);
+
+  // Scripts in <head> & total
+  const headScripts = headHtml.match(/<script\b[^>]*>/gi) || [];
+  let blockingScripts = 0;
+  for (const tag of headScripts) {
+    if (!getAttr(tag, 'src')) continue;
+    const type = getAttr(tag, 'type').toLowerCase();
+    const isAsync = /\basync\b/i.test(tag);
+    const isDefer = /\bdefer\b/i.test(tag);
+    if (!isAsync && !isDefer && type !== 'module') blockingScripts += 1;
+  }
+  const allExternalScripts = (html.match(/<script\b[^>]*\bsrc\s*=/gi) || []).length;
+
+  // Images
+  const imgTags = html.match(/<img\b[^>]*>/gi) || [];
+  let imgsWithAlt = 0;
+  let imgsModern = 0;
+  let imgsLazy = 0;
+  let mixedContentCount = 0;
+  for (const tag of imgTags) {
+    const hasAltAttr = /\balt\s*=/i.test(tag);
+    const altVal = getAttr(tag, 'alt');
+    if (hasAltAttr && (altVal.length > 0 || /aria-hidden\s*=\s*["']true["']/i.test(tag) || /role\s*=\s*["']presentation["']/i.test(tag))) {
+      imgsWithAlt += 1;
+    }
+    const src = (getAttr(tag, 'src') || getAttr(tag, 'data-src') || '').toLowerCase();
+    if (/\.(webp|avif|svg)(\?|#|$)|^data:image\/(webp|avif|svg)/i.test(src)) imgsModern += 1;
+    if (/loading\s*=\s*["']lazy["']/i.test(tag)) imgsLazy += 1;
+    if (isHttps && /^http:\/\//i.test(src)) mixedContentCount += 1;
+  }
+  if (isHttps) {
+    for (const tag of [...linkTags, ...(html.match(/<script\b[^>]*>/gi) || [])]) {
+      const ref = getAttr(tag, 'href') || getAttr(tag, 'src');
+      if (/^http:\/\//i.test(ref)) mixedContentCount += 1;
+    }
+  }
+
+  // Links & buttons
+  const anchorTags = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
+  let unsafeBlankLinks = 0;
+  let emptyControls = 0;
+  for (const block of anchorTags) {
+    const openMatch = /^<a\b[^>]*>/i.exec(block);
+    const open = openMatch ? openMatch[0] : '';
+    if (getAttr(open, 'target').toLowerCase() === '_blank') {
+      const rel = getAttr(open, 'rel').toLowerCase();
+      if (!rel.includes('noopener') && !rel.includes('noreferrer')) unsafeBlankLinks += 1;
+    }
+    const inner = stripTags(block);
+    const hasAria = Boolean(getAttr(open, 'aria-label') || getAttr(open, 'title'));
+    const hasImgAlt = /<img\b[^>]*\balt\s*=\s*["'][^"']+["']/i.test(block);
+    const hasSvgTitle = /<title\b[^>]*>[^<]+<\/title>/i.test(block);
+    if (!inner && !hasAria && !hasImgAlt && !hasSvgTitle) emptyControls += 1;
+  }
+  const btnTags = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/gi) || [];
+  for (const block of btnTags) {
+    const openMatch = /^<button\b[^>]*>/i.exec(block);
+    const open = openMatch ? openMatch[0] : '';
+    const inner = stripTags(block);
+    const hasAria = Boolean(getAttr(open, 'aria-label') || getAttr(open, 'title'));
+    if (!inner && !hasAria) emptyControls += 1;
+  }
+
+  // Form inputs
+  const inputs = (html.match(/<input\b[^>]*>/gi) || []).filter((t) => {
+    const tp = getAttr(t, 'type').toLowerCase();
+    return !['hidden', 'submit', 'button', 'reset', 'image'].includes(tp);
+  });
+  let labeledInputs = 0;
+  for (const tag of inputs) {
+    const id = getAttr(tag, 'id');
+    const hasAria = Boolean(getAttr(tag, 'aria-label') || getAttr(tag, 'aria-labelledby') || getAttr(tag, 'placeholder') || getAttr(tag, 'title'));
+    const hasForLabel = id ? new RegExp(`<label\\b[^>]*\\bfor\\s*=\\s*["']${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`, 'i').test(html) : false;
+    if (hasAria || hasForLabel) labeledInputs += 1;
+  }
+
+  // Landmarks & words
+  const hasMain = /<main\b/i.test(html);
+  const hasHeader = /<header\b/i.test(html);
+  const hasFooter = /<footer\b/i.test(html);
+  const bodyMatch = /<body\b[^>]*>([\s\S]*?)<\/body>/i.exec(html);
+  const bodyText = stripTags(bodyMatch ? bodyMatch[1] : html);
+  const words = bodyText ? bodyText.split(/\s+/).filter((w) => w.length > 1) : [];
+  const wordCount = words.length;
+  const htmlSizeKb = Math.round((htmlBytes / 1024) * 10) / 10;
+
+  // Build scored categories (sum = 100)
+  const titleLen = title.length;
+  const descLen = description.length;
+  const ogCount = (ogTitle ? 1 : 0) + (ogDescription ? 1 : 0) + (ogImage ? 1 : 0);
+  const altPct = imgTags.length ? Math.round((imgsWithAlt / imgTags.length) * 100) : 100;
+  const modernPct = imgTags.length ? Math.round((imgsModern / imgTags.length) * 100) : 100;
+  const lazyPct = imgTags.length > 1 ? Math.round((imgsLazy / imgTags.length) * 100) : 100;
+
+  const seoChecks = [
+    { id: 'title', maxPoints: 5, points: titleLen >= 30 && titleLen <= 65 ? 5 : (titleLen > 0 ? 3 : 0), value: titleLen ? `${titleLen}` : '—' },
+    { id: 'description', maxPoints: 4, points: descLen >= 70 && descLen <= 165 ? 4 : (descLen > 0 ? 2 : 0), value: descLen ? `${descLen}` : '—' },
+    { id: 'h1', maxPoints: 4, points: h1s.length === 1 ? 4 : (h1s.length > 1 ? 2 : 0), value: `${h1s.length}` },
+    { id: 'canonical', maxPoints: 2, points: canonical ? 2 : 0, value: canonical ? 'OK' : '—' },
+    { id: 'robots_index', maxPoints: 2, points: isNoindex ? 0 : 2, value: isNoindex ? 'noindex' : 'index' },
+    { id: 'robots_txt', maxPoints: 2, points: robotsOk ? 2 : 0, value: robotsOk ? '200 OK' : '—' },
+    { id: 'sitemap_xml', maxPoints: 2, points: sitemapOk ? 2 : 0, value: sitemapOk ? '200 OK' : '—' },
+    { id: 'schema_ld', maxPoints: 2, points: hasJsonLd ? 2 : 0, value: hasJsonLd ? 'JSON-LD' : '—' },
+    { id: 'og_tags', maxPoints: 2, points: ogCount === 3 ? 2 : (ogCount > 0 ? 1 : 0), value: `${ogCount}/3` },
+  ];
+
+  const speedChecks = [
+    { id: 'ttfb', maxPoints: 6, points: ttfbMs <= 350 ? 6 : (ttfbMs <= 800 ? 4 : (ttfbMs <= 1500 ? 2 : 0)), value: `${ttfbMs} ms` },
+    { id: 'html_size', maxPoints: 4, points: htmlSizeKb <= 80 ? 4 : (htmlSizeKb <= 180 ? 3 : (htmlSizeKb <= 350 ? 1 : 0)), value: `${htmlSizeKb} KB` },
+    { id: 'compression', maxPoints: 4, points: hasCompression ? 4 : 0, value: hasCompression ? contentEncoding : 'none' },
+    { id: 'cache_control', maxPoints: 3, points: (cacheControl || etag) ? 3 : 0, value: cacheControl ? (cacheControl.length > 28 ? `${cacheControl.slice(0, 27)}…` : cacheControl) : (etag ? 'ETag' : '—') },
+    { id: 'blocking_scripts', maxPoints: 4, points: blockingScripts === 0 ? 4 : (blockingScripts <= 2 ? 2 : 0), value: `${blockingScripts}` },
+    { id: 'modern_images', maxPoints: 2, points: imgTags.length === 0 || modernPct >= 50 ? 2 : (modernPct > 0 ? 1 : 0), value: imgTags.length ? `${modernPct}%` : '0 img' },
+    { id: 'lazy_images', maxPoints: 2, points: imgTags.length <= 1 || lazyPct >= 50 ? 2 : (lazyPct > 0 ? 1 : 0), value: imgTags.length > 1 ? `${lazyPct}%` : 'OK' },
+  ];
+
+  const securityChecks = [
+    { id: 'https', maxPoints: 6, points: isHttps ? 6 : 0, value: isHttps ? 'HTTPS' : 'HTTP' },
+    { id: 'hsts', maxPoints: 3, points: hsts ? 3 : 0, value: hsts ? 'OK' : '—' },
+    { id: 'x_content_type', maxPoints: 2, points: /nosniff/i.test(xContentType) ? 2 : 0, value: xContentType || '—' },
+    { id: 'x_frame', maxPoints: 3, points: hasFrameProtection ? 3 : 0, value: xFrame || (/frame-ancestors/i.test(csp) ? 'CSP' : '—') },
+    { id: 'csp', maxPoints: 2, points: csp ? 2 : 0, value: csp ? 'OK' : '—' },
+    { id: 'referrer_policy', maxPoints: 2, points: referrerPolicy ? 2 : 0, value: referrerPolicy || '—' },
+    { id: 'mixed_content', maxPoints: 2, points: mixedContentCount === 0 ? 2 : 0, value: `${mixedContentCount}` },
+  ];
+
+  const mobileChecks = [
+    { id: 'viewport', maxPoints: 5, points: /width\s*=\s*device-width/i.test(viewport) ? 5 : (viewport ? 2 : 0), value: viewport ? 'OK' : '—' },
+    { id: 'favicon', maxPoints: 3, points: favicon ? 3 : 0, value: favicon ? 'OK' : '—' },
+    { id: 'headings_h2', maxPoints: 2, points: h2Count > 0 ? 2 : 0, value: `${h2Count}` },
+    { id: 'word_count', maxPoints: 3, points: wordCount >= 250 ? 3 : (wordCount >= 80 ? 2 : 0), value: `${wordCount}` },
+    { id: 'external_links', maxPoints: 2, points: unsafeBlankLinks === 0 ? 2 : 0, value: unsafeBlankLinks ? `${unsafeBlankLinks} unsafe` : 'OK' },
+  ];
+
+  const a11yChecks = [
+    { id: 'html_lang', maxPoints: 3, points: htmlLang ? 3 : 0, value: htmlLang || '—' },
+    { id: 'img_alt', maxPoints: 4, points: imgTags.length === 0 || altPct === 100 ? 4 : (altPct >= 75 ? 2 : 0), value: imgTags.length ? `${altPct}%` : '0 img' },
+    { id: 'landmarks', maxPoints: 3, points: hasMain && (hasHeader || hasFooter) ? 3 : ((hasMain || hasHeader || hasFooter) ? 1 : 0), value: [hasHeader ? 'header' : '', hasMain ? 'main' : '', hasFooter ? 'footer' : ''].filter(Boolean).join(', ') || '—' },
+    { id: 'form_labels', maxPoints: 2, points: inputs.length === 0 || labeledInputs === inputs.length ? 2 : 0, value: inputs.length ? `${labeledInputs}/${inputs.length}` : '0' },
+    { id: 'empty_controls', maxPoints: 3, points: emptyControls === 0 ? 3 : (emptyControls <= 3 ? 1 : 0), value: `${emptyControls}` },
+  ];
+
+  const finalizeCategory = (id: string, checks: any[]) => {
+    const tagged = checks.map((c) => ({
+      ...c,
+      status: c.points === c.maxPoints ? 'pass' : (c.points > 0 ? 'warn' : 'fail'),
+    }));
+    const score = tagged.reduce((s, c) => s + c.points, 0);
+    const maxScore = tagged.reduce((s, c) => s + c.maxPoints, 0);
+    return {
+      id,
+      score,
+      maxScore,
+      pct: maxScore ? Math.round((score / maxScore) * 100) : 0,
+      passCount: tagged.filter((c) => c.status === 'pass').length,
+      warnCount: tagged.filter((c) => c.status === 'warn').length,
+      failCount: tagged.filter((c) => c.status === 'fail').length,
+      checks: tagged,
+    };
+  };
+
+  const categories = [
+    finalizeCategory('seo', seoChecks),
+    finalizeCategory('speed', speedChecks),
+    finalizeCategory('security', securityChecks),
+    finalizeCategory('mobile', mobileChecks),
+    finalizeCategory('a11y', a11yChecks),
+  ];
+
+  const rawTotal = categories.reduce((s, c) => s + c.score, 0);
+  const score = Math.max(1, Math.min(100, Math.round(rawTotal)));
+  const grade = score >= 90 ? 'excellent' : (score >= 70 ? 'good' : (score >= 45 ? 'needs_work' : 'critical'));
+
+  return {
+    success: true,
+    url: requestedUrl,
+    finalUrl,
+    statusCode,
+    ttfbMs,
+    htmlSizeKb,
+    contentEncoding: hasCompression ? contentEncoding : 'none',
+    https: isHttps,
+    httpRedirectedToHttps,
+    robotsOk,
+    sitemapOk,
+    wordCount,
+    imgCount: imgTags.length,
+    scriptCount: allExternalScripts,
+    styleCount,
+    hasJsonLd,
+    hasHreflang,
+    score,
+    grade,
+    categories,
+    meta: {
+      title,
+      description,
+      canonical,
+      lang: htmlLang,
+      h1s: h1s.slice(0, 5),
+      ogTitle,
+      ogDescription,
+      ogImage,
+      favicon,
+      robots: robotsMeta,
+    },
+    securityHeaders: {
+      hsts: Boolean(hsts),
+      csp: Boolean(csp),
+      xContentType: Boolean(/nosniff/i.test(xContentType)),
+      xFrame: hasFrameProtection,
+      referrerPolicy: Boolean(referrerPolicy),
+    },
+    analyzedAt: new Date().toISOString(),
+  };
+}
+
+function getApexDomain(hostname: string): string {
+  const clean = String(hostname || '').toLowerCase().replace(/^www\./, '');
+  const parts = clean.split('.').filter(Boolean);
+  if (parts.length <= 2) return clean;
+  const twoPartTlds = new Set(['com.ua', 'pp.ua', 'org.ua', 'net.ua', 'in.ua', 'kiev.ua', 'kyiv.ua', 'dp.ua', 'kh.ua', 'od.ua', 'lviv.ua', 'co.uk', 'org.uk', 'com.au', 'co.nz', 'com.br', 'com.pl', 'com.tr']);
+  const last2 = parts.slice(-2).join('.');
+  if (twoPartTlds.has(last2) && parts.length >= 3) {
+    return parts.slice(-3).join('.');
+  }
+  return last2;
+}
+
+function detectDnsProvider(nsList: string[]): string {
+  const s = nsList.join(' ').toLowerCase();
+  if (!s) return '';
+  if (s.includes('cloudflare')) return 'Cloudflare';
+  if (s.includes('ukraine.com.ua') || s.includes('adm.tools')) return 'Hosting Ukraine (ukraine.com.ua)';
+  if (s.includes('nic.ua')) return 'NIC.UA';
+  if (s.includes('mirohost')) return 'Mirohost';
+  if (s.includes('cityhost')) return 'Cityhost';
+  if (s.includes('freehost')) return 'Freehost';
+  if (s.includes('awsdns')) return 'AWS Route 53';
+  if (s.includes('googledomains') || s.includes('ns-cloud-')) return 'Google Cloud DNS';
+  if (s.includes('azure-dns')) return 'Azure DNS';
+  if (s.includes('digitalocean')) return 'DigitalOcean';
+  if (s.includes('hetzner')) return 'Hetzner';
+  if (s.includes('namecheap') || s.includes('registrar-servers')) return 'Namecheap';
+  if (s.includes('domaincontrol') || s.includes('godaddy')) return 'GoDaddy';
+  if (s.includes('dns-parking') || s.includes('hostinger')) return 'Hostinger';
+  if (s.includes('wixdns')) return 'Wix';
+  if (s.includes('shopify')) return 'Shopify';
+  if (s.includes('reg.ru')) return 'REG.RU';
+  if (s.includes('beget')) return 'Beget';
+  if (s.includes('timeweb')) return 'Timeweb';
+  if (s.includes('selectel')) return 'Selectel';
+  if (s.includes('ovh')) return 'OVHcloud';
+  if (s.includes('linode') || s.includes('akamai')) return 'Akamai / Linode';
+  return nsList[0] || '';
+}
+
+function detectMailProvider(mxList: string[]): string {
+  const s = mxList.join(' ').toLowerCase();
+  if (!s) return '';
+  if (s.includes('google') || s.includes('googlemail')) return 'Google Workspace';
+  if (s.includes('outlook') || s.includes('protection.outlook')) return 'Microsoft 365';
+  if (s.includes('zoho')) return 'Zoho Mail';
+  if (s.includes('protonmail') || s.includes('proton.ch')) return 'Proton Mail';
+  if (s.includes('mailgun')) return 'Mailgun';
+  if (s.includes('sendgrid')) return 'SendGrid';
+  if (s.includes('amazonses')) return 'Amazon SES';
+  if (s.includes('ukraine.com.ua') || s.includes('adm.tools')) return 'Hosting Ukraine';
+  if (s.includes('mirohost')) return 'Mirohost';
+  if (s.includes('fastmail')) return 'Fastmail';
+  if (s.includes('cloudflare')) return 'Cloudflare Email Routing';
+  if (s.includes('yandex')) return 'Yandex Mail';
+  if (s.includes('mail.ru')) return 'Mail.ru';
+  if (s.includes('ukr.net')) return 'Ukr.net';
+  return mxList[0] || '';
+}
+
+function detectTechStack(html: string, headers: Headers) {
+  const h = (html || '').toLowerCase();
+  const server = headers.get('server') || '';
+  const poweredBy = headers.get('x-powered-by') || '';
+  const sl = server.toLowerCase();
+  const pl = poweredBy.toLowerCase();
+  const generatorMatch = /<meta\b[^>]*name\s*=\s*["']generator["'][^>]*content\s*=\s*["']([^"']+)["']/i.exec(html);
+  const generator = generatorMatch ? generatorMatch[1].trim() : '';
+  const gl = generator.toLowerCase();
+
+  const cms: string[] = [];
+  const addCms = (label: string) => { if (!cms.includes(label)) cms.push(label); };
+  if (h.includes('wp-content') || h.includes('wp-includes') || gl.includes('wordpress') || headers.get('x-pingback')) addCms('WordPress');
+  if (h.includes('woocommerce') || gl.includes('woocommerce')) addCms('WooCommerce');
+  if (h.includes('elementor')) addCms('Elementor');
+  if (h.includes('cdn.shopify.com') || headers.get('x-shopify-stage') || headers.get('x-shopid')) addCms('Shopify');
+  if (h.includes('catalog/view/theme') || h.includes('index.php?route=')) addCms('OpenCart');
+  if (h.includes('prestashop') || gl.includes('prestashop')) addCms('PrestaShop');
+  if (h.includes('mage/cookies') || h.includes('/static/version') || h.includes('magento')) addCms('Magento');
+  if (h.includes('bitrix/js') || h.includes('bitrix/templates') || headers.get('x-bitrix-composite')) addCms('1C-Bitrix');
+  if (h.includes('tildacdn') || h.includes('tilda-blocks') || h.includes('allrecords')) addCms('Tilda');
+  if (h.includes('webflow.com') || h.includes('w-mod-js') || gl.includes('webflow')) addCms('Webflow');
+  if (h.includes('wixstatic.com') || headers.get('x-wix-request-id') || gl.includes('wix.com')) addCms('Wix');
+  if (h.includes('squarespace') || gl.includes('squarespace')) addCms('Squarespace');
+  if (h.includes('/sites/default/files') || gl.includes('drupal') || headers.get('x-drupal-cache')) addCms('Drupal');
+  if (gl.includes('joomla') || h.includes('/media/jui/')) addCms('Joomla');
+  if (h.includes('horoshop') || h.includes('хорошоп')) addCms('Horoshop');
+  if (h.includes('prom.ua') || h.includes('uaprom')) addCms('Prom.ua');
+  if (h.includes('cs-cart') || h.includes('ty-mainbox')) addCms('CS-Cart');
+  if (h.includes('modx') || gl.includes('modx')) addCms('MODX');
+  if (gl.includes('ghost') || h.includes('/ghost/api')) addCms('Ghost');
+  if (gl.includes('mediawiki') || h.includes('wgpagecontentlanguage') || h.includes('/w/load.php')) addCms('MediaWiki');
+  if (gl.includes('datalife')) addCms('DataLife Engine');
+
+  const frameworks: string[] = [];
+  const addFw = (label: string) => { if (!frameworks.includes(label)) frameworks.push(label); };
+  if (h.includes('__next') || h.includes('_next/static')) addFw('Next.js');
+  if (h.includes('__nuxt') || h.includes('_nuxt/')) addFw('Nuxt');
+  if (h.includes('data-reactroot') || h.includes('react-dom') || h.includes('__react') || h.includes('/assets/index-')) {
+    if (h.includes('react') || h.includes('data-react') || h.includes('__next')) addFw('React');
+  }
+  if (h.includes('data-v-') || h.includes('__vue') || h.includes('vue.js') || h.includes('vue.min.js')) addFw('Vue.js');
+  if (h.includes('ng-version') || h.includes('angular')) addFw('Angular');
+  if (h.includes('sveltekit') || h.includes('data-sveltekit')) addFw('SvelteKit');
+  if (h.includes('astro-island') || gl.includes('astro')) addFw('Astro');
+  if (h.includes('tailwind') || /class="[^"]*\b(flex|grid|rounded-xl|bg-slate-|text-slate-|px-4|py-2)\b/.test(html)) addFw('Tailwind CSS');
+  if (h.includes('bootstrap')) addFw('Bootstrap');
+  if (h.includes('jquery')) addFw('jQuery');
+  if (h.includes('swiper')) addFw('Swiper');
+  if (h.includes('gsap')) addFw('GSAP');
+  if (h.includes('font-awesome') || h.includes('fontawesome')) addFw('Font Awesome');
+  if (pl.includes('express')) addFw('Express');
+  if (pl.includes('php')) addFw(poweredBy.trim());
+  if (pl.includes('asp.net')) addFw('ASP.NET');
+
+  const cdnHosting: string[] = [];
+  const addHost = (label: string) => { if (!cdnHosting.includes(label)) cdnHosting.push(label); };
+  if (headers.get('cf-ray') || sl.includes('cloudflare')) addHost('Cloudflare');
+  if (headers.get('x-vercel-id') || sl.includes('vercel')) addHost('Vercel');
+  if (headers.get('x-nf-request-id') || sl.includes('netlify')) addHost('Netlify');
+  if (headers.get('x-amz-cf-id') || headers.get('x-amz-cf-pop')) addHost('AWS CloudFront');
+  if (headers.get('x-fastly-request-id') || headers.get('fastly-io-info')) addHost('Fastly');
+  if (headers.get('x-github-request-id') || sl.includes('github.com')) addHost('GitHub Pages');
+  if (headers.get('fly-request-id')) addHost('Fly.io');
+  if (headers.get('x-render-origin-server')) addHost('Render');
+  if (headers.get('x-shopify-stage')) addHost('Shopify Hosting');
+  if (headers.get('x-wix-request-id')) addHost('Wix Cloud');
+  if (headers.get('x-wp-cf-super-cache') || h.includes('wpengine')) addHost('WP Engine');
+  if (sl.includes('litespeed')) addHost('LiteSpeed');
+  else if (sl.includes('openresty')) addHost('OpenResty');
+  else if (sl.includes('nginx')) addHost('Nginx');
+  else if (sl.includes('apache')) addHost('Apache');
+  else if (sl.includes('caddy')) addHost('Caddy');
+  else if (sl.includes('iis')) addHost('Microsoft IIS');
+
+  const analytics: string[] = [];
+  const addAn = (label: string) => { if (!analytics.includes(label)) analytics.push(label); };
+  if (h.includes('googletagmanager.com/gtm.js') || h.includes('gtm-')) addAn('Google Tag Manager');
+  if (h.includes('gtag/js') || h.includes('google-analytics.com') || /g-[a-z0-9]{8,}/i.test(html)) addAn('Google Analytics (GA4)');
+  if (h.includes('connect.facebook.net') || h.includes('fbq(')) addAn('Meta Pixel');
+  if (h.includes('analytics.tiktok.com') || h.includes('ttq.load')) addAn('TikTok Pixel');
+  if (h.includes('clarity.ms')) addAn('Microsoft Clarity');
+  if (h.includes('static.hotjar.com')) addAn('Hotjar');
+  if (h.includes('static.cloudflareinsights.com')) addAn('Cloudflare Analytics');
+  if (h.includes('plausible.io')) addAn('Plausible');
+  if (h.includes('binotel')) addAn('Binotel');
+  if (h.includes('jivosite') || h.includes('jivo.ru')) addAn('JivoSite');
+  if (h.includes('client.crisp.chat')) addAn('Crisp');
+  if (h.includes('widget.intercom.io')) addAn('Intercom');
+  if (h.includes('zdassets.com')) addAn('Zendesk');
+  if (h.includes('hs-scripts.com')) addAn('HubSpot');
+  if (h.includes('sendpulse')) addAn('SendPulse');
+  if (h.includes('keycrm')) addAn('KeyCRM');
+  if (h.includes('recaptcha') || h.includes('hcaptcha') || h.includes('challenges.cloudflare.com/turnstile')) addAn('CAPTCHA / Turnstile');
+
+  return {
+    cms,
+    frameworks,
+    cdnHosting,
+    analytics,
+    server: server || '',
+    poweredBy: poweredBy || '',
+    generator: generator || '',
+    isCustom: cms.length === 0,
+  };
+}
+
+async function queryDoh(name: string, type: string): Promise<string[]> {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 2800);
+  try {
+    const resp = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, {
+      signal: ac.signal,
+      headers: { Accept: 'application/dns-json' },
+    });
+    clearTimeout(t);
+    if (!resp.ok) return [];
+    const json: any = await resp.json();
+    const answers = Array.isArray(json?.Answer) ? json.Answer : [];
+    const typeNum = type === 'A' ? 1 : type === 'NS' ? 2 : type === 'MX' ? 15 : type === 'TXT' ? 16 : type === 'AAAA' ? 28 : 0;
+    return answers
+      .filter((a: any) => !typeNum || a.type === typeNum)
+      .map((a: any) => String(a.data || '').replace(/^"|"$/g, '').replace(/\.$/, '').trim())
+      .filter(Boolean);
+  } catch {
+    clearTimeout(t);
+    return [];
+  }
+}
+
+async function fetchIpInfo(ip: string): Promise<{ org: string; isp: string; country: string; countryCode: string; city: string } | null> {
+  if (!ip || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return null;
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 2200);
+  try {
+    const resp = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}?fields=success,country,country_code,city,connection`, {
+      signal: ac.signal,
+    });
+    clearTimeout(t);
+    if (!resp.ok) return null;
+    const j: any = await resp.json();
+    if (!j?.success) return null;
+    return {
+      org: String(j.connection?.org || j.connection?.isp || '').trim(),
+      isp: String(j.connection?.isp || '').trim(),
+      country: String(j.country || '').trim(),
+      countryCode: String(j.country_code || '').trim(),
+      city: String(j.city || '').trim(),
+    };
+  } catch {
+    clearTimeout(t);
+    return null;
+  }
+}
+
+async function fetchSiteDnsInfo(hostname: string) {
+  const cleanHost = String(hostname || '').toLowerCase();
+  const apex = getApexDomain(cleanHost);
+  const [aRecords, aaaaRecords, nsRecords, mxRecords, txtRecords, dmarcRecords] = await Promise.all([
+    queryDoh(cleanHost, 'A'),
+    queryDoh(cleanHost, 'AAAA'),
+    queryDoh(apex, 'NS'),
+    queryDoh(apex, 'MX'),
+    queryDoh(apex, 'TXT'),
+    queryDoh(`_dmarc.${apex}`, 'TXT'),
+  ]);
+  const primaryIp = aRecords[0] || '';
+  const ipInfo = primaryIp ? await fetchIpInfo(primaryIp) : null;
+  const hasSpf = txtRecords.some((r) => /v=spf1/i.test(r));
+  const hasDmarc = dmarcRecords.some((r) => /v=dmarc1/i.test(r));
+  const mxClean = mxRecords.map((r) => r.replace(/^\d+\s+/, '').replace(/\.$/, '')).filter(Boolean);
+  return {
+    apexDomain: apex,
+    ips: aRecords.slice(0, 6),
+    ipv6: aaaaRecords.slice(0, 3),
+    ns: nsRecords.slice(0, 6),
+    mx: mxClean.slice(0, 4),
+    dnsProvider: detectDnsProvider(nsRecords),
+    mailProvider: detectMailProvider(mxClean),
+    hasSpf,
+    hasDmarc,
+    hosting: ipInfo?.org || ipInfo?.isp || '',
+    country: ipInfo?.country || '',
+    countryCode: ipInfo?.countryCode || '',
+    city: ipInfo?.city || '',
+  };
+}
+
+async function runSiteAudit(rawUrl: string) {
+  const target = normalizeAuditUrl(rawUrl);
+  if (!target) {
+    return { status: 400, payload: { success: false, errorCode: 'INVALID_URL', error: 'Invalid or restricted URL' } };
+  }
+  const cacheKey = target.toString();
+  const cached = siteAuditCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < 60_000) {
+    return { status: 200, payload: cached.data };
+  }
+
+  const ua = 'Mozilla/5.0 (compatible; KrayDigitalAuditBot/1.0; +https://kray-digital.pp.ua/site-audit/)';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8500);
+  const startMs = Date.now();
+  try {
+    const resp = await fetch(target.toString(), {
+      method: 'GET',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: {
+        'User-Agent': ua,
+        'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'uk,ru;q=0.9,en;q=0.8',
+        'Accept-Encoding': 'br, gzip, deflate',
+      },
+    });
+    const ttfbMs = Date.now() - startMs;
+    const finalParsed = normalizeAuditUrl(resp.url || target.toString());
+    if (!finalParsed) {
+      clearTimeout(timeout);
+      return { status: 400, payload: { success: false, errorCode: 'INVALID_URL', error: 'Redirect target is restricted' } };
+    }
+    const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
+      clearTimeout(timeout);
+      return { status: 422, payload: { success: false, errorCode: 'NOT_HTML', error: `Unsupported content type: ${contentType || 'unknown'}` } };
+    }
+    const rawBuf = Buffer.from(await resp.arrayBuffer());
+    clearTimeout(timeout);
+    const cappedBuf = rawBuf.length > 2 * 1024 * 1024 ? rawBuf.subarray(0, 2 * 1024 * 1024) : rawBuf;
+    const html = cappedBuf.toString('utf-8');
+    const origin = finalParsed.origin;
+
+    const checkSmall = async (fileUrl: string) => {
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), 3500);
+      try {
+        const r = await fetch(fileUrl, { method: 'GET', redirect: 'follow', signal: ac.signal, headers: { 'User-Agent': ua } });
+        clearTimeout(t);
+        return r.status >= 200 && r.status < 300;
+      } catch {
+        clearTimeout(t);
+        return false;
+      }
+    };
+    const [robotsOk, sitemapOk, dnsInfo] = await Promise.all([
+      checkSmall(`${origin}/robots.txt`),
+      checkSmall(`${origin}/sitemap.xml`),
+      fetchSiteDnsInfo(finalParsed.hostname),
+    ]);
+    const tech = detectTechStack(html, resp.headers);
+
+    const result = {
+      ...analyzeHtmlSiteAudit(
+        target.toString(),
+        finalParsed.toString(),
+        resp.status,
+        resp.headers,
+        html,
+        rawBuf.length,
+        ttfbMs,
+        robotsOk,
+        sitemapOk,
+      ),
+      dns: dnsInfo,
+      tech,
+    };
+    if (siteAuditCache.size > 100) {
+      const firstKey = siteAuditCache.keys().next().value;
+      if (firstKey) siteAuditCache.delete(firstKey);
+    }
+    siteAuditCache.set(cacheKey, { ts: Date.now(), data: result });
+    return { status: 200, payload: result };
+  } catch (err: any) {
+    clearTimeout(timeout);
+    const isAbort = err?.name === 'AbortError';
+    return {
+      status: isAbort ? 504 : 502,
+      payload: { success: false, errorCode: isAbort ? 'TIMEOUT' : 'FETCH_FAILED', error: err?.message || 'Failed to reach site' },
+    };
+  }
+}
+
+app.get('/api/site-audit', async (req, res) => {
+  const { status, payload } = await runSiteAudit(String(req.query.url || ''));
+  res.status(status).json(payload);
+});
+
+app.post('/api/site-audit', async (req, res) => {
+  const { status, payload } = await runSiteAudit(String(req.body?.url || ''));
+  res.status(status).json(payload);
 });
 
 // Start Express server with Vite middleware in dev mode
