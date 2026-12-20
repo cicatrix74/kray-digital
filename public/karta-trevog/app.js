@@ -1749,8 +1749,10 @@
     geoData.features.forEach((f) => {
       const g = f && f.geometry;
       if (!g || !Array.isArray(g.coordinates)) return;
-      if (g.type === 'Polygon' && g.coordinates[0]) {
-        holes.push(g.coordinates[0]);
+      if (g.type === 'Polygon') {
+        g.coordinates.forEach((ring) => {
+          if (ring && ring.length >= 3) holes.push(ring);
+        });
       } else if (g.type === 'MultiPolygon') {
         g.coordinates.forEach((poly) => {
           if (poly && poly[0]) holes.push(poly[0]);
