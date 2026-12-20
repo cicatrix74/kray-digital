@@ -100,7 +100,7 @@
   <!-- Performance Preloads & Non-blocking Styles -->
   <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin="anonymous">
   <link rel="preload" as="script" href="/svitlo-dnipro/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=10.4">
+  <link rel="preload" as="script" href="./app.js?v=11.1">
   <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://b.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://c.tile.openstreetmap.org">
@@ -111,7 +111,7 @@
 
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css">
 
-  <link rel="stylesheet" href="./style.css?v=10.4">
+  <link rel="stylesheet" href="./style.css?v=10.9">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -193,7 +193,19 @@
               <button type="button" class="btn-install-pwa" id="btnInstallPwa" hidden title="Встановити як додаток" aria-label="Встановити як додаток">📲</button>
             </div>
           </div>
-          <div class="map-wrap">
+          <div class="map-pip-slot" id="mapPipSlot">
+          <div class="map-wrap" id="mapWrap">
+            <div class="map-pip-bar" id="mapPipBar">
+              <div class="map-pip-title" id="mapPipDragHandle" title="Перетягніть міні-карту">
+                <span class="map-pip-grip" aria-hidden="true">⋮⋮</span>
+                <span class="map-pip-dot" id="mapPipDot" aria-hidden="true"></span>
+                <span id="mapPipLabel">Live карта</span>
+              </div>
+              <div class="map-pip-actions">
+                <button type="button" class="map-pip-btn" id="btnPipExpand" aria-label="Повернутися до повної карти" title="Повернутися до карти">↖</button>
+                <button type="button" class="map-pip-btn is-close" id="btnPipClose" aria-label="Закрити міні-карту" title="Закрити">✕</button>
+              </div>
+            </div>
             <div id="ukraineAlertsMap" class="alerts-map-view"></div>
             <div class="truce-timer-card" id="truceTimerCard" hidden aria-label="Таймер до перемир'я">
               <div class="truce-timer-head">
@@ -228,6 +240,7 @@
             </div>
             <div class="ruler-result-bar" id="rulerResultBar" hidden></div>
             <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" aria-label="Характеристики повітряної цілі" hidden></div>
+          </div>
           </div>
           <div class="map-legend">
             <button type="button" class="legend-item legend-action-btn" data-legend-action="red" data-full-label="Червона — тривога по всій області" title="Червона — тривога по всій області" aria-label="Червона — тривога по всій області" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span><span class="legend-count is-red" id="legendCountRed">0</span></button>
@@ -393,6 +406,42 @@
         </div>
       </section>
 
+      <!-- Alert Level Durations Summary (Red / Yellow / Green by Region & Date) -->
+      <section class="threat-charts-card alert-durations-card" id="alertDurationsCard">
+        <div class="threat-charts-header">
+          <div class="threat-charts-title-wrap">
+            <h2 id="i18nDurTitle">⏱️ Тривалість тривог за рівнями (червоний / жовтий / зелений)</h2>
+            <p class="threat-charts-sub" id="durSummarySub">Завантаження статистики...</p>
+          </div>
+          <div class="threat-chart-controls dur-controls-row">
+            <select id="durRegionFilter" class="threat-region-select" aria-label="Фільтр за регіоном">
+              <option value="all">Вся Україна</option>
+            </select>
+            <div class="timeline-filters dur-period-tabs" role="tablist" aria-label="Період статистики">
+              <button type="button" class="timeline-filter-btn is-active" data-dur-period="day">День</button>
+              <button type="button" class="timeline-filter-btn" data-dur-period="week">7 дн</button>
+              <button type="button" class="timeline-filter-btn" data-dur-period="month">30 дн</button>
+            </div>
+            <input type="date" id="durDatePicker" class="threat-chart-date dur-date-input" aria-label="Оберіть дату" />
+          </div>
+        </div>
+        <div class="threat-charts-grid">
+          <div class="threat-chart-panel">
+            <div class="threat-chart-panel-head">
+              <span id="durLeftTitle">Співвідношення часу за рівнями</span>
+              <span class="threat-chart-peak" id="durSinceBadge"></span>
+            </div>
+            <div id="durLeftChart" class="dur-left-chart"></div>
+          </div>
+          <div class="threat-chart-panel">
+            <div class="threat-chart-panel-head">
+              <span id="durRightTitle">Тривалість по регіонах</span>
+            </div>
+            <div id="durRegionsList" class="dur-regions-list"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Official Air Force & Honest Disclaimer -->
       <section class="info-note-card">
         <div class="info-note-icon">ℹ️</div>
@@ -532,7 +581,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=10.4"></script>
+  <script defer src="./app.js?v=11.1"></script>
   <script defer src="/shared/site-footer.js"></script>
   <script defer src="/shared/tools-menu.js?v=1.4"></script>
 </body>

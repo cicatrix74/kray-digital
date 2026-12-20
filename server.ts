@@ -2091,6 +2091,170 @@ app.get('/api/air-alerts', async (_req, res) => {
     cachedAt: new Date().toISOString(),
     regions
   });
+  recordAlertDurationsSample(regions, Date.now());
+});
+
+const ALERT_DURATIONS_FILE = path.join(process.cwd(), '.cache', 'alert-durations-history.json');
+interface AlertDurationDay {
+  date: string;
+  lastSampleAt: number;
+  regions: Record<string, { red: number; yellow: number; green: number; status: 'red' | 'yellow' | 'green' }>;
+}
+let alertDurationsCache: Record<string, AlertDurationDay> = {};
+try {
+  if (fs.existsSync(ALERT_DURATIONS_FILE)) {
+    const saved = JSON.parse(fs.readFileSync(ALERT_DURATIONS_FILE, 'utf-8'));
+    if (saved && typeof saved === 'object') alertDurationsCache = saved;
+  }
+} catch { /* ignore */ }
+let lastAlertDurDiskWriteMs = 0;
+
+function extractNormalizedRegionsFromFeed(data: any): Record<string, { status: 'red' | 'yellow' | 'green'; enabledAt: string | null; disabledAt: string | null }> {
+  const out: Record<string, { status: 'red' | 'yellow' | 'green'; enabledAt: string | null; disabledAt: string | null }> = {};
+  if (!data || !data.states) return out;
+  const validIso = (v: any): string | null => {
+    if (!v) return null;
+    const s = String(v);
+    if (s.startsWith('1970-')) return null;
+    const ms = Date.parse(s);
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+  };
+  for (const [rawName, info] of Object.entries(data.states) as [string, any][]) {
+    const regionName = rawName === 'АР Крим' ? 'Автономна Республіка Крим' : rawName;
+    const distEntries = Object.entries(info?.districts || {}) as [string, any][];
+    const totalDistricts = distEntries.length;
+    const activeDistPairs = distEntries.filter(([, dv]) => dv && dv.enabled);
+    const allDistrictsActive = totalDistricts > 0 && activeDistPairs.length === totalDistricts;
+    let status: 'red' | 'yellow' | 'green' = 'green';
+    if (info?.enabled || allDistrictsActive || info?.alert_level === 'red') status = 'red';
+    else if (activeDistPairs.length > 0 || info?.alert_level === 'yellow') status = 'yellow';
+    let enabledAt: string | null = null;
+    if (status === 'red') {
+      enabledAt = validIso(info?.enabled_at);
+    } else if (status === 'yellow') {
+      let earliestMs = Infinity;
+      for (const [, dv] of activeDistPairs) {
+        const iso = validIso(dv?.enabled_at);
+        if (iso) {
+          const ms = Date.parse(iso);
+          if (ms < earliestMs) { earliestMs = ms; enabledAt = iso; }
+        }
+      }
+      if (!enabledAt) enabledAt = validIso(info?.enabled_at);
+    }
+    const disabledAt = validIso(info?.disabled_at);
+    out[regionName] = { status, enabledAt, disabledAt };
+  }
+  return out;
+}
+
+function recordAlertDurationsSample(
+  regions: Record<string, { status: 'red' | 'yellow' | 'green'; enabledAt: string | null; disabledAt: string | null }>,
+  nowMs = Date.now(),
+  forceWrite = false
+) {
+  const names = Object.keys(regions || {});
+  if (!names.length) return;
+  const { dateStr, startOfDayUtcMs } = getKyivDayInfo(nowMs);
+  let dayRec = alertDurationsCache[dateStr];
+  const isNewDay = !dayRec || !dayRec.regions;
+  if (isNewDay) {
+    dayRec = { date: dateStr, lastSampleAt: nowMs, regions: {} };
+    alertDurationsCache[dateStr] = dayRec;
+  }
+  const deltaSec = isNewDay ? 0 : Math.max(0, Math.min(900, Math.round((nowMs - (dayRec.lastSampleAt || nowMs)) / 1000)));
+  if (!isNewDay && deltaSec <= 0 && !forceWrite) return;
+
+  for (const regName of names) {
+    const info = regions[regName];
+    const st = info.status;
+    let entry = dayRec.regions[regName];
+    if (!entry) {
+      entry = { red: 0, yellow: 0, green: 0, status: st };
+      const refIso = st === 'green' ? info.disabledAt : info.enabledAt;
+      const refMs = refIso ? Date.parse(refIso) : NaN;
+      const knownSince = Number.isFinite(refMs) && refMs > 0
+        ? Math.max(startOfDayUtcMs, Math.min(nowMs, refMs))
+        : (st === 'green' ? startOfDayUtcMs : nowMs);
+      const seedSec = Math.max(0, Math.round((nowMs - knownSince) / 1000));
+      entry[st] = seedSec;
+      dayRec.regions[regName] = entry;
+    } else if (deltaSec > 0) {
+      entry[st] = (Number(entry[st]) || 0) + deltaSec;
+      entry.status = st;
+    }
+  }
+  if (!isNewDay && deltaSec > 0) dayRec.lastSampleAt = nowMs;
+
+  if (forceWrite || isNewDay || nowMs - lastAlertDurDiskWriteMs > 30000) {
+    lastAlertDurDiskWriteMs = nowMs;
+    try {
+      const keys = Object.keys(alertDurationsCache).sort().reverse().slice(0, 60);
+      const trimmed: Record<string, AlertDurationDay> = {};
+      keys.forEach((k) => { trimmed[k] = alertDurationsCache[k]; });
+      alertDurationsCache = trimmed;
+      fs.mkdirSync(path.dirname(ALERT_DURATIONS_FILE), { recursive: true });
+      fs.writeFileSync(ALERT_DURATIONS_FILE, JSON.stringify(trimmed));
+    } catch { /* ignore */ }
+  }
+}
+
+setInterval(async () => {
+  try {
+    const data = await fetchLiveAirAlerts();
+    if (data && data.states) {
+      recordAlertDurationsSample(extractNormalizedRegionsFromFeed(data), Date.now());
+    }
+  } catch { /* ignore */ }
+}, 60000);
+
+function aggregateAlertDurationDays(dayRecords: AlertDurationDay[]) {
+  const totals = { red: 0, yellow: 0, green: 0 };
+  const regions: Record<string, { red: number; yellow: number; green: number }> = {};
+  const days = dayRecords
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map((d) => {
+      const dTot = { red: 0, yellow: 0, green: 0 };
+      const dRegs: Record<string, { red: number; yellow: number; green: number }> = {};
+      for (const [reg, val] of Object.entries(d.regions || {})) {
+        const r = Math.max(0, Math.round(Number(val?.red) || 0));
+        const y = Math.max(0, Math.round(Number(val?.yellow) || 0));
+        const g = Math.max(0, Math.round(Number(val?.green) || 0));
+        dTot.red += r; dTot.yellow += y; dTot.green += g;
+        totals.red += r; totals.yellow += y; totals.green += g;
+        dRegs[reg] = { red: r, yellow: y, green: g };
+        if (!regions[reg]) regions[reg] = { red: 0, yellow: 0, green: 0 };
+        regions[reg].red += r;
+        regions[reg].yellow += y;
+        regions[reg].green += g;
+      }
+      return { date: d.date, totals: dTot, regions: dRegs };
+    });
+  return { totals, regions, days };
+}
+
+app.get('/api/alert-durations', async (req, res) => {
+  try {
+    const data = await fetchLiveAirAlerts();
+    if (data && data.states) {
+      recordAlertDurationsSample(extractNormalizedRegionsFromFeed(data), Date.now(), true);
+    }
+  } catch { /* ignore */ }
+  const todayStr = getKyivDayInfo(Date.now()).dateStr;
+  const fromStr = String(req.query.from || '').trim();
+  const toStr = String(req.query.to || '').trim();
+  const dateStr = String(req.query.date || '').trim();
+  const availableDates = Object.keys(alertDurationsCache).sort();
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fromStr) && /^\d{4}-\d{2}-\d{2}$/.test(toStr)) {
+    const selected = availableDates.filter((d) => d >= fromStr && d <= toStr).map((d) => alertDurationsCache[d]).filter(Boolean);
+    const agg = aggregateAlertDurationDays(selected);
+    return res.json({ success: true, mode: 'range', from: fromStr, to: toStr, updatedAt: new Date().toISOString(), availableDates, ...agg });
+  }
+  const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : todayStr;
+  const rec = alertDurationsCache[targetDate] ? [alertDurationsCache[targetDate]] : [];
+  const agg = aggregateAlertDurationDays(rec);
+  return res.json({ success: true, mode: 'day', from: targetDate, to: targetDate, updatedAt: new Date().toISOString(), availableDates, ...agg });
 });
 
 app.get('/api/alerts-timeline', async (_req, res) => {

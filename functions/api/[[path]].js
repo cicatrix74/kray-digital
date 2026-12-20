@@ -31,6 +31,12 @@ async function ensureD1Schema(db) {
         service TEXT NOT NULL DEFAULT '',
         attachment_name TEXT NOT NULL DEFAULT ''
       )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS alert_durations_daily (
+        date TEXT PRIMARY KEY,
+        last_sample_ms INTEGER NOT NULL DEFAULT 0,
+        regions_json TEXT NOT NULL DEFAULT '{}',
+        updated_at TEXT NOT NULL
+      )`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_leads_contact_verified ON leads(contact, verified)`),
     ]);
     await db.prepare("ALTER TABLE threats_daily ADD COLUMN by_oblast_json TEXT NOT NULL DEFAULT '{}'").run().catch(() => {});
@@ -2027,6 +2033,127 @@ function deduplicateAddressResults(items) {
       source: 'Ukraine Air Alerts Live (Raion-level)',
       cachedAt: new Date().toISOString(),
       regions
+    }), { headers: corsHeaders });
+  }
+
+  if (pathname.endsWith('/alert-durations')) {
+    const now = Date.now();
+    const { dateStr: todayStr, startOfDayUtcMs } = getKyivDayInfoCF(now);
+    const fromStr = (url.searchParams.get('from') || '').trim();
+    const toStr = (url.searchParams.get('to') || '').trim();
+    const dateParam = (url.searchParams.get('date') || '').trim();
+    const isRange = /^\d{4}-\d{2}-\d{2}$/.test(fromStr) && /^\d{4}-\d{2}-\d{2}$/.test(toStr);
+    const targetFrom = isRange ? fromStr : (/^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayStr);
+    const targetTo = isRange ? toStr : targetFrom;
+
+    let dayRows = [];
+    let availableDates = [];
+    const buildSeedFromLive = async () => {
+      try {
+        const live = await fetchLiveAirAlerts();
+        if (!live || !live.states) return null;
+        const regs = {};
+        for (const [rawName, info] of Object.entries(live.states)) {
+          const regionName = rawName === 'АР Крим' ? 'Автономна Республіка Крим' : rawName;
+          const distEntries = Object.entries(info?.districts || {});
+          const activeDistPairs = distEntries.filter(([, dv]) => dv && dv.enabled);
+          const allDist = distEntries.length > 0 && activeDistPairs.length === distEntries.length;
+          let st = 'green';
+          if (info?.enabled || allDist || info?.alert_level === 'red') st = 'red';
+          else if (activeDistPairs.length > 0 || info?.alert_level === 'yellow') st = 'yellow';
+          let refIso = null;
+          if (st === 'red') refIso = info?.enabled_at || null;
+          else if (st === 'yellow') {
+            let earliest = Infinity;
+            for (const [, dv] of activeDistPairs) {
+              const ms = dv?.enabled_at ? Date.parse(String(dv.enabled_at)) : NaN;
+              if (Number.isFinite(ms) && ms > 0 && ms < earliest) { earliest = ms; refIso = String(dv.enabled_at); }
+            }
+            if (!refIso) refIso = info?.enabled_at || null;
+          } else refIso = info?.disabled_at || null;
+          if (refIso && String(refIso).startsWith('1970-')) refIso = null;
+          const refMs = refIso ? Date.parse(String(refIso)) : NaN;
+          const knownSince = Number.isFinite(refMs) && refMs > 0
+            ? Math.max(startOfDayUtcMs, Math.min(now, refMs))
+            : (st === 'green' ? startOfDayUtcMs : now);
+          const entry = { red: 0, yellow: 0, green: 0, status: st };
+          entry[st] = Math.max(0, Math.round((now - knownSince) / 1000));
+          regs[regionName] = entry;
+        }
+        return { date: todayStr, last_sample_ms: now, regions: regs };
+      } catch { return null; }
+    };
+
+    if (d1Db) {
+      try {
+        await ensureD1Schema(d1Db);
+        if (targetTo >= todayStr && targetFrom <= todayStr) {
+          const existing = await d1Db.prepare('SELECT date, last_sample_ms, regions_json FROM alert_durations_daily WHERE date = ?').bind(todayStr).first();
+          if (!existing) {
+            const seed = await buildSeedFromLive();
+            if (seed) {
+              await d1Db.prepare('INSERT INTO alert_durations_daily (date, last_sample_ms, regions_json, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(date) DO NOTHING')
+                .bind(todayStr, now, JSON.stringify(seed.regions), new Date(now).toISOString()).run().catch(() => {});
+            }
+          } else if (now - Number(existing.last_sample_ms || 0) >= 20000) {
+            const seed = await buildSeedFromLive();
+            if (seed) {
+              const prevRegs = JSON.parse(existing.regions_json || '{}');
+              const deltaSec = Math.max(0, Math.min(900, Math.round((now - Number(existing.last_sample_ms || now)) / 1000)));
+              for (const [rn, info] of Object.entries(seed.regions)) {
+                if (!prevRegs[rn]) prevRegs[rn] = info;
+                else {
+                  prevRegs[rn][info.status] = (Number(prevRegs[rn][info.status]) || 0) + deltaSec;
+                  prevRegs[rn].status = info.status;
+                }
+              }
+              await d1Db.prepare('UPDATE alert_durations_daily SET last_sample_ms = ?, regions_json = ?, updated_at = ? WHERE date = ?')
+                .bind(now, JSON.stringify(prevRegs), new Date(now).toISOString(), todayStr).run().catch(() => {});
+            }
+          }
+        }
+        const datesRes = await d1Db.prepare('SELECT date FROM alert_durations_daily ORDER BY date ASC').all();
+        availableDates = (datesRes && datesRes.results ? datesRes.results : []).map((r) => r.date).filter(Boolean);
+        const rowsRes = await d1Db.prepare('SELECT date, regions_json FROM alert_durations_daily WHERE date >= ? AND date <= ? ORDER BY date ASC')
+          .bind(targetFrom, targetTo).all();
+        dayRows = (rowsRes && rowsRes.results ? rowsRes.results : []).map((r) => ({ date: r.date, regions: JSON.parse(r.regions_json || '{}') }));
+      } catch { /* fallback below */ }
+    } else if (targetTo >= todayStr && targetFrom <= todayStr) {
+      const seed = await buildSeedFromLive();
+      if (seed) {
+        dayRows = [{ date: todayStr, regions: seed.regions }];
+        availableDates = [todayStr];
+      }
+    }
+
+    const totals = { red: 0, yellow: 0, green: 0 };
+    const regions = {};
+    const days = dayRows.map((d) => {
+      const dTot = { red: 0, yellow: 0, green: 0 };
+      const dRegs = {};
+      for (const [reg, val] of Object.entries(d.regions || {})) {
+        const r = Math.max(0, Math.round(Number(val?.red) || 0));
+        const y = Math.max(0, Math.round(Number(val?.yellow) || 0));
+        const g = Math.max(0, Math.round(Number(val?.green) || 0));
+        dTot.red += r; dTot.yellow += y; dTot.green += g;
+        totals.red += r; totals.yellow += y; totals.green += g;
+        dRegs[reg] = { red: r, yellow: y, green: g };
+        if (!regions[reg]) regions[reg] = { red: 0, yellow: 0, green: 0 };
+        regions[reg].red += r; regions[reg].yellow += y; regions[reg].green += g;
+      }
+      return { date: d.date, totals: dTot, regions: dRegs };
+    });
+
+    return new Response(JSON.stringify({
+      success: true,
+      mode: isRange ? 'range' : 'day',
+      from: targetFrom,
+      to: targetTo,
+      updatedAt: new Date(now).toISOString(),
+      availableDates,
+      totals,
+      regions,
+      days
     }), { headers: corsHeaders });
   }
 

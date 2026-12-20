@@ -686,6 +686,7 @@
     }
     renderMapAndList();
     renderAlertsTimeline();
+    if (typeof renderAlertDurations === 'function') renderAlertDurations();
     updateNightModeUI();
   }
 
@@ -1368,6 +1369,280 @@
     setInterval(updateTruceTimer, 1000);
   }
 
+  // === Alert Level Durations Analytics (Red / Yellow / Green by Region & Date) ===
+  let durPeriodMode = 'day'; // 'day' | 'week' | 'month'
+  let durSelectedDate = '';
+  let durActiveRegion = 'all';
+  let latestDurData = null;
+
+  function formatDurShort(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const isEn = lang === 'en';
+    const isRu = lang === 'ru';
+    const dLbl = isEn ? 'd' : 'д';
+    const hLbl = isEn ? 'h' : (isRu ? 'ч' : 'г');
+    const mLbl = isEn ? 'm' : (isRu ? 'м' : 'хв');
+    if (d > 0) return `${d}${dLbl} ${h}${hLbl}`;
+    if (h > 0) return `${h}${hLbl} ${m}${mLbl}`;
+    if (m > 0) return `${m}${mLbl}`;
+    return isEn ? `${s}s` : (isRu ? `${s}с` : `${s}с`);
+  }
+
+  function getDurTodayStr() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
+  }
+
+  function shiftKyivDateStr(baseDateStr, deltaDays) {
+    const ms = Date.parse(`${baseDateStr}T12:00:00Z`) + deltaDays * 86400000;
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+
+  function renderAlertDurations() {
+    const titleEl = document.getElementById('i18nDurTitle');
+    const subEl = document.getElementById('durSummarySub');
+    const selEl = document.getElementById('durRegionFilter');
+    const leftTitleEl = document.getElementById('durLeftTitle');
+    const rightTitleEl = document.getElementById('durRightTitle');
+    const sinceEl = document.getElementById('durSinceBadge');
+    const leftEl = document.getElementById('durLeftChart');
+    const rightEl = document.getElementById('durRegionsList');
+    if (!leftEl || !rightEl) return;
+
+    const isEn = lang === 'en';
+    const isRu = lang === 'ru';
+    if (titleEl) {
+      titleEl.textContent = isEn
+        ? '⏱️ Alert level durations (red / yellow / green)'
+        : (isRu ? '⏱️ Длительность тревог по уровням (красный / жёлтый / зелёный)' : '⏱️ Тривалість тривог за рівнями (червоний / жовтий / зелений)');
+    }
+    const lblRed = isEn ? 'Red' : (isRu ? 'Красный' : 'Червоний');
+    const lblYellow = isEn ? 'Yellow' : (isRu ? 'Жёлтый' : 'Жовтий');
+    const lblGreen = isEn ? 'Green' : (isRu ? 'Зелёный' : 'Зелений');
+    document.querySelectorAll('[data-dur-period]').forEach((b) => {
+      const p = b.getAttribute('data-dur-period');
+      if (p === 'day') b.textContent = isEn ? 'Day' : 'День';
+      else if (p === 'week') b.textContent = isEn ? '7d' : '7 дн';
+      else if (p === 'month') b.textContent = isEn ? '30d' : '30 дн';
+    });
+
+    const data = latestDurData;
+    if (!data || !data.success) {
+      if (subEl) subEl.textContent = isEn ? 'No data available yet.' : (isRu ? 'Данные пока недоступны.' : 'Дані поки недоступні.');
+      leftEl.innerHTML = `<div class="timeline-empty">${isEn ? 'Waiting for alert duration samples...' : (isRu ? 'Накопление статистики длительности...' : 'Накопичення статистики тривалості...')}</div>`;
+      rightEl.innerHTML = '';
+      return;
+    }
+
+    const regNames = Object.keys(data.regions || {}).sort((a, b) => a.localeCompare(b, 'uk'));
+    if (selEl) {
+      const prev = durActiveRegion;
+      if (prev !== 'all' && !data.regions[prev]) durActiveRegion = 'all';
+      selEl.innerHTML = [`<option value="all">${isEn ? 'All Ukraine' : (isRu ? 'Вся Украина' : 'Вся Україна')}</option>`]
+        .concat(regNames.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`))
+        .join('');
+      selEl.value = durActiveRegion;
+    }
+
+    const avail = Array.isArray(data.availableDates) ? data.availableDates : [];
+    if (sinceEl) {
+      if (avail.length) {
+        const first = avail[0].split('-').reverse().join('.');
+        sinceEl.textContent = isEn ? `Tracking since ${first}` : (isRu ? `Учёт с ${first}` : `Облік з ${first}`);
+      } else {
+        sinceEl.textContent = '';
+      }
+    }
+
+    const activeTotals = durActiveRegion === 'all'
+      ? (data.totals || { red: 0, yellow: 0, green: 0 })
+      : ((data.regions && data.regions[durActiveRegion]) || { red: 0, yellow: 0, green: 0 });
+    const sumAll = (activeTotals.red || 0) + (activeTotals.yellow || 0) + (activeTotals.green || 0);
+    const pct = (v) => (sumAll > 0 ? Math.round((v / sumAll) * 100) : 0);
+
+    if (subEl) {
+      if (sumAll <= 0) {
+        subEl.textContent = isEn ? 'No duration data recorded for this date yet.' : (isRu ? 'За выбранную дату данных пока нет.' : 'За обрану дату даних поки немає.');
+      } else {
+        const scope = durActiveRegion === 'all'
+          ? (isEn ? 'All Ukraine (sum of regions)' : (isRu ? 'Вся Украина (сумма по областям)' : 'Вся Україна (сума по областях)'))
+          : durActiveRegion;
+        subEl.textContent = `${scope}: ${lblRed} ${formatDurShort(activeTotals.red)} (${pct(activeTotals.red)}%) · ${lblYellow} ${formatDurShort(activeTotals.yellow)} (${pct(activeTotals.yellow)}%) · ${lblGreen} ${formatDurShort(activeTotals.green)} (${pct(activeTotals.green)}%)`;
+      }
+    }
+
+    if (rightTitleEl) {
+      rightTitleEl.textContent = isEn ? 'Breakdown by region' : (isRu ? 'Распределение по регионам' : 'Тривалість по регіонах');
+    }
+
+    const daysList = Array.isArray(data.days) ? data.days : [];
+    const showDaysChart = durPeriodMode !== 'day' && daysList.length > 1;
+    if (leftTitleEl) {
+      leftTitleEl.textContent = showDaysChart
+        ? (isEn ? 'Red / Yellow / Green by date' : (isRu ? 'Красный / жёлтый / зелёный по датам' : 'Червоний / жовтий / зелений по датах'))
+        : (isEn ? 'Time share by level' : (isRu ? 'Соотношение времени по уровням' : 'Співвідношення часу за рівнями'));
+    }
+
+    if (sumAll <= 0) {
+      leftEl.innerHTML = `<div class="timeline-empty">${isEn ? 'No alert duration records for this period.' : (isRu ? 'За этот период записей длительности пока нет.' : 'За цей період записів тривалості поки немає.')}</div>`;
+    } else if (showDaysChart) {
+      const barsHtml = daysList.map((d) => {
+        const dt = durActiveRegion === 'all'
+          ? (d.totals || { red: 0, yellow: 0, green: 0 })
+          : ((d.regions && d.regions[durActiveRegion]) || { red: 0, yellow: 0, green: 0 });
+        const dSum = (dt.red || 0) + (dt.yellow || 0) + (dt.green || 0);
+        const rP = dSum > 0 ? (dt.red / dSum) * 100 : 0;
+        const yP = dSum > 0 ? (dt.yellow / dSum) * 100 : 0;
+        const gP = dSum > 0 ? (dt.green / dSum) * 100 : 0;
+        const lbl = String(d.date || '').slice(5).split('-').reverse().join('.');
+        const tip = `${lbl}: ${lblRed} ${formatDurShort(dt.red)} (${Math.round(rP)}%), ${lblYellow} ${formatDurShort(dt.yellow)} (${Math.round(yP)}%), ${lblGreen} ${formatDurShort(dt.green)} (${Math.round(gP)}%)`;
+        return `
+          <div class="dur-day-col" title="${escapeHtml(tip)}">
+            <div class="dur-day-stack">
+              ${rP > 0 ? `<span class="dur-seg-red" style="height:${rP.toFixed(1)}%;"></span>` : ''}
+              ${yP > 0 ? `<span class="dur-seg-yellow" style="height:${yP.toFixed(1)}%;"></span>` : ''}
+              ${gP > 0 ? `<span class="dur-seg-green" style="height:${gP.toFixed(1)}%;"></span>` : ''}
+            </div>
+            <span class="dur-day-lbl">${lbl}</span>
+          </div>`;
+      }).join('');
+      leftEl.innerHTML = `
+        <div class="dur-days-bars">${barsHtml}</div>
+        <div class="threat-chart-legend">
+          <span class="tl-legend-pill"><span class="tl-legend-dot is-alert_on"></span>${lblRed} <strong>${formatDurShort(activeTotals.red)} (${pct(activeTotals.red)}%)</strong></span>
+          <span class="tl-legend-pill"><span class="tl-legend-dot is-partial_on"></span>${lblYellow} <strong>${formatDurShort(activeTotals.yellow)} (${pct(activeTotals.yellow)}%)</strong></span>
+          <span class="tl-legend-pill"><span class="tl-legend-dot is-alert_off"></span>${lblGreen} <strong>${formatDurShort(activeTotals.green)} (${pct(activeTotals.green)}%)</strong></span>
+        </div>`;
+    } else {
+      const rP = (activeTotals.red / sumAll) * 100;
+      const yP = (activeTotals.yellow / sumAll) * 100;
+      const gP = (activeTotals.green / sumAll) * 100;
+      leftEl.innerHTML = `
+        <div class="dur-stack-strip" title="${escapeHtml(`${lblRed} ${Math.round(rP)}% · ${lblYellow} ${Math.round(yP)}% · ${lblGreen} ${Math.round(gP)}%`)}">
+          ${rP > 0 ? `<span class="dur-seg-red" style="width:${rP.toFixed(1)}%;"></span>` : ''}
+          ${yP > 0 ? `<span class="dur-seg-yellow" style="width:${yP.toFixed(1)}%;"></span>` : ''}
+          ${gP > 0 ? `<span class="dur-seg-green" style="width:${gP.toFixed(1)}%;"></span>` : ''}
+        </div>
+        <div class="dur-level-rows">
+          <div class="dur-level-row">
+            <div class="dur-level-head"><span>🔴 ${lblRed}</span><span class="dur-level-val is-red">${formatDurShort(activeTotals.red)} (${Math.round(rP)}%)</span></div>
+            <div class="dur-level-track"><div class="dur-level-fill dur-seg-red" style="width:${rP.toFixed(1)}%;"></div></div>
+          </div>
+          <div class="dur-level-row">
+            <div class="dur-level-head"><span>🟡 ${lblYellow}</span><span class="dur-level-val is-yellow">${formatDurShort(activeTotals.yellow)} (${Math.round(yP)}%)</span></div>
+            <div class="dur-level-track"><div class="dur-level-fill dur-seg-yellow" style="width:${yP.toFixed(1)}%;"></div></div>
+          </div>
+          <div class="dur-level-row">
+            <div class="dur-level-head"><span>🟢 ${lblGreen}</span><span class="dur-level-val is-green">${formatDurShort(activeTotals.green)} (${Math.round(gP)}%)</span></div>
+            <div class="dur-level-track"><div class="dur-level-fill dur-seg-green" style="width:${gP.toFixed(1)}%;"></div></div>
+          </div>
+        </div>`;
+    }
+
+    // Right panel: regions sorted by alert time (red + yellow) descending
+    const regEntries = Object.entries(data.regions || {})
+      .map(([name, v]) => ({
+        name,
+        red: Number(v?.red) || 0,
+        yellow: Number(v?.yellow) || 0,
+        green: Number(v?.green) || 0
+      }))
+      .filter((e) => e.red + e.yellow + e.green > 0)
+      .sort((a, b) => (b.red + b.yellow) - (a.red + a.yellow) || (b.red - a.red) || a.name.localeCompare(b.name, 'uk'));
+
+    if (!regEntries.length) {
+      rightEl.innerHTML = `<div class="timeline-empty">${isEn ? 'No regional records yet.' : (isRu ? 'Данных по регионам пока нет.' : 'Даних по регіонах поки немає.')}</div>`;
+    } else {
+      rightEl.innerHTML = regEntries.map((r) => {
+        const tot = r.red + r.yellow + r.green;
+        const rP = (r.red / tot) * 100;
+        const yP = (r.yellow / tot) * 100;
+        const gP = (r.green / tot) * 100;
+        const isAct = durActiveRegion === r.name;
+        const metaParts = [];
+        if (r.red > 0) metaParts.push(`<span style="color:#fca5a5;">● ${formatDurShort(r.red)}</span>`);
+        if (r.yellow > 0) metaParts.push(`<span style="color:#fcd34d;">● ${formatDurShort(r.yellow)}</span>`);
+        if (r.green > 0) metaParts.push(`<span style="color:#6ee7b7;">● ${formatDurShort(r.green)}</span>`);
+        return `
+          <div class="dur-reg-row${isAct ? ' is-active' : ''}" data-dur-reg="${escapeHtml(r.name)}">
+            <div class="dur-reg-head">
+              <span class="dur-reg-name">${escapeHtml(r.name)}</span>
+              <span class="dur-reg-meta">${metaParts.join('')}</span>
+            </div>
+            <div class="dur-reg-bar">
+              ${rP > 0 ? `<span class="dur-seg-red" style="width:${rP.toFixed(1)}%;"></span>` : ''}
+              ${yP > 0 ? `<span class="dur-seg-yellow" style="width:${yP.toFixed(1)}%;"></span>` : ''}
+              ${gP > 0 ? `<span class="dur-seg-green" style="width:${gP.toFixed(1)}%;"></span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+      rightEl.querySelectorAll('[data-dur-reg]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const n = row.getAttribute('data-dur-reg') || 'all';
+          durActiveRegion = durActiveRegion === n ? 'all' : n;
+          renderAlertDurations();
+        });
+      });
+    }
+  }
+
+  async function loadAlertDurations() {
+    try {
+      const todayStr = getDurTodayStr();
+      const baseDate = durSelectedDate || todayStr;
+      let url = `/api/alert-durations?date=${encodeURIComponent(baseDate)}`;
+      if (durPeriodMode === 'week') {
+        url = `/api/alert-durations?from=${encodeURIComponent(shiftKyivDateStr(todayStr, -6))}&to=${encodeURIComponent(todayStr)}`;
+      } else if (durPeriodMode === 'month') {
+        url = `/api/alert-durations?from=${encodeURIComponent(shiftKyivDateStr(todayStr, -29))}&to=${encodeURIComponent(todayStr)}`;
+      }
+      const resp = await fetch(url);
+      if (!resp.ok) return;
+      const json = await resp.json();
+      if (json && json.success) {
+        latestDurData = json;
+        renderAlertDurations();
+      }
+    } catch {}
+  }
+
+  function initAlertDurationsControls() {
+    const todayStr = getDurTodayStr();
+    durSelectedDate = todayStr;
+    const dateInput = document.getElementById('durDatePicker');
+    if (dateInput) {
+      dateInput.value = todayStr;
+      dateInput.max = todayStr;
+      dateInput.addEventListener('change', () => {
+        durSelectedDate = dateInput.value || todayStr;
+        durPeriodMode = 'day';
+        document.querySelectorAll('[data-dur-period]').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-dur-period') === 'day');
+        });
+        loadAlertDurations();
+      });
+    }
+    const selEl = document.getElementById('durRegionFilter');
+    if (selEl) {
+      selEl.addEventListener('change', () => {
+        durActiveRegion = selEl.value || 'all';
+        renderAlertDurations();
+      });
+    }
+    document.querySelectorAll('[data-dur-period]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        durPeriodMode = btn.getAttribute('data-dur-period') || 'day';
+        document.querySelectorAll('[data-dur-period]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (dateInput) dateInput.hidden = durPeriodMode !== 'day';
+        loadAlertDurations();
+      });
+    });
+    loadAlertDurations();
+    setInterval(loadAlertDurations, 60000);
+  }
+
   function initEnhancedControls() {
     if (urlRegionParam) {
       const preMatch = resolveRegionFromParam(urlRegionParam);
@@ -1454,10 +1729,10 @@
       });
     }
 
-    document.querySelectorAll('.timeline-filter-btn').forEach((b) => {
+    document.querySelectorAll('#alertsTimelineCard .timeline-filter-btn').forEach((b) => {
       b.addEventListener('click', () => {
         timelineFilter = b.getAttribute('data-tl-filter') || 'all';
-        document.querySelectorAll('.timeline-filter-btn').forEach((x) => x.classList.toggle('is-active', x === b));
+        document.querySelectorAll('#alertsTimelineCard .timeline-filter-btn').forEach((x) => x.classList.toggle('is-active', x === b));
         renderAlertsTimeline();
       });
     });
@@ -1489,6 +1764,7 @@
     }
 
     initTruceTimer();
+    initAlertDurationsControls();
 
     setInterval(() => {
       const reg = getMonitoredRegion();
@@ -1674,6 +1950,197 @@
     });
   }
 
+  // === Floating Picture-in-Picture Mini-Map on Scroll (Draggable + Closable) ===
+  let mapPipActive = false;
+  let mapPipDismissed = false;
+  let mapPipSavedView = null;
+  let mapPipCustomPos = null;
+  let mapPipInitialized = false;
+
+  function initMapPip() {
+    if (mapPipInitialized) return;
+    mapPipInitialized = true;
+    const slot = document.getElementById('mapPipSlot');
+    const wrap = document.getElementById('mapWrap');
+    const bar = document.getElementById('mapPipBar');
+    const expandBtn = document.getElementById('btnPipExpand');
+    const closeBtn = document.getElementById('btnPipClose');
+    const pipLbl = document.getElementById('mapPipLabel');
+    if (!slot || !wrap || !bar) return;
+
+    const UKRAINE_PIP_BOUNDS = [[44.2, 22.1], [52.4, 40.3]];
+
+    const updatePipText = () => {
+      if (pipLbl) pipLbl.textContent = lang === 'en' ? 'Live map' : (lang === 'ru' ? 'Live карта' : 'Live карта');
+      const dot = document.getElementById('mapPipDot');
+      if (dot && latestAlerts && latestAlerts.regions) {
+        const reg = getMonitoredRegion();
+        const st = (latestAlerts.regions[reg] && latestAlerts.regions[reg].status) || 'green';
+        dot.classList.remove('is-red', 'is-yellow');
+        if (st === 'red') dot.classList.add('is-red');
+        else if (st === 'yellow') dot.classList.add('is-yellow');
+      }
+    };
+
+    const applyPipPos = () => {
+      if (!mapPipCustomPos) {
+        wrap.style.left = '';
+        wrap.style.right = '';
+        wrap.style.top = '';
+        wrap.style.bottom = '';
+        return;
+      }
+      const w = wrap.offsetWidth || 320;
+      const h = wrap.offsetHeight || 214;
+      const maxL = Math.max(8, window.innerWidth - w - 8);
+      const maxT = Math.max(88, window.innerHeight - h - 8);
+      const left = Math.max(8, Math.min(maxL, mapPipCustomPos.left));
+      const top = Math.max(88, Math.min(maxT, mapPipCustomPos.top));
+      mapPipCustomPos = { left, top };
+      wrap.style.left = `${left}px`;
+      wrap.style.top = `${top}px`;
+      wrap.style.right = 'auto';
+      wrap.style.bottom = 'auto';
+    };
+
+    const setPipActive = (on) => {
+      if (on === mapPipActive) return;
+      mapPipActive = on;
+      if (on) {
+        const rect = slot.getBoundingClientRect();
+        slot.style.height = `${Math.round(rect.height)}px`;
+        slot.classList.add('has-pip');
+        if (map) {
+          mapPipSavedView = { center: map.getCenter(), zoom: map.getZoom(), minZoom: map.getMinZoom(), zoomSnap: map.options.zoomSnap };
+        }
+        wrap.classList.add('is-pip');
+        applyPipPos();
+        updatePipText();
+        if (map) {
+          map.options.zoomSnap = 0.1;
+          map.setMinZoom(3);
+          if (map.dragging) map.dragging.disable();
+          if (map.scrollWheelZoom) map.scrollWheelZoom.disable();
+          if (map.doubleClickZoom) map.doubleClickZoom.disable();
+          requestAnimationFrame(() => {
+            if (!mapPipActive || !map) return;
+            map.invalidateSize({ animate: false });
+            map.fitBounds(UKRAINE_PIP_BOUNDS, { padding: [6, 6], animate: false });
+          });
+        }
+      } else {
+        wrap.classList.remove('is-pip');
+        wrap.style.left = '';
+        wrap.style.top = '';
+        wrap.style.right = '';
+        wrap.style.bottom = '';
+        slot.classList.remove('has-pip');
+        slot.style.height = '';
+        if (map) {
+          if (map.dragging) map.dragging.enable();
+          if (map.scrollWheelZoom) map.scrollWheelZoom.enable();
+          if (map.doubleClickZoom && !rulerActive) map.doubleClickZoom.enable();
+          const saved = mapPipSavedView;
+          mapPipSavedView = null;
+          requestAnimationFrame(() => {
+            if (mapPipActive || !map) return;
+            map.invalidateSize({ animate: false });
+            if (saved) {
+              map.options.zoomSnap = saved.zoomSnap ?? 1;
+              map.setMinZoom(saved.minZoom ?? 5);
+              map.setView(saved.center, saved.zoom, { animate: false });
+            }
+          });
+        }
+      }
+    };
+
+    const evaluatePip = () => {
+      if (document.body.classList.contains('kray-map-fullscreen')) {
+        if (mapPipActive) setPipActive(false);
+        return;
+      }
+      const rect = slot.getBoundingClientRect();
+      const refH = rect.height || 600;
+      const enterThresh = Math.round(refH * 0.48); // ~288px desktop, ~206px mobile
+      const exitThresh = enterThresh + 36;         // ~324px desktop, ~242px mobile
+      if (rect.bottom > exitThresh + 20) {
+        mapPipDismissed = false;
+      }
+      if (mapPipDismissed) {
+        if (mapPipActive) setPipActive(false);
+        return;
+      }
+      if (!mapPipActive && rect.bottom < enterThresh) {
+        setPipActive(true);
+      } else if (mapPipActive && rect.bottom > exitThresh) {
+        setPipActive(false);
+      } else if (mapPipActive) {
+        updatePipText();
+      }
+    };
+
+    let pipScrollTick = false;
+    window.addEventListener('scroll', () => {
+      if (pipScrollTick) return;
+      pipScrollTick = true;
+      requestAnimationFrame(() => {
+        pipScrollTick = false;
+        evaluatePip();
+      });
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      if (mapPipActive) {
+        applyPipPos();
+        if (map) map.invalidateSize({ animate: false });
+      }
+    });
+
+    if (expandBtn) {
+      expandBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        mapPipDismissed = false;
+        const panel = document.getElementById('mapPanel') || slot;
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        mapPipDismissed = true;
+        setPipActive(false);
+      });
+    }
+
+    // Smooth dragging via Pointer Events on #mapPipBar
+    let dragState = null;
+    bar.addEventListener('pointerdown', (e) => {
+      if (!mapPipActive || e.target.closest('button')) return;
+      const r = wrap.getBoundingClientRect();
+      dragState = {
+        pointerId: e.pointerId,
+        offsetX: e.clientX - r.left,
+        offsetY: e.clientY - r.top
+      };
+      bar.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      mapPipCustomPos = {
+        left: e.clientX - dragState.offsetX,
+        top: e.clientY - dragState.offsetY
+      };
+      applyPipPos();
+    });
+    const endDrag = (e) => {
+      if (!dragState || (e && e.pointerId !== dragState.pointerId)) return;
+      dragState = null;
+    };
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+  }
+
   function initMap() {
     const el = document.getElementById('ukraineAlertsMap');
     if (!el || typeof L === 'undefined') return;
@@ -1686,6 +2153,7 @@
       zoomControl: true,
       attributionControl: false
     });
+    initMapPip();
 
     const outsideMaskPane = map.createPane('outsideMaskPane');
     outsideMaskPane.style.zIndex = '350';
@@ -1693,6 +2161,10 @@
 
     const frontlinePane = map.createPane('frontlinePane');
     frontlinePane.style.zIndex = '460';
+
+    const threatTrailsPane = map.createPane('threatTrailsPane');
+    threatTrailsPane.style.zIndex = '490';
+    threatTrailsPane.style.pointerEvents = 'none';
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -3117,6 +3589,7 @@
           fillColor: '#0b0f19',
           fillOpacity: 0.08,
           className: `threat-flight-path ${trackCls}`,
+          pane: 'threatTrailsPane',
           interactive: false
         }).addTo(threatsLayer);
       } else if (!isStaticEvent) {
@@ -3155,6 +3628,7 @@
             lineCap: 'round',
             lineJoin: 'round',
             className: `threat-contrail-path ${sg.cls}`,
+            pane: 'threatTrailsPane',
             interactive: false
           }).addTo(threatsLayer);
         });
