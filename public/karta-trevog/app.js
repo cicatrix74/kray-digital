@@ -954,6 +954,9 @@
       btn.setAttribute('aria-pressed', rulerActive ? 'true' : 'false');
     }
     if (mapEl) mapEl.classList.toggle('is-ruler-active', rulerActive);
+    if (rulerActive && map && typeof map.closePopup === 'function') {
+      map.closePopup();
+    }
     if (map && map.doubleClickZoom) {
       if (rulerActive) map.doubleClickZoom.disable();
       else map.doubleClickZoom.enable();
@@ -971,7 +974,7 @@
     rulerPoints.push([e.latlng.lat, e.latlng.lng]);
     L.marker(e.latlng, {
       interactive: false,
-      zIndexOffset: 1100,
+      zIndexOffset: 1200,
       icon: L.divIcon({ className: 'ruler-point-wrap', html: '<div class="ruler-point-dot"></div>', iconSize: [12, 12], iconAnchor: [6, 6] })
     }).addTo(rulerLayer);
 
@@ -3032,6 +3035,15 @@
         }
       }
       marker.bindPopup(`<strong>${kindTitle}: ${escapeHtml(thr.label || '')}</strong>${timeStr ? `<br><small>${timeStr}</small>` : ''}${cleanPopupText ? `<br><span style="font-size:12px;">${escapeHtml(cleanPopupText)}</span>` : ''}${distPopupHtml}`);
+      marker.on('popupopen', (ev) => {
+        if (rulerActive && map) map.closePopup(ev.popup);
+      });
+      marker.on('click', (ev) => {
+        if (rulerActive) {
+          marker.closePopup();
+          handleRulerMapClick(ev);
+        }
+      });
 
       if (!isStaticEvent && isOrbit) {
         activeThreatAnimations.push({
@@ -3093,6 +3105,15 @@
           `<span style="font-size:12px;">→ ${escapeHtml(destTxt)}</span><br>` +
           `<small style="color:#475569;">${noteTxt}</small>`
         );
+        lMarker.on('popupopen', (ev) => {
+          if (rulerActive && map) map.closePopup(ev.popup);
+        });
+        lMarker.on('click', (ev) => {
+          if (rulerActive) {
+            lMarker.closePopup();
+            handleRulerMapClick(ev);
+          }
+        });
       });
     }
 

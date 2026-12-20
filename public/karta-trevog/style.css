@@ -3950,6 +3950,11 @@ body.kray-map-fullscreen .my-region-bar {
 #ukraineAlertsMap.is-ruler-active .leaflet-interactive {
   cursor: crosshair !important;
 }
+#ukraineAlertsMap.is-ruler-active .leaflet-marker-pane,
+#ukraineAlertsMap.is-ruler-active .leaflet-marker-pane *,
+#ukraineAlertsMap.is-ruler-active .leaflet-popup-pane {
+  pointer-events: none !important;
+}
 .ruler-result-bar {
   position: relative;
   width: 100%;
