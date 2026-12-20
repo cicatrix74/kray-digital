@@ -8,7 +8,12 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#0c111d">
   <link rel="canonical" href="https://kray-digital.pp.ua/karta-trevog/">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <link rel="icon" id="dynamicFavicon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
@@ -95,7 +100,7 @@
   <!-- Performance Preloads & Non-blocking Styles -->
   <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin="anonymous">
   <link rel="preload" as="script" href="/svitlo-dnipro/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=7.8">
+  <link rel="preload" as="script" href="./app.js?v=9.3">
   <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://b.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://c.tile.openstreetmap.org">
@@ -106,7 +111,7 @@
 
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css">
 
-  <link rel="stylesheet" href="./style.css?v=7.1">
+  <link rel="stylesheet" href="./style.css?v=8.6">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -171,8 +176,32 @@
       <!-- Map + Regions Sidebar -->
       <section class="map-layout">
         <div class="map-panel" id="mapPanel">
+          <div class="my-region-bar" id="myRegionBar">
+            <div class="my-region-left">
+              <button type="button" class="btn-pin-region" id="btnPinMyRegion" aria-pressed="false" title="Закріпити мій регіон" aria-label="Закріпити мій регіон">☆</button>
+              <label class="my-region-label" for="myRegionSelect" id="i18nMyRegionLabel">Мій регіон:</label>
+              <select id="myRegionSelect" class="my-region-select" aria-label="Виберіть свій регіон"></select>
+            </div>
+            <div class="my-region-right">
+              <span class="my-region-status is-green" id="myRegionStatusPill">
+                <span class="my-region-dot" aria-hidden="true"></span>
+                <span id="myRegionStatusText">—</span>
+                <span class="my-region-timer" id="myRegionTimer" hidden></span>
+              </span>
+              <span class="my-region-badges" id="myRegionTypeBadges"></span>
+              <button type="button" class="btn-share-region" id="btnShareRegion" title="Скопіювати посилання на регіон" aria-label="Скопіювати посилання на регіон">🔗</button>
+              <button type="button" class="btn-install-pwa" id="btnInstallPwa" hidden title="Встановити як додаток" aria-label="Встановити як додаток">📲</button>
+            </div>
+          </div>
           <div class="map-wrap">
             <div id="ukraineAlertsMap" class="alerts-map-view"></div>
+            <div class="truce-timer-card" id="truceTimerCard" hidden aria-label="Таймер до перемир'я">
+              <div class="truce-timer-head">
+                <span class="truce-timer-title" id="truceTimerTitle">До перемир'я</span>
+                <button type="button" class="truce-close-btn" id="btnCloseTruceTimer" aria-label="Закрити таймер" title="Закрити">✕</button>
+              </div>
+              <div class="truce-timer-display" id="truceTimerDisplay"></div>
+            </div>
             <div class="map-watermark" aria-hidden="true">
               <div class="map-watermark-top">
                 <span class="map-watermark-brand">KRAY DIGITAL</span>
@@ -192,10 +221,14 @@
                   <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
                 </svg>
               </button>
+              <button type="button" class="btn-map-tool" id="btnBrowserNotif" aria-pressed="false" title="Увімкнути браузерні сповіщення" aria-label="Увімкнути браузерні сповіщення">🔔</button>
+              <button type="button" class="btn-map-tool" id="btnMapRuler" aria-pressed="false" title="Лінійка відстані (2 кліки на карті)" aria-label="Лінійка відстані">📏</button>
+              <button type="button" class="btn-map-tool" id="btnNightMode" aria-pressed="false" title="Нічний режим (екран не згасне)" aria-label="Нічний режим">🌙</button>
               <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
             </div>
             <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" aria-label="Характеристики повітряної цілі" hidden></div>
           </div>
+          <div class="ruler-result-bar" id="rulerResultBar" hidden></div>
           <div class="map-legend">
             <button type="button" class="legend-item legend-action-btn" data-legend-action="red" data-full-label="Червона — тривога по всій області" title="Червона — тривога по всій області" aria-label="Червона — тривога по всій області" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span><span class="legend-count is-red" id="legendCountRed">0</span></button>
             <button type="button" class="legend-item legend-action-btn" data-legend-action="yellow" data-full-label="Жовта — часткова тривога (окремі райони)" title="Жовта — часткова тривога (окремі райони)" aria-label="Жовта — часткова тривога (окремі райони)" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-yellow"></span><span class="legend-count is-yellow" id="legendCountYellow">0</span></button>
@@ -311,6 +344,37 @@
             <div class="threat-type-breakdown" id="threatTypeBreakdown"></div>
           </div>
         </div>
+        <div class="threat-insights-row" id="threatInsightsRow" hidden>
+          <div class="threat-insight-panel">
+            <div class="threat-chart-panel-head">
+              <span id="threatTopRegionsTitle">🏆 Топ-5 областей за кількістю цілей</span>
+            </div>
+            <div class="threat-top-regions" id="threatTopRegionsList"></div>
+          </div>
+          <div class="threat-insight-panel">
+            <div class="threat-chart-panel-head">
+              <span id="threatPatternsTitle">⏱️ Пікові та спокійні години</span>
+            </div>
+            <div class="threat-patterns-grid" id="threatPatternsGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Events Timeline (Last 3-4 Hours) -->
+      <section class="alerts-timeline-card" id="alertsTimelineCard">
+        <div class="timeline-header">
+          <div class="timeline-title-wrap">
+            <h2 id="i18nTimelineTitle">🕒 Хронологія подій (останні 4 год)</h2>
+            <span class="timeline-sub" id="timelineCountLabel">—</span>
+          </div>
+          <div class="timeline-filters" role="tablist" aria-label="Фільтр хронології">
+            <button type="button" class="timeline-filter-btn is-active" data-tl-filter="all" id="tlFilterAll">Вся Україна</button>
+            <button type="button" class="timeline-filter-btn" data-tl-filter="mine" id="tlFilterMine">Мій регіон</button>
+          </div>
+        </div>
+        <div class="timeline-list" id="alertsTimelineList">
+          <div class="timeline-empty" id="timelineEmpty">Завантаження хронології...</div>
+        </div>
       </section>
 
       <!-- Official Air Force & Honest Disclaimer -->
@@ -424,9 +488,35 @@
     </div>
   </section>
 
+  <!-- OLED Night Mode Overlay (Wake Lock + Dimmer) -->
+  <div class="night-mode-overlay" id="nightModeOverlay" role="dialog" aria-modal="true" aria-label="Нічний режим" hidden>
+    <div class="night-mode-inner" id="nightModeInner">
+      <div class="night-mode-topbar">
+        <span class="night-wake-badge" id="nightWakeStatus">🔆 Екран не згасне</span>
+        <button type="button" class="night-exit-btn" id="btnExitNightMode" aria-label="Вийти з нічного режиму">✕</button>
+      </div>
+      <div class="night-clock" id="nightClock">--:--</div>
+      <div class="night-region-wrap">
+        <select id="nightRegionSelect" class="night-region-select" aria-label="Регіон для нічного моніторингу"></select>
+      </div>
+      <div class="night-status-ring is-green" id="nightStatusRing">
+        <div class="night-status-label" id="nightStatusLabel">СПОКІЙНО</div>
+        <div class="night-status-timer" id="nightStatusTimer" hidden>00:00:00</div>
+      </div>
+      <div class="night-threats-summary" id="nightThreatsSummary"></div>
+      <div class="night-dimmer-row">
+        <span aria-hidden="true">🔅</span>
+        <input type="range" id="nightDimmerSlider" min="25" max="100" value="70" aria-label="Яскравість нічного режиму">
+        <span id="nightDimmerValue">70%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="karta-toast" id="kartaToast" role="status" aria-live="polite" hidden></div>
+
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=7.8"></script>
+  <script defer src="./app.js?v=9.3"></script>
   <script defer src="/shared/site-footer.js"></script>
   <script defer src="/shared/tools-menu.js?v=1.4"></script>
 </body>

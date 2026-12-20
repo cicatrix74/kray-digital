@@ -125,7 +125,7 @@ let lastAirThreatsFetch = 0;
 let dailyThreatStatsCF = {
   date: '',
   seenKeys: new Set(),
-  counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+  counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, jet_kab: 0, recon: 0, explosion: 0, ppo: 0 },
   officialShotDown: 0,
 };
 
@@ -1973,13 +1973,45 @@ function deduplicateAddressResults(items) {
         status = 'yellow';
       }
 
-      const changedRaw = info.enabled_at || info.disabled_at || '';
+      let enabledAt = null;
+      const validIsoCF = (v) => {
+        if (!v) return null;
+        const s = String(v);
+        if (s.startsWith('1970-')) return null;
+        const ms = Date.parse(s);
+        return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+      };
+      const activeDistPairs = distEntries.filter(([, dv]) => dv && dv.enabled);
+      if (status === 'red') {
+        enabledAt = validIsoCF(info.enabled_at);
+      } else if (status === 'yellow') {
+        let earliestMs = Infinity;
+        for (const [, dv] of activeDistPairs) {
+          const iso = validIsoCF(dv && dv.enabled_at);
+          if (iso) {
+            const ms = Date.parse(iso);
+            if (ms < earliestMs) {
+              earliestMs = ms;
+              enabledAt = iso;
+            }
+          }
+        }
+        if (!enabledAt) enabledAt = validIsoCF(info.enabled_at);
+      }
+      const disabledAt = validIsoCF(info.disabled_at);
+      const rawAlertType = info.alert_type || ((activeDistPairs.find(([, dv]) => dv && dv.alert_type) || [])[1]?.alert_type) || null;
+      const alertType = rawAlertType ? String(rawAlertType).toUpperCase() : null;
+
+      const changedRaw = (status !== 'green' ? (enabledAt || info.enabled_at) : (disabledAt || info.disabled_at)) || info.enabled_at || info.disabled_at || '';
       const changed = changedRaw ? formatKyivDateTime(changedRaw) : '';
 
       regions[regionName] = {
         status,
         alertNow: status !== 'green',
         changed,
+        enabledAt,
+        disabledAt,
+        alertType,
         activeDistricts,
         totalDistricts
       };
@@ -1990,6 +2022,82 @@ function deduplicateAddressResults(items) {
       source: 'Ukraine Air Alerts Live (Raion-level)',
       cachedAt: new Date().toISOString(),
       regions
+    }), { headers: corsHeaders });
+  }
+
+  if (pathname.endsWith('/alerts-timeline')) {
+    const data = await fetchLiveAirAlerts();
+    const now = Date.now();
+    const cutoffMs = now - 4 * 3600 * 1000;
+    const events = [];
+    const seenKeys = new Set();
+    const pushUnique = (ev) => {
+      const ms = Date.parse(ev.at);
+      if (!Number.isFinite(ms) || ms < cutoffMs || ms > now + 60000) return;
+      const bucket = Math.floor(ms / 60000);
+      const key = `${ev.eventType}|${ev.region}|${ev.kind || ''}|${ev.label || ''}|${bucket}`;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      events.push(ev);
+    };
+    if (data && data.states) {
+      for (const [rawName, info] of Object.entries(data.states)) {
+        const regionName = rawName === 'АР Крим' ? 'Автономна Республіка Крим' : rawName;
+        if (info?.enabled && info?.enabled_at && !String(info.enabled_at).startsWith('1970-') && !String(info.enabled_at).startsWith('2022-')) {
+          pushUnique({
+            id: `st_on_${regionName}_${info.enabled_at}`,
+            eventType: 'alert_on',
+            region: regionName,
+            at: new Date(info.enabled_at).toISOString()
+          });
+        } else if (!info?.enabled) {
+          const activeDists = Object.entries(info?.districts || {}).filter(([, dv]) => dv && dv.enabled);
+          if (activeDists.length > 0) {
+            let latestMs = 0;
+            for (const [, dv] of activeDists) {
+              const ms = dv?.enabled_at ? Date.parse(String(dv.enabled_at)) : 0;
+              if (Number.isFinite(ms) && ms > latestMs) latestMs = ms;
+            }
+            if (latestMs >= cutoffMs) {
+              pushUnique({
+                id: `st_part_${regionName}_${latestMs}`,
+                eventType: 'partial_on',
+                region: regionName,
+                districts: activeDists.map(([dn]) => dn).slice(0, 5),
+                at: new Date(latestMs).toISOString()
+              });
+            }
+          }
+          if (info?.disabled_at && !String(info.disabled_at).startsWith('1970-')) {
+            pushUnique({
+              id: `st_off_${regionName}_${info.disabled_at}`,
+              eventType: 'alert_off',
+              region: regionName,
+              at: new Date(info.disabled_at).toISOString()
+            });
+          }
+        }
+      }
+    }
+    if (Array.isArray(cachedAirThreats)) {
+      for (const thr of cachedAirThreats) {
+        if (!thr || !thr.publishedAt) continue;
+        pushUnique({
+          id: `thr_tl_${thr.id || thr.publishedAt}`,
+          eventType: 'threat',
+          region: thr.oblast || '',
+          kind: thr.kind || 'drone',
+          label: thr.label || thr.oblast || '',
+          text: String(thr.text || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+          at: new Date(thr.publishedAt).toISOString()
+        });
+      }
+    }
+    events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    return new Response(JSON.stringify({
+      success: true,
+      updatedAt: new Date(now).toISOString(),
+      events: events.slice(0, 60)
     }), { headers: corsHeaders });
   }
 
@@ -2038,15 +2146,17 @@ function deduplicateAddressResults(items) {
 
   const detectThreatKindCF = (lower) => {
     const isKab = /(?:^|[^а-яіїєґa-z])(?:каб[иі]?|уаб[иі]?)(?=[^а-яіїєґa-z]|$)|авіабомб|керован.*бомб/i.test(lower);
+    const isJetKab = (isKab && /реактивн|турбо|прискорювач|ускорител|умпб|умпк[\-\s]?пд|гром[\-\s]?[еэ]|грім[\-\s]?е|д[\-\s]?30сн|дальнь.*(?:каб|авіабомб)|дальноб.*(?:каб|авиабомб)/i.test(lower))
+      || /умпк[\-\s]?пд|гром[\-\s]?[еэ]1|грім[\-\s]?е1|умпб[\-\s]?(?:д[\-\s]?30|5)/i.test(lower);
     const isBallistic = /баліст|баллист|іскандер-м|искандер-м|кинджал|кінжал|с-300|s-300|с-400|s-400/i.test(lower);
     const isBanderol = /бандерол/i.test(lower);
     const isMissile = /ракет|калібр|іскандер|х-101|х-59|х-22|х-55|х-69|циркон|онікс/i.test(lower);
     const isRecon = /розвід|орлан|zala|supercam|суперкам/i.test(lower);
-    const isJetDrone = (/реактивн/i.test(lower) && /бпла|шахед|shahed|безпілот|дрон/i.test(lower)) || /(?:^|[^а-яіїєґ])турб[ао](?:$|[^а-яіїєґ])/i.test(lower);
+    const isJetDrone = !isJetKab && ((/реактивн/i.test(lower) && /бпла|шахед|shahed|безпілот|дрон/i.test(lower)) || /(?:^|[^а-яіїєґ])турб[ао](?:$|[^а-яіїєґ])/i.test(lower));
     const isDrone = /бпла|шахед|shahed|безпілот|дрон|(?:^|[\s,(])\d+\s*[хx](?=$|[\s.,!])/i.test(lower);
     const isPpo = /працює\s*ппо|робота\s*ппо|збит|збили|сбили|сбито|сбити|знищен|приземлил|відмінусувал|мінус\s*\d|відпрацювал.*ппо/i.test(lower);
     const isExplosion = /вибух|приліт|прильот|гучно|бабах/i.test(lower);
-    if (!isKab && !isBallistic && !isBanderol && !isMissile && !isRecon && !isJetDrone && !isDrone && !isPpo && !isExplosion) return null;
+    if (!isKab && !isJetKab && !isBallistic && !isBanderol && !isMissile && !isRecon && !isJetDrone && !isDrone && !isPpo && !isExplosion) return null;
     return isExplosion
       ? 'explosion'
       : (isPpo
@@ -2055,7 +2165,7 @@ function deduplicateAddressResults(items) {
           ? 'ballistic'
           : (isBanderol
             ? 'banderol'
-            : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : (isJetDrone ? 'jet_drone' : 'drone')))))));
+            : (isJetKab ? 'jet_kab' : (isMissile ? 'missile' : (isKab ? 'kab' : (isRecon ? 'recon' : (isJetDrone ? 'jet_drone' : 'drone'))))))));
   };
 
   const parseThreatItemsFromTextCF = ({ cleanText, publishedAt, url: itemUrl, id, sourceHandle, dniproOnly, alertsData, seenKeys, cutoffMs, now, skipAlertFilter }) => {
@@ -2151,7 +2261,7 @@ function deduplicateAddressResults(items) {
         const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
         const isExternalOrigin = sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь' || sourceLoc.oblast === 'АР Крим';
         const bothExternal = (sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь') && (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь');
-        const maxSpanDeg = kind === 'kab' ? 1.3 : (isExternalOrigin ? 9.5 : 4.5);
+        const maxSpanDeg = kind === 'kab' ? 0.95 : (kind === 'jet_kab' ? 2.8 : (isExternalOrigin ? 9.5 : 4.5));
         const fliesEastFromRear = !isExternalOrigin && sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
         const contradictsCourse =
           (explicitWest && sourceLoc.coords[1] < targetLoc.coords[1] - 0.15) ||
@@ -2215,8 +2325,8 @@ function deduplicateAddressResults(items) {
         const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
         const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
         const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
-        let dLat = isUkrainianStrike ? 0.2 : (isSouthernOblast ? (kind === 'kab' ? -0.55 : -0.75) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.5 : 0.55)));
-        let dLng = isUkrainianStrike ? -1.1 : (isSouthernOblast ? (kind === 'kab' ? 0.25 : 0.35) : (kind === 'kab' ? 0.6 : 0.95));
+        let dLat = isUkrainianStrike ? 0.2 : (isSouthernOblast ? (kind === 'kab' ? -0.48 : (kind === 'jet_kab' ? -1.0 : -0.75)) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.45 : (kind === 'jet_kab' ? 0.9 : 0.55))));
+        let dLng = isUkrainianStrike ? -1.1 : (isSouthernOblast ? (kind === 'kab' ? 0.22 : (kind === 'jet_kab' ? 0.45 : 0.35)) : (kind === 'kab' ? 0.5 : (kind === 'jet_kab' ? 1.0 : 0.95)));
         const courseMatch = lower.match(/(?:курс(?:ом)?(?:\s+на)?|напрям(?:ок|ком)?(?:\s+на)?|рух(?:\s+на)?|в\s+бік)\s+([а-яіїєґ\-]+)/i);
         const cw = courseMatch ? courseMatch[1] : '';
         if (/південн?о[\-\s]?захід/.test(cw)) { dLat = 0.72; dLng = 0.72; }
@@ -2283,7 +2393,9 @@ function deduplicateAddressResults(items) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(fromStr) && /^\d{4}-\d{2}-\d{2}$/.test(toStr)) {
       const sheetRange = await fetchFromGoogleSheetsCF({ type: 'threats', from: fromStr, to: toStr });
       const days = (sheetRange && sheetRange.success && Array.isArray(sheetRange.rows)) ? sheetRange.rows : [];
-      const aggCounts = { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 };
+      const aggCounts = { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, jet_kab: 0, recon: 0, explosion: 0, ppo: 0 };
+      const aggHourly = {};
+      const aggByOblast = {};
       let total = 0;
       let shotDown = 0;
       for (const d of days) {
@@ -2294,8 +2406,38 @@ function deduplicateAddressResults(items) {
             aggCounts[k] = (aggCounts[k] || 0) + (Number(v) || 0);
           }
         }
+        if (d.hourly && typeof d.hourly === 'object') {
+          for (const [h, hMap] of Object.entries(d.hourly)) {
+            if (!hMap || typeof hMap !== 'object') continue;
+            if (!aggHourly[h]) aggHourly[h] = {};
+            for (const [k, v] of Object.entries(hMap)) {
+              aggHourly[h][k] = (aggHourly[h][k] || 0) + (Number(v) || 0);
+            }
+          }
+        }
+        if (d.byOblast && typeof d.byOblast === 'object') {
+          for (const [ob, obObj] of Object.entries(d.byOblast)) {
+            if (!obObj || typeof obObj !== 'object') continue;
+            if (!aggByOblast[ob]) aggByOblast[ob] = { total: 0, counts: {}, hourly: {} };
+            aggByOblast[ob].total += Number(obObj.total) || 0;
+            if (obObj.counts && typeof obObj.counts === 'object') {
+              for (const [k, v] of Object.entries(obObj.counts)) {
+                aggByOblast[ob].counts[k] = (aggByOblast[ob].counts[k] || 0) + (Number(v) || 0);
+              }
+            }
+            if (obObj.hourly && typeof obObj.hourly === 'object') {
+              for (const [h, hMap] of Object.entries(obObj.hourly)) {
+                if (!hMap || typeof hMap !== 'object') continue;
+                if (!aggByOblast[ob].hourly[h]) aggByOblast[ob].hourly[h] = {};
+                for (const [k, v] of Object.entries(hMap)) {
+                  aggByOblast[ob].hourly[h][k] = (aggByOblast[ob].hourly[h][k] || 0) + (Number(v) || 0);
+                }
+              }
+            }
+          }
+        }
       }
-      return new Response(JSON.stringify({ success: true, mode: 'range', from: fromStr, to: toStr, days, data: { total, shotDown, counts: aggCounts } }), { headers: corsHeaders });
+      return new Response(JSON.stringify({ success: true, mode: 'range', from: fromStr, to: toStr, days, data: { total, shotDown, counts: aggCounts, hourly: aggHourly, byOblast: aggByOblast } }), { headers: corsHeaders });
     }
     const dateStr = (url.searchParams.get('date') || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -2316,7 +2458,7 @@ function deduplicateAddressResults(items) {
         dailyThreatStatsCF = {
           date: dateStr,
           seenKeys: new Set(),
-          counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, recon: 0, explosion: 0, ppo: 0 },
+          counts: { drone: 0, jet_drone: 0, missile: 0, banderol: 0, ballistic: 0, kab: 0, jet_kab: 0, recon: 0, explosion: 0, ppo: 0 },
           hourly: {},
           byOblast: {},
           officialShotDown: 0,
@@ -2477,7 +2619,7 @@ function deduplicateAddressResults(items) {
         if (!thr) continue;
         if (thr.kind === 'missile' || thr.kind === 'ballistic' || thr.kind === 'banderol') missileCount += 1;
         else if (thr.kind === 'drone' || thr.kind === 'jet_drone' || thr.kind === 'recon') droneCount += 1;
-        else if (thr.kind === 'kab') kabCount += 1;
+        else if (thr.kind === 'kab' || thr.kind === 'jet_kab') kabCount += 1;
 
         if (thr.oblast && thr.oblast !== 'РФ' && thr.oblast !== 'Білорусь') {
           oblastHits.set(thr.oblast, (oblastHits.get(thr.oblast) || 0) + 1);
@@ -3715,10 +3857,12 @@ function deduplicateAddressResults(items) {
 
   if (pathname.endsWith('/site-audit') && (request.method === 'GET' || request.method === 'POST')) {
     let rawUrl = url.searchParams.get('url') || '';
-    if (request.method === 'POST' && !rawUrl) {
+    let forceScan = url.searchParams.get('force') === '1' || url.searchParams.get('force') === 'true';
+    if (request.method === 'POST') {
       try {
         const body = await request.json();
-        rawUrl = String(body?.url || '');
+        if (!rawUrl) rawUrl = String(body?.url || '');
+        if (body?.force) forceScan = true;
       } catch {}
     }
 
@@ -3772,7 +3916,26 @@ function deduplicateAddressResults(items) {
       .replace(/&gt;/gi, '>')
       .replace(/&nbsp;/gi, ' ');
 
+    const edgeAuditKey = `https://internal.kray-digital.cache/site-audit-v1?u=${encodeURIComponent(target.toString())}`;
+    if (!forceScan && typeof caches !== 'undefined' && caches.default) {
+      try {
+        const cachedResp = await caches.default.match(edgeAuditKey);
+        if (cachedResp) {
+          const cachedData = await cachedResp.json();
+          const ageSec = cachedData?.analyzedAt ? Math.max(1, Math.round((Date.now() - Date.parse(cachedData.analyzedAt)) / 1000)) : 1;
+          return new Response(JSON.stringify({ ...cachedData, fromCache: true, cacheAgeSec: ageSec }), { headers: corsHeaders });
+        }
+      } catch {}
+    }
+
     const ua = 'Mozilla/5.0 (compatible; KrayDigitalAuditBot/1.0; +https://kray-digital.pp.ua/site-audit/)';
+    try {
+      const warmAc = new AbortController();
+      const warmTimer = setTimeout(() => warmAc.abort(), 2500);
+      await fetch(target.toString(), { method: 'HEAD', redirect: 'follow', signal: warmAc.signal, headers: { 'User-Agent': ua } });
+      clearTimeout(warmTimer);
+    } catch {}
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8500);
     const startMs = Date.now();
@@ -3804,16 +3967,19 @@ function deduplicateAddressResults(items) {
       const html = fullText.length > 2 * 1024 * 1024 ? fullText.slice(0, 2 * 1024 * 1024) : fullText;
       const origin = finalParsed.origin;
       const checkSmallCF = async (fileUrl) => {
-        const ac = new AbortController();
-        const t = setTimeout(() => ac.abort(), 3500);
-        try {
-          const r = await fetch(fileUrl, { method: 'GET', redirect: 'follow', signal: ac.signal, headers: { 'User-Agent': ua } });
-          clearTimeout(t);
-          return r.status >= 200 && r.status < 300;
-        } catch {
-          clearTimeout(t);
-          return false;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const ac = new AbortController();
+          const t = setTimeout(() => ac.abort(), 3500);
+          try {
+            const r = await fetch(fileUrl, { method: 'GET', redirect: 'follow', signal: ac.signal, headers: { 'User-Agent': ua } });
+            clearTimeout(t);
+            return r.status >= 200 && r.status < 300;
+          } catch {
+            clearTimeout(t);
+            if (attempt === 0) await new Promise((res) => setTimeout(res, 250));
+          }
         }
+        return false;
       };
       const getApexCF = (host) => {
         const clean = String(host || '').toLowerCase().replace(/^www\./, '');
@@ -4138,7 +4304,7 @@ function deduplicateAddressResults(items) {
           { id: 'og_tags', maxPoints: 2, points: ogCount === 3 ? 2 : (ogCount > 0 ? 1 : 0), value: `${ogCount}/3` },
         ]),
         fin('speed', [
-          { id: 'ttfb', maxPoints: 6, points: ttfbMs <= 350 ? 6 : (ttfbMs <= 800 ? 4 : (ttfbMs <= 1500 ? 2 : 0)), value: `${ttfbMs} ms` },
+          { id: 'ttfb', maxPoints: 6, points: ttfbMs <= 500 ? 6 : (ttfbMs <= 1000 ? 4 : (ttfbMs <= 1800 ? 2 : 0)), value: `${ttfbMs} ms` },
           { id: 'html_size', maxPoints: 4, points: htmlSizeKb <= 80 ? 4 : (htmlSizeKb <= 180 ? 3 : (htmlSizeKb <= 350 ? 1 : 0)), value: `${htmlSizeKb} KB` },
           { id: 'compression', maxPoints: 4, points: hasCompression ? 4 : 0, value: hasCompression ? contentEncoding : 'none' },
           { id: 'cache_control', maxPoints: 3, points: (cacheControl || etag) ? 3 : 0, value: cacheControl ? (cacheControl.length > 28 ? `${cacheControl.slice(0, 27)}…` : cacheControl) : (etag ? 'ETag' : '—') },
@@ -4174,7 +4340,7 @@ function deduplicateAddressResults(items) {
       const score = Math.max(1, Math.min(100, Math.round(rawTotal)));
       const grade = score >= 90 ? 'excellent' : (score >= 70 ? 'good' : (score >= 45 ? 'needs_work' : 'critical'));
 
-      return new Response(JSON.stringify({
+      const payloadStr = JSON.stringify({
         success: true,
         url: target.toString(),
         finalUrl,
@@ -4199,8 +4365,21 @@ function deduplicateAddressResults(items) {
         securityHeaders: { hsts: Boolean(hsts), csp: Boolean(csp), xContentType: Boolean(/nosniff/i.test(xContentType)), xFrame: hasFrameProtection, referrerPolicy: Boolean(referrerPolicy) },
         dns,
         tech,
+        fromCache: false,
+        cacheAgeSec: 0,
         analyzedAt: new Date().toISOString(),
-      }), { headers: corsHeaders });
+      });
+      if (typeof caches !== 'undefined' && caches.default) {
+        try {
+          context.waitUntil(
+            caches.default.put(
+              edgeAuditKey,
+              new Response(payloadStr, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } }),
+            ),
+          );
+        } catch {}
+      }
+      return new Response(payloadStr, { headers: corsHeaders });
     } catch (err) {
       clearTimeout(timer);
       const isAbort = err?.name === 'AbortError';

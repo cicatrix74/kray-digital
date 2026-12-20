@@ -23,6 +23,7 @@ import {
   PenTool,
   Link2,
   Eraser,
+  Search,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -71,7 +72,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ще 11 готових онлайн-інструментів:',
+    moreTitle: 'Ще 12 готових онлайн-інструментів:',
     moreServices: [
       { slug: 'turkey-hotels', title: 'Мапа готелів Туреччини', icon: MapPin },
       { slug: 'pdf-to-jpg', title: 'PDF у JPG', icon: FileText },
@@ -84,6 +85,7 @@ const COPY = {
       { slug: 'logo-generator', title: 'Генератор логотипів', icon: PenTool },
       { slug: 'url-shortener', title: 'Скорочувач посилань', icon: Link2 },
       { slug: 'text-cleaner', title: 'Очищувач тексту', icon: Eraser },
+      { slug: 'site-audit', title: 'Аналіз сайту', icon: Search },
     ],
     stepsBadge: 'Прозорий процес',
     stepsTitle: '3 кроки до запуску вашого сайту',
@@ -158,7 +160,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ещё 11 готовых онлайн-инструментов:',
+    moreTitle: 'Ещё 12 готовых онлайн-инструментов:',
     moreServices: [
       { slug: 'turkey-hotels', title: 'Карта отелей Турции', icon: MapPin },
       { slug: 'pdf-to-jpg', title: 'PDF в JPG', icon: FileText },
@@ -171,6 +173,7 @@ const COPY = {
       { slug: 'logo-generator', title: 'Генератор логотипов', icon: PenTool },
       { slug: 'url-shortener', title: 'Сокращатель ссылок', icon: Link2 },
       { slug: 'text-cleaner', title: 'Очиститель текста', icon: Eraser },
+      { slug: 'site-audit', title: 'Анализ сайта', icon: Search },
     ],
     stepsBadge: 'Прозрачный процесс',
     stepsTitle: '3 шага до запуска вашего сайта',
@@ -245,7 +248,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: '11 more live online tools:',
+    moreTitle: '12 more live online tools:',
     moreServices: [
       { slug: 'turkey-hotels', title: 'Turkey Hotels Map', icon: MapPin },
       { slug: 'pdf-to-jpg', title: 'PDF to JPG', icon: FileText },
@@ -258,6 +261,7 @@ const COPY = {
       { slug: 'logo-generator', title: 'Logo Generator', icon: PenTool },
       { slug: 'url-shortener', title: 'URL Shortener', icon: Link2 },
       { slug: 'text-cleaner', title: 'Text Cleaner', icon: Eraser },
+      { slug: 'site-audit', title: 'Website Audit', icon: Search },
     ],
     stepsBadge: 'Transparent workflow',
     stepsTitle: '3 Steps to Launch Your Website',
@@ -420,7 +424,7 @@ export default function AuthorityShowcase() {
             })}
           </div>
 
-          {/* Remaining 11 live tools */}
+          {/* Remaining 12 live tools */}
           <div className="mt-8 pt-6 border-t border-brand-outline-variant/10">
             <div className="text-center text-xs font-semibold uppercase tracking-wider text-brand-on-surface-variant mb-4">
               {c.moreTitle}

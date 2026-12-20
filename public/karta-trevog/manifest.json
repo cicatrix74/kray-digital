@@ -1,0 +1,31 @@
+{
+  "name": "Карта тривог України Live — KRAY DIGITAL",
+  "short_name": "Карта тривог",
+  "description": "Жива порайонна карта повітряних тривог України, ракети/БПЛА, лінія фронту DeepState, хронологія та нічний режим.",
+  "start_url": "/karta-trevog/",
+  "scope": "/karta-trevog/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050a12",
+  "theme_color": "#0c111d",
+  "lang": "uk",
+  "icons": [
+    {
+      "src": "/karta-trevog/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/karta-trevog/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg?v=2",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

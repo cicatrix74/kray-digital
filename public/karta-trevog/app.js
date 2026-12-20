@@ -19,7 +19,7 @@
       noteText: 'Карта відображає порайонні статуси тривог у реальному часі, орієнтовні напрямки ракет і БПЛА за зведеннями Повітряних Сил ЗСУ, актуальну лінію фронту DeepStateMap та живий регіональний чат тривог за вашою геолокацією (кнопка-радар праворуч унизу).',
       footerOutages: 'Графіки відключень світла',
       statusRed: 'Тривога',
-      statusYellow: 'Часткова',
+      statusYellow: 'Жовтий рівень',
       statusGreen: 'Спокійно',
       updated: 'Оновлено:',
       raionsLabel: 'р-нів',
@@ -54,7 +54,7 @@
       noteText: 'Карта отображает порайонные статусы тревог в реальном времени, ориентировочные направления ракет и БПЛА по сводкам Воздушных Сил ВСУ, актуальную линию фронта DeepStateMap и живой региональный чат тревог по вашей геолокации (кнопка-радар справа внизу).',
       footerOutages: 'Графики отключений света',
       statusRed: 'Тревога',
-      statusYellow: 'Частичная',
+      statusYellow: 'Жёлтый уровень',
       statusGreen: 'Спокойно',
       updated: 'Обновлено:',
       raionsLabel: 'р-нов',
@@ -89,7 +89,7 @@
       noteText: 'Shows real-time district-level air raid alerts, approximate missile & drone directions from the Ukrainian Air Force, the live DeepStateMap frontline, and a geolocation-based regional alert chat (bottom-right radar widget).',
       footerOutages: 'Power Outage Schedules',
       statusRed: 'Alert',
-      statusYellow: 'Partial',
+      statusYellow: 'Yellow level',
       statusGreen: 'Clear',
       updated: 'Updated:',
       raionsLabel: 'districts',
@@ -232,6 +232,1107 @@
   let showForecast = true;
   let liveFrontlineData = null;
   const featureLayersByUkName = {};
+
+  // === Enhanced Features State (#1, #2, #3, #4, #7, #8) ===
+  const REGION_CENTERS = {
+    'Вінницька область': [49.233, 28.468],
+    'Волинська область': [50.747, 25.325],
+    'Дніпропетровська область': [48.465, 35.046],
+    'Донецька область': [48.016, 37.802],
+    'Житомирська область': [50.255, 28.659],
+    'Закарпатська область': [48.621, 22.288],
+    'Запорізька область': [47.839, 35.139],
+    'Івано-Франківська область': [48.923, 24.711],
+    'Київська область': [50.450, 30.523],
+    'м. Київ': [50.450, 30.523],
+    'Кіровоградська область': [48.508, 32.262],
+    'Луганська область': [48.574, 39.308],
+    'Львівська область': [49.840, 24.029],
+    'Миколаївська область': [46.975, 31.995],
+    'Одеська область': [46.483, 30.723],
+    'Полтавська область': [49.588, 34.551],
+    'Рівненська область': [50.620, 26.252],
+    'Сумська область': [50.908, 34.798],
+    'Тернопільська область': [49.554, 25.595],
+    'Харківська область': [49.994, 36.230],
+    'Херсонська область': [46.635, 32.617],
+    'Хмельницька область': [49.423, 26.987],
+    'Черкаська область': [49.444, 32.060],
+    'Чернівецька область': [48.292, 25.935],
+    'Чернігівська область': [51.498, 31.289],
+    'Автономна Республіка Крим': [44.952, 34.102],
+    'м. Севастополь': [44.616, 33.525],
+    'Севастополь': [44.616, 33.525]
+  };
+
+  const REGION_SLUGS = {
+    vinnytsia: 'Вінницька область',
+    volyn: 'Волинська область',
+    dnipro: 'Дніпропетровська область',
+    donetsk: 'Донецька область',
+    zhytomyr: 'Житомирська область',
+    zakarpattia: 'Закарпатська область',
+    zaporizhzhia: 'Запорізька область',
+    'ivano-frankivsk': 'Івано-Франківська область',
+    kyivska: 'Київська область',
+    kyiv: 'м. Київ',
+    kropyvnytskyi: 'Кіровоградська область',
+    kirovohrad: 'Кіровоградська область',
+    luhansk: 'Луганська область',
+    lviv: 'Львівська область',
+    mykolaiv: 'Миколаївська область',
+    odesa: 'Одеська область',
+    poltava: 'Полтавська область',
+    rivne: 'Рівненська область',
+    sumy: 'Сумська область',
+    ternopil: 'Тернопільська область',
+    kharkiv: 'Харківська область',
+    kherson: 'Херсонська область',
+    khmelnytskyi: 'Хмельницька область',
+    cherkasy: 'Черкаська область',
+    chernivtsi: 'Чернівецька область',
+    chernihiv: 'Чернігівська область',
+    crimea: 'Автономна Республіка Крим',
+    sevastopol: 'Севастополь'
+  };
+  const REGION_TO_SLUG = {};
+  Object.entries(REGION_SLUGS).forEach(([slug, name]) => {
+    if (!REGION_TO_SLUG[name]) REGION_TO_SLUG[name] = slug;
+  });
+
+  const SPEED_KMH_BY_KIND = {
+    drone: [150, 200],
+    jet_drone: [450, 600],
+    banderol: [500, 650],
+    missile: [750, 900],
+    kab: [600, 800],
+    jet_kab: [800, 1050],
+    ballistic: [4500, 6500],
+    recon: [100, 140]
+  };
+
+  // Realistic operational max range (km) from launch point
+  const MAX_RANGE_KM_BY_KIND = {
+    kab: 80,          // Standard UMPK glide bomb: 40–80 km
+    jet_kab: 300,     // Jet-assisted KAB: up to ~300 km
+    recon: 180,       // Recon UAV radio/control radius: ~100–180 km
+    banderol: 500,    // S8000 Banderol: up to ~500 km
+    ballistic: 550,   // Ground-launched Iskander-M / KN-23: ~500–550 km (Kinzhal air-launched up to 2000 km)
+    jet_drone: 1500,  // Jet Shahed: 1000–1500 km
+    drone: 2000,      // Shahed-136: up to ~2000 km
+    missile: 5500     // Cruise missile (Kh-101 / Kalibr): 1500–5500 km
+  };
+
+  // Anchor points for real Russian launch regions & occupied Crimea / frontline
+  const RF_MAINLAND_ANCHORS = [
+    [52.10, 32.18], [52.35, 32.90], [51.90, 33.80], // Bryansk border
+    [51.45, 34.45], [51.18, 35.25], [50.90, 35.75], // Kursk border
+    [50.32, 36.28], [50.25, 37.10], [50.05, 37.90], // Belgorod border
+    [49.85, 38.45], [49.40, 39.85], [48.92, 40.25], // Rostov / Millerovo border
+    [47.24, 38.90], [46.71, 38.27], [46.05, 38.17], [44.72, 37.77] // Taganrog / Yeisk / Primorsko-Akhtarsk / Novorossiysk
+  ];
+  const CRIMEA_LAUNCH_ANCHORS = [
+    [46.11, 33.69], [45.71, 34.39], [45.35, 32.49], [45.03, 35.38], [44.62, 33.53]
+  ];
+  const FRONTLINE_FALLBACK_ANCHORS = [
+    [46.48, 32.85], [46.75, 33.65], [47.35, 35.40], [47.65, 36.65],
+    [48.10, 37.65], [48.70, 37.95], [49.25, 38.10], [49.75, 37.95]
+  ];
+
+  function minDistToAnchorsKm(lat, lng, anchors) {
+    let best = Infinity;
+    for (let i = 0; i < anchors.length; i++) {
+      const d = haversineKm(lat, lng, anchors[i][0], anchors[i][1]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  function getMinLaunchDistKm(lat, lng, kind) {
+    if (isPointInRussia(lat, lng)) return 0;
+    let best = minDistToAnchorsKm(lat, lng, RF_MAINLAND_ANCHORS);
+    const dCrimea = minDistToAnchorsKm(lat, lng, CRIMEA_LAUNCH_ANCHORS);
+    if (dCrimea < best) best = dCrimea;
+
+    // Frontline-launched systems (KAB, Jet KAB, Recon) can operate from occupied territory edges
+    if (kind === 'kab' || kind === 'jet_kab' || kind === 'recon') {
+      const dFallback = minDistToAnchorsKm(lat, lng, FRONTLINE_FALLBACK_ANCHORS);
+      if (dFallback < best) best = dFallback;
+      if (liveFrontlineData && Array.isArray(liveFrontlineData.features)) {
+        if (isPointInOccupiedTerritory(lat, lng)) return 0;
+        for (const f of liveFrontlineData.features) {
+          if (f?.properties?.zone !== 'occupied' || !f.geometry) continue;
+          const rings = f.geometry.type === 'Polygon'
+            ? [f.geometry.coordinates?.[0]]
+            : (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.map((p) => p?.[0]) : []);
+          for (const ring of rings) {
+            if (!Array.isArray(ring) || !ring.length) continue;
+            const step = Math.max(1, Math.floor(ring.length / 80));
+            for (let i = 0; i < ring.length; i += step) {
+              const pt = ring[i];
+              if (!pt || pt.length < 2) continue;
+              const d = haversineKm(lat, lng, pt[1], pt[0]);
+              if (d < best) best = d;
+            }
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function getReachabilityInfo(km, kind, launchKmOverride) {
+    const maxKm = MAX_RANGE_KM_BY_KIND[kind] || 5500;
+    const effectiveKm = Number.isFinite(launchKmOverride) ? Math.max(km, launchKmOverride) : km;
+    if (effectiveKm <= maxKm) {
+      return { inRange: true, maxKm, effectiveKm, text: formatEtaFromKm(km, kind) };
+    }
+    const viaOrigin = Number.isFinite(launchKmOverride) && km <= maxKm && launchKmOverride > maxKm;
+    const outTxt = viaOrigin
+      ? (lang === 'en'
+          ? `out of RF reach (~${Math.round(launchKmOverride)} > ${maxKm} km)`
+          : (lang === 'ru'
+              ? `не долетит из РФ/ТОТ (~${Math.round(launchKmOverride)} > ${maxKm} км)`
+              : `не долетить з РФ/ТОТ (~${Math.round(launchKmOverride)} > ${maxKm} км)`))
+      : (lang === 'en'
+          ? `out of range (>${maxKm} km)`
+          : (lang === 'ru' ? `не долетит (>${maxKm} км)` : `не долетить (>${maxKm} км)`));
+    return { inRange: false, maxKm, effectiveKm, text: outTxt };
+  }
+
+  let pinnedRegion = '';
+  try { pinnedRegion = localStorage.getItem('kray_karta_pinned_region') || ''; } catch {}
+  let selectedMyRegion = pinnedRegion || 'Дніпропетровська область';
+  let browserNotifEnabled = false;
+  try { browserNotifEnabled = localStorage.getItem('kray_karta_notif_enabled') === '1' && typeof Notification !== 'undefined' && Notification.permission === 'granted'; } catch {}
+  let userGeoCoords = null;
+  let timelineFilter = 'all';
+  let serverTimelineEvents = [];
+  let clientTimelineEvents = [];
+  try {
+    const savedTl = JSON.parse(localStorage.getItem('kray_karta_timeline_v1') || '[]');
+    if (Array.isArray(savedTl)) {
+      const cut = Date.now() - 4 * 3600 * 1000;
+      clientTimelineEvents = savedTl.filter((e) => e && e.at && Date.parse(e.at) >= cut);
+    }
+  } catch {}
+  const prevMapRegionStatuses = new Map();
+  const baseDocTitle = document.title;
+  let lastFaviconKey = '';
+  let toastTimer = null;
+  let pendingRegionParamApplied = false;
+  let urlRegionParam = '';
+  try {
+    const sp = new URLSearchParams(window.location.search || '');
+    urlRegionParam = (sp.get('region') || '').trim();
+  } catch {}
+  let nightModeOpen = false;
+  let nightWakeLock = null;
+  let rulerActive = false;
+  let rulerPoints = [];
+  let rulerLayer = null;
+  let deferredInstallPrompt = null;
+
+  function resolveRegionFromParam(param) {
+    if (!param) return '';
+    const p = String(param).trim().toLowerCase();
+    if (REGION_SLUGS[p]) return REGION_SLUGS[p];
+    const match = Object.keys(REGION_CENTERS).find((n) => n.toLowerCase() === p || n.toLowerCase().includes(p));
+    return match || '';
+  }
+
+  function getMonitoredRegion() {
+    if (pinnedRegion && REGION_CENTERS[pinnedRegion]) return pinnedRegion;
+    if (selectedMyRegion && REGION_CENTERS[selectedMyRegion]) return selectedMyRegion;
+    if (typeof activeChatRegion !== 'undefined' && activeChatRegion && REGION_CENTERS[activeChatRegion]) return activeChatRegion;
+    return 'Дніпропетровська область';
+  }
+
+  function getShortRegionLabel(ukName) {
+    if (!ukName) return '';
+    return String(ukName).replace(' область', '').replace('Автономна Республіка Крим', 'Крим');
+  }
+
+  function showKartaToast(msg) {
+    const el = document.getElementById('kartaToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function formatEtaFromKm(km, kind) {
+    const range = SPEED_KMH_BY_KIND[kind] || SPEED_KMH_BY_KIND.drone;
+    const minFast = Math.max(1, Math.round((km / range[1]) * 60));
+    const minSlow = Math.max(minFast, Math.round((km / range[0]) * 60));
+    if (minSlow <= 2) return lang === 'en' ? '~1–2 min' : (lang === 'ru' ? '~1–2 мин' : '~1–2 хв');
+    if (minFast >= 90) {
+      const h1 = (minFast / 60).toFixed(1);
+      const h2 = (minSlow / 60).toFixed(1);
+      return lang === 'en' ? `~${h1}–${h2} h` : (lang === 'ru' ? `~${h1}–${h2} ч` : `~${h1}–${h2} год`);
+    }
+    if (minFast === minSlow) return lang === 'en' ? `~${minFast} min` : (lang === 'ru' ? `~${minFast} мин` : `~${minFast} хв`);
+    return lang === 'en' ? `~${minFast}–${minSlow} min` : (lang === 'ru' ? `~${minFast}–${minSlow} мин` : `~${minFast}–${minSlow} хв`);
+  }
+
+  function getDistanceOrigin() {
+    if (userGeoCoords && Array.isArray(userGeoCoords)) {
+      return { coords: userGeoCoords, label: lang === 'en' ? 'your location' : (lang === 'ru' ? 'вас' : 'вас') };
+    }
+    const reg = getMonitoredRegion();
+    const coords = REGION_CENTERS[reg];
+    if (coords) {
+      return { coords, label: getShortRegionLabel(reg) };
+    }
+    return null;
+  }
+
+  function formatAlertDuration(isoStr) {
+    if (!isoStr || String(isoStr).startsWith('1970-')) return '';
+    const startMs = Date.parse(isoStr);
+    if (!Number.isFinite(startMs)) return '';
+    const diffSec = Math.floor((Date.now() - startMs) / 1000);
+    if (diffSec < 0) return '';
+    if (diffSec > 30 * 86400) {
+      return lang === 'en' ? 'Permanent' : (lang === 'ru' ? 'Постоянная' : 'Постійна');
+    }
+    const h = Math.floor(diffSec / 3600);
+    const m = Math.floor((diffSec % 3600) / 60);
+    const s = diffSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+
+  function formatCompactDuration(isoStr) {
+    if (!isoStr || String(isoStr).startsWith('1970-')) return '';
+    const startMs = Date.parse(isoStr);
+    if (!Number.isFinite(startMs)) return '';
+    const diffSec = Math.floor((Date.now() - startMs) / 1000);
+    if (diffSec < 0 || diffSec > 30 * 86400) return '';
+    const h = Math.floor(diffSec / 3600);
+    const m = Math.floor((diffSec % 3600) / 60);
+    if (lang === 'en') return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    if (lang === 'ru') return h > 0 ? `${h}ч ${m}м` : `${m}м`;
+    return h > 0 ? `${h}г ${m}хв` : `${m}хв`;
+  }
+
+  function getRegionAlertBadges(ukName, info) {
+    const badges = [];
+    const seen = new Set();
+    const pushBadge = (key, icon, uk, ru, en) => {
+      if (seen.has(key)) return;
+      seen.add(key);
+      badges.push({ key, icon, label: lang === 'en' ? en : (lang === 'ru' ? ru : uk) });
+    };
+
+    const upType = info && info.alertType ? String(info.alertType).toUpperCase() : '';
+    if (upType.includes('ARTILLERY')) pushBadge('artillery', '💥', 'Артобстріл', 'Артобстрел', 'Artillery');
+    if (upType.includes('URBAN')) pushBadge('urban_fights', '⚠️', 'Вуличні бої', 'Уличные бои', 'Urban fights');
+    if (upType.includes('CHEM')) pushBadge('chemical', '☣️', 'Хім. загроза', 'Хим. угроза', 'Chemical');
+    if (upType.includes('NUCLEAR') || upType.includes('RAD')) pushBadge('nuclear', '☢️', 'Рад. загроза', 'Рад. угроза', 'Radiation');
+
+    if (info && info.status !== 'green') {
+      const pool = Array.isArray(latestThreats) ? latestThreats : [];
+      pool.forEach((t) => {
+        if (!t) return;
+        const obMatch = t.oblast === ukName || (ukName === 'м. Київ' && t.oblast === 'м. Київ');
+        if (!obMatch) return;
+        const txt = String(t.text || '').toLowerCase();
+        if (/артобстр|артилер|рсзв/.test(txt)) pushBadge('artillery', '💥', 'Артобстріл', 'Артобстрел', 'Artillery');
+        if (/вуличн.*бо|уличн.*бо/.test(txt)) pushBadge('urban_fights', '⚠️', 'Вуличні бої', 'Уличные бои', 'Urban fights');
+        if (/хімічн|химич/.test(txt)) pushBadge('chemical', '☣️', 'Хім. загроза', 'Хим. угроза', 'Chemical');
+        if (/радіац|радиац/.test(txt)) pushBadge('nuclear', '☢️', 'Рад. загроза', 'Рад. угроза', 'Radiation');
+        if (t.kind === 'ballistic') pushBadge('ballistic', getThreatIconSvg('ballistic', 14), 'Балістика', 'Баллистика', 'Ballistic');
+        else if (t.kind === 'missile') pushBadge('missile', getThreatIconSvg('missile', 14), 'Ракета', 'Ракета', 'Missile');
+        else if (t.kind === 'banderol') pushBadge('banderol', getThreatIconSvg('banderol', 14), 'Бандероль', 'Бандероль', 'Banderol');
+        else if (t.kind === 'kab') pushBadge('kab', getThreatIconSvg('kab', 14), 'КАБ', 'КАБ', 'KAB');
+        else if (t.kind === 'jet_kab') pushBadge('jet_kab', getThreatIconSvg('jet_kab', 14), 'Реакт. КАБ', 'Реакт. КАБ', 'Jet KAB');
+        else if (t.kind === 'jet_drone') pushBadge('jet_drone', getThreatIconSvg('jet_drone', 14), 'Реакт. БПЛА', 'Реакт. БПЛА', 'Jet UAV');
+        else if (t.kind === 'drone') pushBadge('drone', getThreatIconSvg('drone', 14), 'БПЛА', 'БПЛА', 'UAV');
+        else if (t.kind === 'recon') pushBadge('recon', getThreatIconSvg('recon', 14), 'Розвідник', 'Разведчик', 'Recon UAV');
+      });
+    }
+    return badges;
+  }
+
+  function renderTypeBadgesHtml(badges) {
+    if (!badges || !badges.length) return '';
+    return badges.map((b) => `<span class="alert-type-chip is-${b.key}">${b.icon} ${escapeHtml(b.label)}</span>`).join('');
+  }
+
+  function updateDynamicTabMeta() {
+    const reg = getMonitoredRegion();
+    const info = (latestAlerts && latestAlerts.regions) ? latestAlerts.regions[reg] : null;
+    if (!info) return;
+    const st = info.status || 'green';
+    const shortName = getShortRegionLabel(reg);
+    const dur = st !== 'green' ? formatCompactDuration(info.enabledAt) : '';
+    const dot = st === 'red' ? '🔴' : (st === 'yellow' ? '🟡' : '🟢');
+    if (st === 'red') {
+      document.title = `${dot} ${shortName}${dur ? ` · ${dur}` : ''} — ${lang === 'en' ? 'Alert' : (lang === 'ru' ? 'Тревога' : 'Тривога')}`;
+    } else if (st === 'yellow') {
+      document.title = `${dot} ${shortName}${dur ? ` · ${dur}` : ''} — ${lang === 'en' ? 'Yellow level' : (lang === 'ru' ? 'Жёлтый уровень' : 'Жовтий рівень')}`;
+    } else {
+      document.title = pinnedRegion
+        ? `${dot} ${shortName} — ${lang === 'en' ? 'Clear' : (lang === 'ru' ? 'Спокойно' : 'Спокійно')}`
+        : baseDocTitle;
+    }
+
+    const favKey = `${st}`;
+    if (favKey !== lastFaviconKey) {
+      lastFaviconKey = favKey;
+      const favEl = document.getElementById('dynamicFavicon');
+      if (favEl) {
+        const fill = st === 'red' ? '#ef4444' : (st === 'yellow' ? '#f59e0b' : '#10b981');
+        const ring = st === 'red' ? '#fca5a5' : (st === 'yellow' ? '#fde68a' : '#6ee7b7');
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0c111d"/><circle cx="16" cy="16" r="9" fill="${fill}" stroke="${ring}" stroke-width="2.5"/></svg>`;
+        favEl.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(svg)}`);
+      }
+    }
+  }
+
+  function maybeSendBrowserNotification(region, prevSt, currSt, info) {
+    if (!browserNotifEnabled || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (region !== getMonitoredRegion()) return;
+    if (!prevSt || prevSt === currSt) return;
+    const isEn = lang === 'en';
+    const isRu = lang === 'ru';
+    let title = '';
+    let body = '';
+    if (currSt === 'red') {
+      title = `🔴 ${isEn ? 'Air raid alert' : (isRu ? 'Воздушная тревога' : 'Повітряна тривога')} — ${region}`;
+      body = isEn ? 'Proceed to the nearest shelter.' : (isRu ? 'Пройдите в ближайшее укрытие.' : 'Пройдіть до найближчого укриття.');
+    } else if (currSt === 'yellow' && prevSt === 'green') {
+      title = `🟡 ${isEn ? 'Yellow level' : (isRu ? 'Жёлтый уровень' : 'Жовтий рівень')} — ${region}`;
+      const d = info && Array.isArray(info.activeDistricts) ? info.activeDistricts.slice(0, 4).join(', ') : '';
+      body = d || (isEn ? 'Check active districts on the map.' : (isRu ? 'Проверьте районы на карте.' : 'Перевірте райони на карті.'));
+    } else if (currSt === 'green') {
+      title = `🟢 ${isEn ? 'All clear' : (isRu ? 'Отбой тревоги' : 'Відбій тривоги')} — ${region}`;
+      body = isEn ? 'No active alert in your region.' : (isRu ? 'В вашем регионе спокойно.' : 'У вашому регіоні зараз спокійно.');
+    }
+    if (!title) return;
+    try {
+      new Notification(title, { body, icon: '/karta-trevog/icon-192.png', tag: `karta-${region}` });
+    } catch {}
+  }
+
+  function recordClientTransitions(regionsMap) {
+    if (!regionsMap) return;
+    const isFirst = prevMapRegionStatuses.size === 0;
+    let added = false;
+    Object.entries(regionsMap).forEach(([ukName, info]) => {
+      const currSt = (info && info.status) || 'green';
+      const prevSt = prevMapRegionStatuses.get(ukName);
+      prevMapRegionStatuses.set(ukName, currSt);
+      if (isFirst || !prevSt || prevSt === currSt) return;
+      maybeSendBrowserNotification(ukName, prevSt, currSt, info);
+      const eventType = currSt === 'green' ? 'alert_off' : (currSt === 'red' ? 'alert_on' : 'partial_on');
+      const rawAt = currSt === 'green' ? info.disabledAt : info.enabledAt;
+      clientTimelineEvents.unshift({
+        id: `cl_${ukName}_${eventType}_${Date.now()}`,
+        eventType,
+        region: ukName,
+        districts: (info.activeDistricts || []).slice(0, 5),
+        at: rawAt || new Date().toISOString()
+      });
+      added = true;
+    });
+    if (added) {
+      const cut = Date.now() - 4 * 3600 * 1000;
+      clientTimelineEvents = clientTimelineEvents.filter((e) => Date.parse(e.at) >= cut).slice(0, 80);
+      try { localStorage.setItem('kray_karta_timeline_v1', JSON.stringify(clientTimelineEvents)); } catch {}
+      renderAlertsTimeline();
+    }
+  }
+
+  function flyToRegionByName(ukName) {
+    if (!map || !ukName) return;
+    if (ukName === 'м. Київ' && kyivMarker) {
+      map.flyTo([50.4501, 30.5234], 9, { duration: 0.7 });
+      kyivMarker.openTooltip();
+    } else if (featureLayersByUkName[ukName]) {
+      const lyr = featureLayersByUkName[ukName];
+      map.fitBounds(lyr.getBounds(), { padding: [30, 30], maxZoom: 8 });
+      if (typeof lyr.openTooltip === 'function') lyr.openTooltip();
+    } else if (REGION_CENTERS[ukName]) {
+      map.flyTo(REGION_CENTERS[ukName], 8, { duration: 0.7 });
+    }
+  }
+
+  function togglePinRegion(ukName) {
+    if (!ukName) return;
+    if (pinnedRegion === ukName) {
+      pinnedRegion = '';
+      try { localStorage.removeItem('kray_karta_pinned_region'); } catch {}
+      showKartaToast(lang === 'en' ? 'Region unpinned' : (lang === 'ru' ? 'Регион откреплён' : 'Регіон відкріплено'));
+    } else {
+      pinnedRegion = ukName;
+      selectedMyRegion = ukName;
+      try { localStorage.setItem('kray_karta_pinned_region', ukName); } catch {}
+      showKartaToast(lang === 'en' ? `⭐ Pinned: ${getShortRegionLabel(ukName)}` : (lang === 'ru' ? `⭐ Закреплён: ${getShortRegionLabel(ukName)}` : `⭐ Закріплено: ${getShortRegionLabel(ukName)}`));
+      if (typeof loadRegionThreats === 'function' && activeChatRegion !== ukName) {
+        loadRegionThreats(ukName);
+      }
+    }
+    renderMapAndList();
+    renderAlertsTimeline();
+    updateNightModeUI();
+  }
+
+  function shareSelectedRegion() {
+    const reg = getMonitoredRegion();
+    const slug = REGION_TO_SLUG[reg] || reg;
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const url = `${base}?region=${encodeURIComponent(slug)}`;
+    if (navigator.share) {
+      navigator.share({ title: document.title, url }).catch(() => {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url)
+        .then(() => showKartaToast(lang === 'en' ? '🔗 Region link copied' : (lang === 'ru' ? '🔗 Ссылка на регион скопирована' : '🔗 Посилання на регіон скопійовано')))
+        .catch(() => showKartaToast(url));
+    } else {
+      showKartaToast(url);
+    }
+  }
+
+  function populateRegionSelects() {
+    const names = Object.keys(REGION_CENTERS).filter((n) => n !== 'м. Севастополь').sort((a, b) => a.localeCompare(b, 'uk'));
+    const html = names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    ['myRegionSelect', 'nightRegionSelect'].forEach((id) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      if (sel.innerHTML !== html) sel.innerHTML = html;
+      const cur = getMonitoredRegion();
+      if (sel.value !== cur && names.includes(cur)) sel.value = cur;
+    });
+  }
+
+  function renderMyRegionBar() {
+    populateRegionSelects();
+    const reg = getMonitoredRegion();
+    const info = (latestAlerts && latestAlerts.regions) ? latestAlerts.regions[reg] : null;
+    const st = info ? info.status : 'green';
+    const pinBtn = document.getElementById('btnPinMyRegion');
+    if (pinBtn) {
+      const isPin = pinnedRegion === reg;
+      pinBtn.classList.toggle('is-pinned', isPin);
+      pinBtn.setAttribute('aria-pressed', isPin ? 'true' : 'false');
+      pinBtn.textContent = isPin ? '★' : '☆';
+    }
+    const pill = document.getElementById('myRegionStatusPill');
+    const stText = document.getElementById('myRegionStatusText');
+    const timerEl = document.getElementById('myRegionTimer');
+    const badgesEl = document.getElementById('myRegionTypeBadges');
+    const lblEl = document.getElementById('i18nMyRegionLabel');
+    if (lblEl) lblEl.textContent = lang === 'en' ? 'My region:' : (lang === 'ru' ? 'Мой регион:' : 'Мій регіон:');
+    if (pill) {
+      pill.classList.remove('is-red', 'is-yellow', 'is-green');
+      pill.classList.add(`is-${st}`);
+    }
+    if (stText) stText.textContent = info ? getStatusLabel(st) : '—';
+    if (timerEl) {
+      const dur = st !== 'green' && info ? formatAlertDuration(info.enabledAt) : '';
+      timerEl.textContent = dur;
+      timerEl.hidden = !dur;
+    }
+    if (badgesEl) {
+      badgesEl.innerHTML = info ? renderTypeBadgesHtml(getRegionAlertBadges(reg, info)) : '';
+    }
+    updateDynamicTabMeta();
+  }
+
+  async function loadAlertsTimeline() {
+    try {
+      const resp = await fetch('/api/alerts-timeline');
+      if (!resp.ok) return;
+      const json = await resp.json();
+      if (json && json.success && Array.isArray(json.events)) {
+        serverTimelineEvents = json.events;
+        renderAlertsTimeline();
+      }
+    } catch {}
+  }
+
+  function renderAlertsTimeline() {
+    const listEl = document.getElementById('alertsTimelineList');
+    const subEl = document.getElementById('timelineCountLabel');
+    const titleEl = document.getElementById('i18nTimelineTitle');
+    const fAll = document.getElementById('tlFilterAll');
+    const fMine = document.getElementById('tlFilterMine');
+    if (!listEl) return;
+    if (titleEl) {
+      titleEl.textContent = lang === 'en'
+        ? '🕒 Events Timeline (last 4h)'
+        : (lang === 'ru' ? '🕒 Хронология событий (последние 4 ч)' : '🕒 Хронологія подій (останні 4 год)');
+    }
+    if (fAll) fAll.textContent = lang === 'en' ? 'All Ukraine' : (lang === 'ru' ? 'Вся Украина' : 'Вся Україна');
+    const monReg = getMonitoredRegion();
+    if (fMine) fMine.textContent = getShortRegionLabel(monReg) || (lang === 'en' ? 'My region' : (lang === 'ru' ? 'Мой регион' : 'Мій регіон'));
+
+    const cut = Date.now() - 4 * 3600 * 1000;
+    const merged = [];
+    const seen = new Set();
+    [...clientTimelineEvents, ...serverTimelineEvents].forEach((ev) => {
+      if (!ev || !ev.at) return;
+      const ms = Date.parse(ev.at);
+      if (!Number.isFinite(ms) || ms < cut) return;
+      const key = `${ev.eventType}|${ev.region}|${ev.kind || ''}|${ev.label || ''}|${Math.floor(ms / 60000)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      merged.push(ev);
+    });
+    merged.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    const filtered = timelineFilter === 'mine'
+      ? merged.filter((e) => e.region === monReg)
+      : merged;
+    if (subEl) {
+      subEl.textContent = lang === 'en' ? `${filtered.length} events` : (lang === 'ru' ? `${filtered.length} событий` : `${filtered.length} подій`);
+    }
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="timeline-empty">${lang === 'en' ? 'No recorded events for this filter in the last 4 hours.' : (lang === 'ru' ? 'За последние 4 часа событий по этому фильтру нет.' : 'За останні 4 години подій за цим фільтром немає.')}</div>`;
+      return;
+    }
+
+    const kindIcons = {
+      ballistic: getThreatIconSvg('ballistic', 17),
+      missile: getThreatIconSvg('missile', 17),
+      banderol: getThreatIconSvg('banderol', 17),
+      kab: getThreatIconSvg('kab', 17),
+      jet_kab: getThreatIconSvg('jet_kab', 17),
+      jet_drone: getThreatIconSvg('jet_drone', 17),
+      drone: getThreatIconSvg('drone', 17),
+      recon: getThreatIconSvg('recon', 17),
+      explosion: '💥',
+      ppo: '🛡️'
+    };
+    listEl.innerHTML = filtered.slice(0, 40).map((ev) => {
+      const tStr = new Date(ev.at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+      let icon = '•';
+      let head = '';
+      let desc = '';
+      if (ev.eventType === 'alert_on') {
+        icon = '🔴';
+        head = `${lang === 'en' ? 'Alert' : (lang === 'ru' ? 'Тревога' : 'Тривога')}: <strong>${escapeHtml(ev.region)}</strong>`;
+      } else if (ev.eventType === 'partial_on') {
+        icon = '🟡';
+        head = `${lang === 'en' ? 'Yellow level' : (lang === 'ru' ? 'Жёлтый уровень' : 'Жовтий рівень')}: <strong>${escapeHtml(ev.region)}</strong>`;
+        if (ev.districts && ev.districts.length) desc = ev.districts.join(', ');
+      } else if (ev.eventType === 'alert_off') {
+        icon = '🟢';
+        head = `${lang === 'en' ? 'All clear' : (lang === 'ru' ? 'Отбой' : 'Відбій')}: <strong>${escapeHtml(ev.region)}</strong>`;
+      } else {
+        icon = kindIcons[ev.kind] || '🛸';
+        head = `<strong>${escapeHtml(ev.label || ev.region || '')}</strong>${ev.region && ev.label && !ev.label.includes(getShortRegionLabel(ev.region)) ? ` · ${escapeHtml(getShortRegionLabel(ev.region))}` : ''}`;
+        if (ev.text) desc = sanitizeChatText(ev.text);
+      }
+      return `
+        <div class="timeline-item is-${escapeHtml(ev.eventType)}" data-tl-region="${escapeHtml(ev.region || '')}">
+          <span class="timeline-time">${tStr}</span>
+          <span class="timeline-icon">${icon}</span>
+          <div class="timeline-body">
+            <div>${head}</div>
+            ${desc ? `<div class="timeline-desc">${escapeHtml(desc)}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    listEl.querySelectorAll('.timeline-item').forEach((row) => {
+      row.addEventListener('click', () => {
+        const reg = row.getAttribute('data-tl-region');
+        if (reg) {
+          flyToRegionByName(reg);
+          const panel = document.getElementById('mapPanel');
+          if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    });
+  }
+
+  function updateNightModeUI() {
+    const overlay = document.getElementById('nightModeOverlay');
+    if (!overlay || overlay.hidden) return;
+    const clockEl = document.getElementById('nightClock');
+    if (clockEl) {
+      clockEl.textContent = new Date().toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' });
+    }
+    populateRegionSelects();
+    const reg = getMonitoredRegion();
+    const info = (latestAlerts && latestAlerts.regions) ? latestAlerts.regions[reg] : null;
+    const st = info ? info.status : 'green';
+    const ring = document.getElementById('nightStatusRing');
+    const lbl = document.getElementById('nightStatusLabel');
+    const timer = document.getElementById('nightStatusTimer');
+    const sum = document.getElementById('nightThreatsSummary');
+    if (ring) {
+      ring.classList.remove('is-red', 'is-yellow', 'is-green');
+      ring.classList.add(`is-${st}`);
+    }
+    if (lbl) {
+      lbl.textContent = st === 'red'
+        ? (lang === 'en' ? 'ALERT' : (lang === 'ru' ? 'ТРЕВОГА' : 'ТРИВОГА'))
+        : (st === 'yellow'
+          ? (lang === 'en' ? 'YELLOW LEVEL' : (lang === 'ru' ? 'ЖЁЛТЫЙ УРОВЕНЬ' : 'ЖОВТИЙ РІВЕНЬ'))
+          : (lang === 'en' ? 'CLEAR' : (lang === 'ru' ? 'СПОКОЙНО' : 'СПОКІЙНО')));
+    }
+    if (timer) {
+      const dur = st !== 'green' && info ? formatAlertDuration(info.enabledAt) : '';
+      timer.textContent = dur;
+      timer.hidden = !dur;
+    }
+    if (sum) {
+      sum.innerHTML = info ? renderTypeBadgesHtml(getRegionAlertBadges(reg, info)) : '';
+    }
+  }
+
+  async function requestNightWakeLock() {
+    const badge = document.getElementById('nightWakeStatus');
+    if (!('wakeLock' in navigator) || typeof navigator.wakeLock.request !== 'function') {
+      if (badge) badge.textContent = lang === 'en' ? '🌙 Dimmer active' : (lang === 'ru' ? '🌙 Диммер активен' : '🌙 Диммер активний');
+      return;
+    }
+    try {
+      nightWakeLock = await navigator.wakeLock.request('screen');
+      if (badge) badge.textContent = lang === 'en' ? '🔆 Screen stays awake' : (lang === 'ru' ? '🔆 Экран не погаснет' : '🔆 Екран не згасне');
+      nightWakeLock.addEventListener('release', () => {
+        nightWakeLock = null;
+      });
+    } catch {
+      if (badge) badge.textContent = lang === 'en' ? '🌙 Dimmer active' : (lang === 'ru' ? '🌙 Диммер активен' : '🌙 Диммер активний');
+    }
+  }
+
+  function setNightMode(open) {
+    const overlay = document.getElementById('nightModeOverlay');
+    const btn = document.getElementById('btnNightMode');
+    if (!overlay) return;
+    nightModeOpen = Boolean(open);
+    overlay.hidden = !nightModeOpen;
+    if (btn) {
+      btn.classList.toggle('is-active', nightModeOpen);
+      btn.setAttribute('aria-pressed', nightModeOpen ? 'true' : 'false');
+    }
+    if (nightModeOpen) {
+      updateNightModeUI();
+      requestNightWakeLock();
+    } else if (nightWakeLock) {
+      nightWakeLock.release().catch(() => {});
+      nightWakeLock = null;
+    }
+  }
+
+  function clearRuler() {
+    rulerPoints = [];
+    if (rulerLayer) rulerLayer.clearLayers();
+    const bar = document.getElementById('rulerResultBar');
+    if (bar && !rulerActive) bar.hidden = true;
+    else if (bar) {
+      bar.innerHTML = `<div class="ruler-top-row"><span>${lang === 'en' ? 'Click point A, then point B' : (lang === 'ru' ? 'Кликните точку A, затем точку B' : 'Натисніть точку A, потім точку B')}</span><button type="button" class="ruler-clear-btn" id="btnRulerClose">✕</button></div>`;
+      bar.hidden = false;
+      const cBtn = document.getElementById('btnRulerClose');
+      if (cBtn) cBtn.addEventListener('click', () => setRulerActive(false));
+    }
+  }
+
+  function setRulerActive(active) {
+    rulerActive = Boolean(active);
+    const btn = document.getElementById('btnMapRuler');
+    const mapEl = document.getElementById('ukraineAlertsMap');
+    if (btn) {
+      btn.classList.toggle('is-active', rulerActive);
+      btn.setAttribute('aria-pressed', rulerActive ? 'true' : 'false');
+    }
+    if (mapEl) mapEl.classList.toggle('is-ruler-active', rulerActive);
+    if (map && map.doubleClickZoom) {
+      if (rulerActive) map.doubleClickZoom.disable();
+      else map.doubleClickZoom.enable();
+    }
+    clearRuler();
+  }
+
+  function handleRulerMapClick(e) {
+    if (!rulerActive || !map || typeof L === 'undefined') return;
+    if (!rulerLayer) rulerLayer = L.layerGroup().addTo(map);
+    if (rulerPoints.length >= 2) {
+      rulerPoints = [];
+      rulerLayer.clearLayers();
+    }
+    rulerPoints.push([e.latlng.lat, e.latlng.lng]);
+    L.marker(e.latlng, {
+      interactive: false,
+      zIndexOffset: 1100,
+      icon: L.divIcon({ className: 'ruler-point-wrap', html: '<div class="ruler-point-dot"></div>', iconSize: [12, 12], iconAnchor: [6, 6] })
+    }).addTo(rulerLayer);
+
+    const bar = document.getElementById('rulerResultBar');
+    if (rulerPoints.length === 1 && bar) {
+      bar.innerHTML = `<div class="ruler-top-row"><span>${lang === 'en' ? 'Now click destination point B' : (lang === 'ru' ? 'Теперь кликните точку B' : 'Тепер натисніть точку B')}</span><button type="button" class="ruler-clear-btn" id="btnRulerReset">${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сброс' : 'Скинути')}</button></div>`;
+      bar.hidden = false;
+      const rBtn = document.getElementById('btnRulerReset');
+      if (rBtn) rBtn.addEventListener('click', clearRuler);
+    } else if (rulerPoints.length === 2) {
+      const [p1, p2] = rulerPoints;
+      L.polyline([p1, p2], { color: '#38bdf8', weight: 2.5, dashArray: '6 6', interactive: false }).addTo(rulerLayer);
+      const km = haversineKm(p1[0], p1[1], p2[0], p2[1]);
+      if (bar) {
+        const rulerTargets = [
+          { kind: 'drone', label: lang === 'en' ? 'Shahed / UAV' : 'БПЛА / Шахед' },
+          { kind: 'jet_drone', label: lang === 'en' ? 'Jet Shahed' : 'Реакт. Шахед' },
+          { kind: 'banderol', label: 'Бандероль' },
+          { kind: 'missile', label: lang === 'en' ? 'Missile' : 'Ракета' },
+          { kind: 'kab', label: 'КАБ' },
+          { kind: 'jet_kab', label: lang === 'en' ? 'Jet KAB' : 'Реакт. КАБ' },
+          { kind: 'ballistic', label: lang === 'en' ? 'Ballistic*' : (lang === 'ru' ? 'Баллистика*' : 'Балістика*') },
+          { kind: 'recon', label: lang === 'en' ? 'Recon UAV' : (lang === 'ru' ? 'Разведчик' : 'Розвідник') }
+        ];
+        const p1InRu = isPointInRussia(p1[0], p1[1]);
+        const p2InRu = isPointInRussia(p2[0], p2[1]);
+        const eitherInRu = p1InRu || p2InRu;
+        const maxRfToPts = eitherInRu ? km : Math.max(getMinLaunchDistKm(p1[0], p1[1], 'ballistic'), getMinLaunchDistKm(p2[0], p2[1], 'ballistic'));
+        const reachable = [];
+        const unreachable = [];
+        rulerTargets.forEach((item) => {
+          const launchKm = eitherInRu
+            ? km
+            : Math.max(getMinLaunchDistKm(p1[0], p1[1], item.kind), getMinLaunchDistKm(p2[0], p2[1], item.kind));
+          const info = getReachabilityInfo(km, item.kind, launchKm);
+          const chip = `<span class="ruler-eta-chip${info.inRange ? '' : ' is-out-of-range'}">${getThreatIconSvg(item.kind, 14)}<span>${item.label}: <strong>${info.text}</strong></span></span>`;
+          if (info.inRange) reachable.push(chip);
+          else unreachable.push(chip);
+        });
+        const reachLbl = lang === 'en' ? 'Can reach' : (lang === 'ru' ? 'Долетят' : 'Долетять');
+        const outLbl = lang === 'en' ? 'Out of range' : (lang === 'ru' ? 'Не долетят' : 'Не долетять');
+        const rfDistSub = eitherInRu
+          ? ''
+          : `<span class="ruler-rf-sub">${lang === 'en' ? 'Nearest RF/TOT launch' : (lang === 'ru' ? 'От ближ. пуска РФ/ТОТ' : 'Від найбл. пуску РФ/ТОТ')}: ~${Math.round(maxRfToPts)} ${lang === 'en' ? 'km' : 'км'}</span>`;
+        const ballisticNote = Math.max(km, maxRfToPts) > 550
+          ? `<div class="ruler-footnote">${lang === 'en' ? '*Iskander-M/KN-23 ~500–550 km; air-launched Kinzhal reaches up to 2,000 km.' : (lang === 'ru' ? '*Искандер-М / KN-23 ~500–550 км; аэробаллистический «Кинжал» (МиГ-31К) — до 2 000 км.' : '*Іскандер-М / KN-23 ~500–550 км; аеробалістичний «Кинджал» (МіГ-31К) — до 2 000 км.')}</div>`
+          : '';
+        bar.innerHTML = `
+          <div class="ruler-top-row">
+            <span class="ruler-dist-val">📏 ${Math.round(km)} ${lang === 'en' ? 'km' : 'км'}</span>
+            <button type="button" class="ruler-clear-btn" id="btnRulerReset">${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сброс' : 'Скинути')}</button>
+          </div>
+          ${rfDistSub}
+          ${reachable.length ? `<div class="ruler-group-lbl is-ok">✅ ${reachLbl} (${reachable.length}):</div><div class="ruler-eta-row">${reachable.join('')}</div>` : ''}
+          ${unreachable.length ? `<div class="ruler-group-lbl is-out">⛔ ${outLbl} (${unreachable.length}):</div><div class="ruler-eta-row">${unreachable.join('')}</div>` : ''}
+          ${ballisticNote}`;
+        bar.hidden = false;
+        const rBtn = document.getElementById('btnRulerReset');
+        if (rBtn) rBtn.addEventListener('click', clearRuler);
+      }
+    }
+  }
+
+  // === Semi-Transparent Split-Flap Truce Timer (same style as /svitlo-dnipro/) ===
+  const TRUCE_WINDOWS = [
+    {
+      start: '2026-12-24T00:00:00+02:00',
+      end: '2026-12-26T23:59:59+02:00',
+      uk: '24–26 грудня',
+      ru: '24–26 декабря',
+      en: 'Dec 24–26'
+    },
+    {
+      start: '2026-12-31T00:00:00+02:00',
+      end: '2027-01-02T23:59:59+02:00',
+      uk: '31 грудня – 2 січня',
+      ru: '31 декабря – 2 января',
+      en: 'Dec 31 – Jan 2'
+    },
+    {
+      start: '2027-01-06T00:00:00+02:00',
+      end: '2027-01-08T23:59:59+02:00',
+      uk: '6–8 січня',
+      ru: '6–8 января',
+      en: 'Jan 6–8'
+    }
+  ];
+
+  let truceDismissed = false;
+
+  function renderSplitFlapTimer(container, totalSec, labels) {
+    const safeSec = Math.max(0, Math.floor(totalSec));
+    const days = Math.floor(safeSec / 86400);
+    const hrs = Math.floor((safeSec % 86400) / 3600);
+    const mins = Math.floor((safeSec % 3600) / 60);
+    const secs = safeSec % 60;
+    const pad2 = (n) => String(Math.min(99, n)).padStart(2, '0');
+    const dStr = pad2(days);
+    const hStr = pad2(hrs);
+    const mStr = pad2(mins);
+    const sStr = pad2(secs);
+    const digits = [dStr[0], dStr[1], hStr[0], hStr[1], mStr[0], mStr[1], sStr[0], sStr[1]];
+
+    const existingCards = container.querySelectorAll('.kt-flip');
+    const existingLabels = container.querySelectorAll('.flip-unit-label');
+    if (existingCards.length === 8 && existingLabels.length === 4) {
+      digits.forEach((d, idx) => {
+        const card = existingCards[idx];
+        const oldVal = card.dataset.val;
+        if (oldVal === d) return;
+        card.dataset.val = d;
+        if (card._flipTimer) {
+          clearTimeout(card._flipTimer);
+          card._flipTimer = null;
+        }
+        const topSpan = card.querySelector('.kt-top > span');
+        const botSpan = card.querySelector('.kt-bot > span');
+        card.querySelectorAll('.kt-flap-t, .kt-flap-b').forEach((n) => n.remove());
+        if (document.hidden) {
+          if (topSpan) topSpan.textContent = d;
+          if (botSpan) botSpan.textContent = d;
+          return;
+        }
+        if (topSpan) topSpan.textContent = d;
+        if (botSpan) botSpan.textContent = oldVal;
+        const flapT = document.createElement('div');
+        flapT.className = 'kt-flap-t';
+        flapT.innerHTML = `<span>${oldVal}</span>`;
+        const flapB = document.createElement('div');
+        flapB.className = 'kt-flap-b';
+        flapB.innerHTML = `<span>${d}</span>`;
+        card.appendChild(flapT);
+        card.appendChild(flapB);
+        card._flipTimer = setTimeout(() => {
+          if (botSpan) botSpan.textContent = d;
+          flapT.remove();
+          flapB.remove();
+          card._flipTimer = null;
+        }, 480);
+      });
+      labels.forEach((lbl, idx) => {
+        if (existingLabels[idx].textContent !== lbl) existingLabels[idx].textContent = lbl;
+      });
+      return;
+    }
+
+    const makeCard = (val) => `
+      <div class="kt-flip" data-val="${val}">
+        <div class="kt-top"><span>${val}</span></div>
+        <div class="kt-bot"><span>${val}</span></div>
+      </div>`;
+
+    container.innerHTML = `
+      <div class="flip-timer" aria-label="${dStr}:${hStr}:${mStr}:${sStr}">
+        <div class="flip-unit">
+          <div class="flip-pair">${makeCard(digits[0])}${makeCard(digits[1])}</div>
+          <span class="flip-unit-label">${labels[0]}</span>
+        </div>
+        <div class="flip-unit">
+          <div class="flip-pair">${makeCard(digits[2])}${makeCard(digits[3])}</div>
+          <span class="flip-unit-label">${labels[1]}</span>
+        </div>
+        <div class="flip-unit">
+          <div class="flip-pair">${makeCard(digits[4])}${makeCard(digits[5])}</div>
+          <span class="flip-unit-label">${labels[2]}</span>
+        </div>
+        <div class="flip-unit">
+          <div class="flip-pair">${makeCard(digits[6])}${makeCard(digits[7])}</div>
+          <span class="flip-unit-label">${labels[3]}</span>
+        </div>
+      </div>`;
+  }
+
+  function updateTruceTimer() {
+    const card = document.getElementById('truceTimerCard');
+    const display = document.getElementById('truceTimerDisplay');
+    const titleEl = document.getElementById('truceTimerTitle');
+    if (!card || !display || !titleEl) return;
+    if (truceDismissed) {
+      card.hidden = true;
+      return;
+    }
+
+    const nowMs = Date.now();
+    const parsed = TRUCE_WINDOWS.map((w) => ({
+      ...w,
+      sMs: Date.parse(w.start),
+      eMs: Date.parse(w.end)
+    }));
+    const activeWin = parsed.find((w) => nowMs >= w.sMs && nowMs <= w.eMs) || null;
+    const nextWin = parsed.find((w) => nowMs < w.sMs) || null;
+
+    if (!activeWin && !nextWin) {
+      card.hidden = true;
+      return;
+    }
+
+    const l = lang === 'en' ? 'en' : (lang === 'ru' ? 'ru' : 'uk');
+    const labels = l === 'en'
+      ? ['days', 'hours', 'min', 'sec']
+      : (l === 'ru' ? ['дней', 'часов', 'минут', 'секунд'] : ['днів', 'годин', 'хвилин', 'секунд']);
+
+    const isActive = Boolean(activeWin);
+    const targetMs = isActive ? activeWin.eMs : nextWin.sMs;
+    titleEl.textContent = isActive
+      ? (l === 'en' ? 'Until truce ends' : (l === 'ru' ? 'До окончания перемирия' : "До закінчення перемир'я"))
+      : (l === 'en' ? 'Until truce' : (l === 'ru' ? 'До перемирия' : "До перемир'я"));
+    card.classList.toggle('is-active-truce', isActive);
+
+    const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
+    renderSplitFlapTimer(display, diffSec, labels);
+    card.hidden = false;
+  }
+
+  function initTruceTimer() {
+    const closeBtn = document.getElementById('btnCloseTruceTimer');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        truceDismissed = true;
+        const card = document.getElementById('truceTimerCard');
+        if (card) card.hidden = true;
+      });
+    }
+    updateTruceTimer();
+    setInterval(updateTruceTimer, 1000);
+  }
+
+  function initEnhancedControls() {
+    if (urlRegionParam) {
+      const preMatch = resolveRegionFromParam(urlRegionParam);
+      if (preMatch) selectedMyRegion = preMatch;
+    }
+    renderMyRegionBar();
+    const mySel = document.getElementById('myRegionSelect');
+    if (mySel) {
+      mySel.addEventListener('change', () => {
+        selectedMyRegion = mySel.value;
+        renderMyRegionBar();
+        renderAlertsTimeline();
+        flyToRegionByName(selectedMyRegion);
+        if (typeof loadRegionThreats === 'function' && activeChatRegion !== selectedMyRegion) {
+          loadRegionThreats(selectedMyRegion);
+        }
+      });
+    }
+    const nightSel = document.getElementById('nightRegionSelect');
+    if (nightSel) {
+      nightSel.addEventListener('change', () => {
+        selectedMyRegion = nightSel.value;
+        renderMyRegionBar();
+        updateNightModeUI();
+      });
+    }
+    const pinBtn = document.getElementById('btnPinMyRegion');
+    if (pinBtn) pinBtn.addEventListener('click', () => togglePinRegion(getMonitoredRegion()));
+
+    const shareBtn = document.getElementById('btnShareRegion');
+    if (shareBtn) shareBtn.addEventListener('click', shareSelectedRegion);
+
+    const notifBtn = document.getElementById('btnBrowserNotif');
+    if (notifBtn) {
+      notifBtn.classList.toggle('is-active', browserNotifEnabled);
+      notifBtn.setAttribute('aria-pressed', browserNotifEnabled ? 'true' : 'false');
+      notifBtn.addEventListener('click', async () => {
+        if (typeof Notification === 'undefined') {
+          showKartaToast(lang === 'en' ? 'Browser notifications not supported' : (lang === 'ru' ? 'Браузер не поддерживает уведомления' : 'Браузер не підтримує сповіщення'));
+          return;
+        }
+        if (browserNotifEnabled) {
+          browserNotifEnabled = false;
+          try { localStorage.setItem('kray_karta_notif_enabled', '0'); } catch {}
+          notifBtn.classList.remove('is-active');
+          notifBtn.setAttribute('aria-pressed', 'false');
+          showKartaToast(lang === 'en' ? 'Notifications disabled' : (lang === 'ru' ? 'Уведомления выключены' : 'Сповіщення вимкнено'));
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          browserNotifEnabled = true;
+          try { localStorage.setItem('kray_karta_notif_enabled', '1'); } catch {}
+          notifBtn.classList.add('is-active');
+          notifBtn.setAttribute('aria-pressed', 'true');
+          showKartaToast(lang === 'en' ? `🔔 Alerts enabled for ${getShortRegionLabel(getMonitoredRegion())}` : (lang === 'ru' ? `🔔 Уведомления включены: ${getShortRegionLabel(getMonitoredRegion())}` : `🔔 Сповіщення увімкнено: ${getShortRegionLabel(getMonitoredRegion())}`));
+        } else {
+          showKartaToast(lang === 'en' ? 'Allow notifications in browser settings' : (lang === 'ru' ? 'Разрешите уведомления в настройках браузера' : 'Дозвольте сповіщення в налаштуваннях браузера'));
+        }
+      });
+    }
+
+    const rulerBtn = document.getElementById('btnMapRuler');
+    if (rulerBtn) rulerBtn.addEventListener('click', () => setRulerActive(!rulerActive));
+
+    const nightBtn = document.getElementById('btnNightMode');
+    if (nightBtn) nightBtn.addEventListener('click', () => setNightMode(!nightModeOpen));
+    const exitNightBtn = document.getElementById('btnExitNightMode');
+    if (exitNightBtn) exitNightBtn.addEventListener('click', () => setNightMode(false));
+
+    const dimmer = document.getElementById('nightDimmerSlider');
+    const dimVal = document.getElementById('nightDimmerValue');
+    const nightInner = document.getElementById('nightModeInner');
+    if (dimmer && nightInner) {
+      dimmer.addEventListener('input', () => {
+        const v = Number(dimmer.value) || 70;
+        nightInner.style.opacity = String(v / 100);
+        if (dimVal) dimVal.textContent = `${v}%`;
+      });
+    }
+
+    document.querySelectorAll('.timeline-filter-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        timelineFilter = b.getAttribute('data-tl-filter') || 'all';
+        document.querySelectorAll('.timeline-filter-btn').forEach((x) => x.classList.toggle('is-active', x === b));
+        renderAlertsTimeline();
+      });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && nightModeOpen && !nightWakeLock) {
+        requestNightWakeLock();
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/karta-trevog/sw.js', { scope: '/karta-trevog/' }).catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const instBtn = document.getElementById('btnInstallPwa');
+      if (instBtn) instBtn.hidden = false;
+    });
+    const instBtn = document.getElementById('btnInstallPwa');
+    if (instBtn) {
+      instBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch {}
+        deferredInstallPrompt = null;
+        instBtn.hidden = true;
+      });
+    }
+
+    initTruceTimer();
+
+    setInterval(() => {
+      const reg = getMonitoredRegion();
+      const info = (latestAlerts && latestAlerts.regions) ? latestAlerts.regions[reg] : null;
+      const timerEl = document.getElementById('myRegionTimer');
+      if (timerEl && info && info.status !== 'green') {
+        const dur = formatAlertDuration(info.enabledAt);
+        timerEl.textContent = dur;
+        timerEl.hidden = !dur;
+      }
+      document.querySelectorAll('[data-timer-iso]').forEach((el) => {
+        const iso = el.getAttribute('data-timer-iso');
+        if (iso) el.textContent = formatAlertDuration(iso);
+      });
+      if (nightModeOpen) updateNightModeUI();
+      updateDynamicTabMeta();
+    }, 1000);
+  }
 
   function renderCenterLabels() {
     if (!map || typeof L === 'undefined') return;
@@ -430,6 +1531,7 @@
     map.on('zoomend', () => {
       renderSettlementLabels();
     });
+    map.on('click', handleRulerMapClick);
   }
 
   function getDisplayName(props) {
@@ -450,12 +1552,18 @@
     const distInfo = (alertInfo && alertInfo.activeDistricts && alertInfo.activeDistricts.length > 0 && st === 'yellow')
       ? `<div style="font-size:11.5px; color:#fcd34d; margin-top:3px; max-width:240px; white-space:normal;">${alertInfo.activeDistricts.slice(0, 4).join(', ')}${alertInfo.activeDistricts.length > 4 ? ` (+${alertInfo.activeDistricts.length - 4})` : ''}</div>`
       : '';
+    const dur = (st !== 'green' && alertInfo && alertInfo.enabledAt) ? formatAlertDuration(alertInfo.enabledAt) : '';
+    const durHtml = dur ? ` <span style="color:#e2e8f0; font-weight:700; font-variant-numeric:tabular-nums;">· ${dur}</span>` : '';
+    const ukNameMatch = Object.keys(REGION_CENTERS).find((n) => n === displayName || (latestAlerts && latestAlerts.regions && latestAlerts.regions[n] === alertInfo)) || displayName;
+    const typeBadges = alertInfo ? getRegionAlertBadges(ukNameMatch, alertInfo) : [];
+    const typeHtml = typeBadges.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${renderTypeBadgesHtml(typeBadges)}</div>` : '';
     const timeStr = (alertInfo && alertInfo.changed && !alertInfo.changed.startsWith('1970-'))
       ? `<div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">${alertInfo.changed}</div>`
       : '';
     return `
       <strong>${displayName}</strong><br>
-      <span style="color:${badgeColor}; font-weight:700;">● ${getStatusLabel(st)}</span>
+      <span style="color:${badgeColor}; font-weight:700;">● ${getStatusLabel(st)}</span>${durHtml}
+      ${typeHtml}
       ${distInfo}
       ${timeStr}
     `;
@@ -569,6 +1677,7 @@
             className: 'alert-tooltip'
           });
           layer.on('click', () => {
+            if (rulerActive) return;
             map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 8 });
           });
         }
@@ -625,6 +1734,7 @@
               className: 'alert-tooltip'
             });
             layer.on('click', () => {
+              if (rulerActive) return;
               map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 9 });
             });
           }
@@ -741,38 +1851,54 @@
 
     const orderWeight = { red: 0, yellow: 1, green: 2 };
     listItems.sort((a, b) => {
+      const ap = a.ukName === pinnedRegion ? -1 : 0;
+      const bp = b.ukName === pinnedRegion ? -1 : 0;
+      if (ap !== bp) return ap - bp;
       const diff = orderWeight[a.status] - orderWeight[b.status];
       return diff !== 0 ? diff : a.displayName.localeCompare(b.displayName);
     });
 
     const listContainer = document.getElementById('regionsList');
-    listContainer.innerHTML = '';
-    listItems.forEach(item => {
-      const row = document.createElement('div');
-      row.className = `region-item is-${item.status}`;
-      const distCount = (item.activeDistricts && item.activeDistricts.length > 0 && item.totalDistricts > 0)
-        ? `${item.activeDistricts.length} / ${item.totalDistricts} ${dict.raionsLabel}`
-        : '';
-      const metaText = distCount || (item.changed && !item.changed.startsWith('1970-') ? item.changed : '—');
-      row.innerHTML = `
-        <div>
-          <div class="region-name">${item.displayName}</div>
-          <div class="region-meta">${metaText}</div>
-        </div>
-        <span class="region-badge badge-${item.status}">${getStatusLabel(item.status)}</span>
-      `;
-      row.addEventListener('click', () => {
-        if (item.ukName === 'м. Київ' && kyivMarker) {
-          map.flyTo([50.4501, 30.5234], 9, { duration: 0.7 });
-          kyivMarker.openTooltip();
-        } else if (featureLayersByUkName[item.ukName]) {
-          const lyr = featureLayersByUkName[item.ukName];
-          map.fitBounds(lyr.getBounds(), { padding: [30, 30], maxZoom: 8 });
-          lyr.openTooltip();
+    if (listContainer) {
+      listContainer.innerHTML = '';
+      listItems.forEach(item => {
+        const row = document.createElement('div');
+        row.className = `region-item is-${item.status}`;
+        const distCount = (item.activeDistricts && item.activeDistricts.length > 0 && item.totalDistricts > 0)
+          ? `${item.activeDistricts.length} / ${item.totalDistricts} ${dict.raionsLabel}`
+          : '';
+        const durTxt = item.status !== 'green' && item.enabledAt ? formatAlertDuration(item.enabledAt) : '';
+        const timerSpan = durTxt && item.enabledAt && !String(item.enabledAt).startsWith('2022-')
+          ? ` · <span data-timer-iso="${escapeHtml(item.enabledAt)}">${durTxt}</span>`
+          : (durTxt ? ` · ${durTxt}` : '');
+        const metaText = (distCount || (item.changed && !item.changed.startsWith('1970-') ? item.changed : '—')) + timerSpan;
+        const badges = renderTypeBadgesHtml(getRegionAlertBadges(item.ukName, item));
+        const isPin = pinnedRegion === item.ukName;
+        row.innerHTML = `
+          <div>
+            <div class="region-name"><button type="button" class="legend-pin-mini${isPin ? ' is-pinned' : ''}" data-pin-region="${escapeHtml(item.ukName)}" title="Pin">${isPin ? '★' : '☆'}</button> ${item.displayName}</div>
+            <div class="region-meta">${metaText}</div>
+            ${badges ? `<div class="my-region-badges" style="margin-top:4px;">${badges}</div>` : ''}
+          </div>
+          <span class="region-badge badge-${item.status}">${getStatusLabel(item.status)}</span>
+        `;
+        const pBtn = row.querySelector('[data-pin-region]');
+        if (pBtn) {
+          pBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            togglePinRegion(item.ukName);
+          });
         }
+        row.addEventListener('click', () => {
+          flyToRegionByName(item.ukName);
+        });
+        listContainer.appendChild(row);
       });
-      listContainer.appendChild(row);
-    });
+    }
+
+    recordClientTransitions(regionsMap);
+    renderMyRegionBar();
+    updateNightModeUI();
 
     const syncEl = document.getElementById('syncTimeLabel');
     if (syncEl) {
@@ -812,6 +1938,7 @@
           if (typeof window.renderThreatCharts === 'function') window.renderThreatCharts();
         }
       }
+      loadAlertsTimeline();
     } catch (e) {
       console.error('Failed to fetch air alerts:', e);
     }
@@ -872,6 +1999,16 @@
         '<rect x="14.9" y="2.6" width="2.2" height="1.8" rx="0.6" fill="#cbd5e1"/>' +
         '<path d="M11.8 10.6H20.2" stroke="#94a3b8" stroke-width="0.9"/>' +
         '<rect x="14.8" y="12.8" width="2.4" height="11.6" rx="0.6" fill="#334155" stroke="#c084fc" stroke-width="0.85"/>';
+    } else if (kind === 'jet_kab') {
+      // Jet-assisted KAB (UMPK-PD / UMPB-5 / Grom-E1): compact glide bomb + booster nozzle & glowing magenta/orange plume
+      inner =
+        '<path d="M14.4 25.6L16 31.4L17.6 25.6Z" fill="#f97316"/>' +
+        '<path d="M15.1 25.6L16 29.4L16.9 25.6Z" fill="#fef08a"/>' +
+        '<path d="M12.2 12.8L4.8 15.8L5.4 18.2L12.6 16.4ZM19.8 12.8L27.2 15.8L26.6 18.2L19.4 16.4Z" fill="#581c87" stroke="#f0abfc" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<path d="M14 22.4L9.8 25L10.4 26.8L14.3 25.2ZM18 22.4L22.2 25L21.6 26.8L17.7 25.2Z" fill="#3b0764" stroke="#e879f9" stroke-width="1.1" stroke-linejoin="round"/>' +
+        '<path d="M16 3.4C18.6 3.8 20.1 7.2 20.1 12C20.1 17.6 18.8 22 17.3 25.6H14.7C13.2 22 11.9 17.6 11.9 12C11.9 7.2 13.4 3.8 16 3.4Z" fill="#1e1b4b" stroke="#f5d0fe" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<rect x="14.9" y="2.2" width="2.2" height="1.6" rx="0.6" fill="#f5d0fe"/>' +
+        '<rect x="14.7" y="11.8" width="2.6" height="11.2" rx="0.7" fill="#581c87" stroke="#e879f9" stroke-width="0.9"/>';
     } else if (kind === 'banderol') {
       // S8000 Banderol: sleek mini-cruise munition, swept folding wings, dorsal turbojet inlet pod, amber jet plume
       inner =
@@ -1007,7 +2144,7 @@
         [{ uk: 'Загальна вага', ru: 'Общий вес', en: 'Total weight' }, '500–1 550 кг'],
         [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '250–1 500 кг'],
         [{ uk: 'Розмах крил', ru: 'Размах крыльев', en: 'Wingspan' }, '~2.0 м (УМПК)'],
-        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '600–900 км/год'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '600–800 км/год'],
         [{ uk: 'Дальність', ru: 'Дальность', en: 'Range' }, '40–80 км'],
         [{ uk: 'Носій', ru: 'Носитель', en: 'Carrier' }, 'Су-34 / Су-35']
       ],
@@ -1015,6 +2152,24 @@
         uk: 'Велика маса вибухівки. Загроза передусім для прифронтових та прикордонних громад.',
         ru: 'Большая масса взрывчатки. Угроза прежде всего для прифронтовых и приграничных громад.',
         en: 'Heavy explosive payload targeting frontline and border communities.'
+      }
+    },
+    jet_kab: {
+      photo: '/karta-trevog/media/threats/kab.jpg',
+      title: { uk: 'Реактивний КАБ (УМПК-ПД / УМПБ-5 / Грім-Е1)', ru: 'Реактивный КАБ (УМПК-ПД / УМПБ-5 / Гром-Э1)', en: 'Jet-Assisted Guided Bomb (Jet KAB)' },
+      sub: { uk: 'Плануюча авіабомба з реактивним прискорювачем', ru: 'Планирующая авиабомба с реактивным ускорителем', en: 'Rocket/jet-boosted gliding bomb' },
+      svg: getThreatIconSvg('jet_kab', 100),
+      rows: [
+        [{ uk: 'Загальна вага', ru: 'Общий вес', en: 'Total weight' }, '500–600 кг'],
+        [{ uk: 'Бойова частина', ru: 'Боевая часть', en: 'Warhead' }, '250–315 кг'],
+        [{ uk: 'Швидкість', ru: 'Скорость', en: 'Speed' }, '800–1 050 км/год'],
+        [{ uk: 'Дальність', ru: 'Дальность', en: 'Range' }, 'до 300 км'],
+        [{ uk: 'Носій', ru: 'Носитель', en: 'Carrier' }, 'Су-34 / Су-35']
+      ],
+      note: {
+        uk: 'Має значно більшу дальність, ніж звичайний КАБ — може досягати тилових міст далеко від лінії фронту.',
+        ru: 'Имеет значительно большую дальность, чем обычный КАБ — может достигать тыловых городов далеко от линии фронта.',
+        en: 'Much longer reach than a standard glide bomb; can threaten deeper rear cities.'
       }
     },
     recon: {
@@ -1047,6 +2202,25 @@
     const rowsHtml = spec.rows.map(([kObj, v]) =>
       `<div class="threat-specs-row"><span class="threat-specs-k">${escapeHtml(kObj[l])}</span><span class="threat-specs-v">${escapeHtml(v)}</span></div>`
     ).join('');
+    let distHtml = '';
+    const origin = getDistanceOrigin();
+    if (origin && Array.isArray(latestThreats) && latestThreats.length) {
+      let nearest = null;
+      let nearestKm = Infinity;
+      latestThreats.forEach((t) => {
+        if (!t || t.kind !== kind || !Array.isArray(t.to) || t.to.length < 2) return;
+        const km = haversineKm(origin.coords[0], origin.coords[1], Number(t.to[0]), Number(t.to[1]));
+        if (km < nearestKm) { nearestKm = km; nearest = t; }
+      });
+      if (nearest && Number.isFinite(nearestKm)) {
+        const rInfo = getReachabilityInfo(nearestKm, kind);
+        const noteLbl = l === 'en' ? 'approx. straight-line distance' : (l === 'ru' ? 'ориентировочно по прямой' : 'орієнтовно по прямій');
+        const toLbl = l === 'en' ? 'to' : (l === 'ru' ? 'до' : 'до');
+        const nearestLbl = l === 'en' ? 'Nearest active' : (l === 'ru' ? 'Ближайшая цель' : 'Найближча ціль');
+        const etaText = rInfo.inRange ? rInfo.text : `<span style="color:#fca5a5;">${rInfo.text}</span>`;
+        distHtml = `<div class="threat-specs-dist">📏 ${nearestLbl} (${escapeHtml(nearest.label || '')}) ${toLbl} ${escapeHtml(origin.label)}: <strong>~${Math.round(nearestKm)} км</strong> (${etaText})<br><span style="opacity:.75;font-size:11px;">${noteLbl}</span></div>`;
+      }
+    }
     modalEl.innerHTML = `
       <div class="threat-specs-card">
         <div class="threat-specs-head">
@@ -1062,6 +2236,7 @@
         </div>
         <div class="threat-specs-body">
           ${rowsHtml}
+          ${distHtml}
           <div class="threat-specs-note">${escapeHtml(spec.note[l])}</div>
         </div>
       </div>
@@ -1077,6 +2252,8 @@
     if (e.key === 'Escape') {
       const modalEl = document.getElementById('threatSpecsModal');
       if (modalEl && !modalEl.hidden) modalEl.hidden = true;
+      if (nightModeOpen) setNightMode(false);
+      if (rulerActive) setRulerActive(false);
     }
   });
 
@@ -1104,6 +2281,77 @@
       }
     }
     return false;
+  }
+
+  function isPointInUkraine(lat, lng) {
+    if (!geoData || !Array.isArray(geoData.features)) return false;
+    for (const f of geoData.features) {
+      const g = f && f.geometry;
+      if (!g) continue;
+      if (g.type === 'Polygon' && g.coordinates?.[0]) {
+        if (ptInRing(lng, lat, g.coordinates[0])) return true;
+      } else if (g.type === 'MultiPolygon' && Array.isArray(g.coordinates)) {
+        for (const poly of g.coordinates) {
+          if (poly?.[0] && ptInRing(lng, lat, poly[0])) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function isPointInRussia(lat, lng) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+    if (isPointInUkraine(lat, lng)) return false;
+    // Eastern / Northeastern / Southeastern Russian launch sectors (excludes Belarus, EU, western Black Sea)
+    return (
+      (lat >= 51.2 && lng >= 32.0) ||
+      (lat >= 49.5 && lng >= 35.4) ||
+      (lat >= 46.8 && lng >= 36.4) ||
+      (lat >= 43.2 && lng >= 36.6) ||
+      lng >= 39.8
+    );
+  }
+
+  function getLauncherIconSvg(kind, deg) {
+    const isMissileGroup = kind === 'missile' || kind === 'ballistic' || kind === 'banderol';
+    const isKab = kind === 'kab' || kind === 'jet_kab';
+    const flip = deg < 0 ? 'scaleX(-1)' : '';
+    if (isMissileGroup) {
+      // Tactical mobile TEL missile launcher silhouette with raised launch tube & muzzle flare
+      const accent = kind === 'ballistic' ? '#ef4444' : (kind === 'banderol' ? '#f59e0b' : '#f97316');
+      return `<svg viewBox="0 0 36 36" width="30" height="30" style="transform:${flip};filter:drop-shadow(0 0 6px ${accent}99);" aria-hidden="true">
+        <rect x="4" y="23" width="26" height="6" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.3"/>
+        <circle cx="9" cy="29.5" r="2.6" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.2"/>
+        <circle cx="17" cy="29.5" r="2.6" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.2"/>
+        <circle cx="25" cy="29.5" r="2.6" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.2"/>
+        <path d="M23 23 L29 23 L30 18.5 L25 18.5 Z" fill="#334155" stroke="#cbd5e1" stroke-width="1.1"/>
+        <rect x="26" y="19.8" width="2.8" height="2" rx="0.4" fill="#38bdf8" fill-opacity="0.85"/>
+        <g transform="rotate(-38 11 23)">
+          <rect x="8" y="6" width="6.5" height="17" rx="1.5" fill="#0f172a" stroke="#f8fafc" stroke-width="1.3"/>
+          <rect x="9.3" y="9" width="3.9" height="10" rx="0.8" fill="${accent}"/>
+          <polygon points="8,6 11.25,2 14.5,6" fill="#f8fafc"/>
+        </g>
+        <circle cx="21.5" cy="9" r="3" fill="${accent}" fill-opacity="0.9"/>
+        <circle cx="21.5" cy="9" r="1.4" fill="#fff"/>
+      </svg>`;
+    }
+    if (isKab) {
+      // Tactical airfield / bomber launch chevron marker
+      return `<svg viewBox="0 0 36 36" width="28" height="28" style="filter:drop-shadow(0 0 6px #c084fc99);" aria-hidden="true">
+        <rect x="5" y="19" width="26" height="8" rx="3" fill="#1e293b" stroke="#c084fc" stroke-width="1.3"/>
+        <path d="M18 5 L25 18 H20.5 V23 H15.5 V18 H11 Z" fill="#a855f7" stroke="#f8fafc" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg>`;
+    }
+    // UAV / Shahed catapult launch ramp silhouette
+    const uavAccent = kind === 'jet_drone' ? '#f97316' : '#facc15';
+    return `<svg viewBox="0 0 36 36" width="28" height="28" style="transform:${flip};filter:drop-shadow(0 0 6px ${uavAccent}88);" aria-hidden="true">
+      <line x1="6" y1="28" x2="30" y2="28" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+      <line x1="10" y1="28" x2="10" y2="21" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+      <line x1="8" y1="24" x2="29" y2="11" stroke="#f8fafc" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="22" y1="28" x2="22" y2="16" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"/>
+      <polygon points="27,9 33,8 29,14" fill="${uavAccent}" stroke="#fff" stroke-width="0.9"/>
+      <circle cx="29" cy="11" r="2.2" fill="#ef4444" fill-opacity="0.9"/>
+    </svg>`;
   }
 
   function isThreatInActiveAlertZone(thr) {
@@ -1171,6 +2419,11 @@
         key: 'kab',
         title: isEn ? 'KAB' : (isRu ? 'КАБ' : 'КАБ'),
         svg: getThreatIconSvg('kab', 18)
+      },
+      {
+        key: 'jet_kab',
+        title: isEn ? 'Jet KAB' : 'Реакт. КАБ',
+        svg: getThreatIconSvg('jet_kab', 18)
       },
       {
         key: 'recon',
@@ -1452,10 +2705,17 @@
 
       const bodyHtml = items.length > 0
         ? `<div class="legend-detail-pills">${items.map((item) => {
+            const info = regionsMap[item.ukName];
             const distHtml = (statusKey === 'yellow' && item.activeDistricts.length > 0)
               ? `<span class="legend-detail-dist">(${escapeHtml(item.activeDistricts.join(', '))})</span>`
               : '';
-            return `<button type="button" class="legend-detail-pill is-${statusKey}" data-legend-region="${escapeHtml(item.ukName)}">${escapeHtml(item.dispName)}${distHtml}</button>`;
+            const durTxt = (statusKey !== 'green' && info && info.enabledAt && !String(info.enabledAt).startsWith('2022-'))
+              ? `<span class="legend-pill-timer" data-timer-iso="${escapeHtml(info.enabledAt)}">${formatAlertDuration(info.enabledAt)}</span>`
+              : '';
+            const badges = (statusKey !== 'green' && info) ? getRegionAlertBadges(item.ukName, info) : [];
+            const badgeIconHtml = badges.length ? ` ${badges.map((b) => `<span title="${escapeHtml(b.label)}">${b.icon}</span>`).join('')}` : '';
+            const isPin = pinnedRegion === item.ukName;
+            return `<span class="legend-pill-wrap"><button type="button" class="legend-pin-mini${isPin ? ' is-pinned' : ''}" data-pin-region="${escapeHtml(item.ukName)}" title="Pin">${isPin ? '★' : '☆'}</button><button type="button" class="legend-detail-pill is-${statusKey}" data-legend-region="${escapeHtml(item.ukName)}">${escapeHtml(item.dispName)}${distHtml}${durTxt}${badgeIconHtml}</button></span>`;
           }).join('')}</div>`
         : `<div class="legend-detail-empty">${escapeHtml(emptyMsg)}</div>`;
 
@@ -1467,14 +2727,17 @@
         ${bodyHtml}
       `;
 
+      panelEl.querySelectorAll('[data-pin-region]').forEach((pBtn) => {
+        pBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePinRegion(pBtn.getAttribute('data-pin-region'));
+          renderLegendDetailPanel();
+        });
+      });
       panelEl.querySelectorAll('[data-legend-region]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const ukName = btn.getAttribute('data-legend-region');
-          const layer = ukName ? featureLayersByUkName[ukName] : null;
-          if (layer && map) {
-            map.fitBounds(layer.getBounds(), { padding: [36, 36], maxZoom: 9 });
-            if (typeof layer.openTooltip === 'function') layer.openTooltip();
-          }
+          flyToRegionByName(ukName);
         });
       });
     }
@@ -1541,7 +2804,7 @@
         if (top.kind === 'ballistic') threatMsg = `Увага! Загроза балістики! ${activeChatRegion}. Негайно в укриття!`;
         else if (top.kind === 'missile') threatMsg = `Увага! Зафіксовано ракету! ${activeChatRegion}. Пройдіть в укриття!`;
         else if (top.kind === 'banderol') threatMsg = `Увага! Зафіксовано Бандероль! ${activeChatRegion}. Пройдіть в укриття!`;
-        else if (top.kind === 'kab') threatMsg = `Увага! Загроза керованих авіабомб! ${activeChatRegion}.`;
+        else if (top.kind === 'kab' || top.kind === 'jet_kab') threatMsg = `Увага! Загроза ${top.kind === 'jet_kab' ? 'реактивних ' : ''}керованих авіабомб! ${activeChatRegion}.`;
         else if (top.kind === 'jet_drone') threatMsg = `Увага! Реактивний безпілотник! ${activeChatRegion}.`;
         else if (top.kind === 'drone') threatMsg = `Увага! Ударний безпілотник! ${activeChatRegion}.`;
         else if (top.kind === 'explosion') threatMsg = `Увага! Зафіксовано вибухи! ${activeChatRegion}.`;
@@ -1613,6 +2876,7 @@
     if (activeLegendDetail === 'threats' || activeLegendDetail === 'forecast') renderLegendDetailPanel();
 
     const coordSlotCount = new Map();
+    const ruLaunchers = new Map();
 
     const isInitialThreatRender = renderedThreatSnapshots.size === 0;
 
@@ -1637,7 +2901,8 @@
       const isBallistic = thr.kind === 'ballistic';
       const isBanderol = thr.kind === 'banderol';
       const isMissile = thr.kind === 'missile';
-      const isKab = thr.kind === 'kab';
+      const isJetKab = thr.kind === 'jet_kab';
+      const isKab = thr.kind === 'kab' || isJetKab;
       const isRecon = thr.kind === 'recon';
       const isJetDrone = thr.kind === 'jet_drone';
       const isExplosion = thr.kind === 'explosion';
@@ -1651,6 +2916,7 @@
         : isBallistic ? 'ballistic'
         : isBanderol ? 'banderol'
         : isMissile ? 'missile'
+        : isJetKab ? 'jet_kab'
         : isKab ? 'kab'
         : isRecon ? 'recon'
         : isJetDrone ? 'jet_drone'
@@ -1659,9 +2925,10 @@
         : isJetDrone ? '#f97316'
         : isBanderol ? '#f59e0b'
         : isRecon ? '#38bdf8'
+        : isJetKab ? '#e879f9'
         : isKab ? '#c084fc'
         : '#ffffff';
-      const trackCls = isBallistic || isMissile ? 'threat-track-fast'
+      const trackCls = isBallistic || isMissile || isJetKab ? 'threat-track-fast'
         : isJetDrone || isBanderol || isKab ? 'threat-track-med'
         : 'threat-track-slow';
 
@@ -1692,6 +2959,35 @@
           className: `threat-flight-path ${trackCls}`,
           interactive: false
         }).addTo(threatsLayer);
+
+        if (Array.isArray(from) && from.length >= 2 && Array.isArray(rawTo) && rawTo.length >= 2 && isPointInRussia(Number(from[0]), Number(from[1])) && isPointInUkraine(Number(rawTo[0]), Number(rawTo[1]))) {
+          const lKey = `${Number(from[0]).toFixed(1)},${Number(from[1]).toFixed(1)}`;
+          const existing = ruLaunchers.get(lKey);
+          const dLatL = Number(rawTo[0]) - Number(from[0]);
+          const dLngL = (Number(rawTo[1]) - Number(from[1])) * Math.cos(((Number(from[0]) + Number(rawTo[0])) / 2) * Math.PI / 180);
+          const launchDeg = (Math.atan2(dLngL, dLatL) * 180) / Math.PI;
+          const rankWeight = { ballistic: 5, missile: 4, banderol: 3, kab: 2, jet_drone: 2, drone: 1, recon: 1 };
+          if (!existing) {
+            ruLaunchers.set(lKey, {
+              coords: [Number(from[0]), Number(from[1])],
+              kind: threatKind,
+              deg: launchDeg,
+              count: 1,
+              targets: thr.label ? [thr.label] : [],
+              kinds: new Set([threatKind])
+            });
+          } else {
+            existing.count += 1;
+            existing.kinds.add(threatKind);
+            if ((rankWeight[threatKind] || 0) > (rankWeight[existing.kind] || 0)) {
+              existing.kind = threatKind;
+              existing.deg = launchDeg;
+            }
+            if (thr.label && !existing.targets.includes(thr.label) && existing.targets.length < 5) {
+              existing.targets.push(thr.label);
+            }
+          }
+        }
       }
 
       const dLat = to[0] - from[0];
@@ -1715,16 +3011,27 @@
         zIndexOffset: isStaticEvent ? 950 : 900,
         icon: L.divIcon({
           className: 'threat-icon-box',
-          html: `<div class="threat-marker-wrap ${isEntering ? 'is-entering ' : ''}${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : (isJetDrone ? 'threat-jet-drone' : 'threat-drone')))))}">${pulseHtml}${svgHtml}</div>`,
+          html: `<div class="threat-marker-wrap ${isEntering ? 'is-entering ' : ''}${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isJetKab ? 'threat-jet-kab' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : (isJetDrone ? 'threat-jet-drone' : 'threat-drone'))))))}">${pulseHtml}${svgHtml}</div>`,
           iconSize: [34, 34],
           iconAnchor: [iconAnchorX, iconAnchorY],
         }),
       }).addTo(threatsLayer);
 
       const timeStr = thr.publishedAt ? new Date(thr.publishedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ ППО / Збиття' : (isBallistic ? '🔥 Балістика' : (isBanderol ? '⚡ Бандероль' : (isMissile ? '🚀 Ракета' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isJetDrone ? '🔥 Реактивний БПЛА' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА'))))))));
+      const kindTitle = isExplosion ? '💥 Вибух / Гучно' : (isPpo ? '🛡️ ППО / Збиття' : (isBallistic ? '🔥 Балістика' : (isBanderol ? '⚡ Бандероль' : (isMissile ? '🚀 Ракета' : (isJetKab ? '💣🔥 Реактивний КАБ' : (isKab ? '💣 КАБ' : (isRecon ? '🛸 Розвідник' : (isJetDrone ? '🔥 Реактивний БПЛА' : (isOrbit ? '🛸 БПЛА (кружляє)' : '🛸 БПЛА')))))))));
       const cleanPopupText = sanitizeChatText(thr.text || '');
-      marker.bindPopup(`<strong>${kindTitle}: ${escapeHtml(thr.label || '')}</strong>${timeStr ? `<br><small>${timeStr}</small>` : ''}${cleanPopupText ? `<br><span style="font-size:12px;">${escapeHtml(cleanPopupText)}</span>` : ''}`);
+      let distPopupHtml = '';
+      if (!isStaticEvent && Array.isArray(rawTo) && rawTo.length >= 2) {
+        const origin = getDistanceOrigin();
+        if (origin) {
+          const km = haversineKm(origin.coords[0], origin.coords[1], Number(rawTo[0]), Number(rawTo[1]));
+          const rInfo = getReachabilityInfo(km, threatKind);
+          const approxNote = lang === 'en' ? 'approx. straight line' : (lang === 'ru' ? 'ориентировочно по прямой' : 'орієнтовно по прямій');
+          const etaPart = rInfo.inRange ? `(${rInfo.text})` : `(<span style="color:#b91c1c;font-weight:700;">${rInfo.text}</span>)`;
+          distPopupHtml = `<div class="threat-popup-eta">📏 ${lang === 'en' ? 'To' : 'До'} ${escapeHtml(origin.label)}: <strong>~${Math.round(km)} км</strong> ${etaPart} · ${approxNote}</div>`;
+        }
+      }
+      marker.bindPopup(`<strong>${kindTitle}: ${escapeHtml(thr.label || '')}</strong>${timeStr ? `<br><small>${timeStr}</small>` : ''}${cleanPopupText ? `<br><span style="font-size:12px;">${escapeHtml(cleanPopupText)}</span>` : ''}${distPopupHtml}`);
 
       if (!isStaticEvent && isOrbit) {
         activeThreatAnimations.push({
@@ -1748,6 +3055,46 @@
     });
 
     renderedThreatSnapshots = nextThreatSnapshots;
+
+    // Render deduplicated Russian launcher positions at track origin (from)
+    if (ruLaunchers.size > 0) {
+      const kindNames = {
+        ballistic: lang === 'en' ? 'Ballistic' : (lang === 'ru' ? 'Баллистика' : 'Балістика'),
+        missile: lang === 'en' ? 'Missile' : (lang === 'ru' ? 'Ракета' : 'Ракета'),
+        banderol: 'Бандероль',
+        kab: 'КАБ',
+        jet_kab: lang === 'en' ? 'Jet KAB' : 'Реакт. КАБ',
+        jet_drone: lang === 'en' ? 'Jet UAV' : (lang === 'ru' ? 'Реакт. БПЛА' : 'Реакт. БПЛА'),
+        drone: lang === 'en' ? 'UAV / Shahed' : 'БПЛА / Шахед',
+        recon: lang === 'en' ? 'Recon UAV' : (lang === 'ru' ? 'Разведчик' : 'Розвідник')
+      };
+      ruLaunchers.forEach((site) => {
+        const countBadge = site.count > 1 ? `<span class="launcher-count-badge">×${site.count}</span>` : '';
+        const lMarker = L.marker(site.coords, {
+          zIndexOffset: 880,
+          icon: L.divIcon({
+            className: 'launcher-icon-box',
+            html: `<div class="launcher-marker-wrap is-${site.kind}"><span class="launcher-pulse"></span>${getLauncherIconSvg(site.kind, site.deg)}${countBadge}</div>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+          })
+        }).addTo(threatsLayer);
+        const title = lang === 'en'
+          ? '🚀 Launch site (RF)'
+          : (lang === 'ru' ? '🚀 Пусковая установка (РФ)' : '🚀 Пускова установка (РФ)');
+        const typesTxt = Array.from(site.kinds).map((k) => kindNames[k] || k).join(', ');
+        const destTxt = site.targets.length ? site.targets.join(', ') : '—';
+        const noteTxt = lang === 'en'
+          ? 'Approximate launch sector inferred from threat vector'
+          : (lang === 'ru' ? 'Ориентировочный район пуска по вектору траектории' : 'Орієнтовний район пуску за вектором траєкторії');
+        lMarker.bindPopup(
+          `<strong>${title}</strong><br>` +
+          `<span style="font-size:12px;">${lang === 'en' ? 'Launches' : (lang === 'ru' ? 'Пусков' : 'Пусків')}: <strong>${site.count}</strong> (${escapeHtml(typesTxt)})</span><br>` +
+          `<span style="font-size:12px;">→ ${escapeHtml(destTxt)}</span><br>` +
+          `<small style="color:#475569;">${noteTxt}</small>`
+        );
+      });
+    }
 
     if (activeThreatAnimations.length) {
       threatAnimTimer = setInterval(() => {
@@ -1937,7 +3284,19 @@
         if (data && data.success) latestAlerts = data;
       }
       renderMapAndList();
+      if (!pendingRegionParamApplied && urlRegionParam) {
+        pendingRegionParamApplied = true;
+        const matched = resolveRegionFromParam(urlRegionParam);
+        if (matched) {
+          selectedMyRegion = matched;
+          renderMyRegionBar();
+          renderAlertsTimeline();
+          setTimeout(() => flyToRegionByName(matched), 350);
+          if (typeof loadRegionThreats === 'function') loadRegionThreats(matched);
+        }
+      }
       loadFrontlineStats();
+      loadAlertsTimeline();
 
       fetch('/karta-trevog/ukraine-raions.json')
         .then(r => (r.ok ? r.json() : null))
@@ -1971,6 +3330,7 @@
       console.error('Failed to bootstrap alerts map:', e);
     }
     setInterval(refreshAlerts, 20000);
+    setInterval(loadAlertsTimeline, 30000);
     setInterval(fetchFrontline, 300000);
   }
 
@@ -3127,19 +4487,28 @@
 
     let detectedRegion = 'Дніпропетровська область';
     let methodLabel = 'Регіон за замовчуванням';
-    try {
-      const geoResp = await fetch('/api/geo-region');
-      if (geoResp.ok) {
-        const geoJson = await geoResp.json();
-        if (geoJson && geoJson.region) {
-          detectedRegion = geoJson.region;
-          if (geoJson.method === 'cloudflare' || geoJson.method === 'ip') {
-            isRegionResolved = true;
-            methodLabel = 'Визначено автоматично за вашою IP-геолокацією';
+    const urlRegMatch = urlRegionParam ? resolveRegionFromParam(urlRegionParam) : '';
+    if (urlRegMatch && regionOptions.includes(urlRegMatch)) {
+      detectedRegion = urlRegMatch;
+      methodLabel = 'Вибрано за посиланням (?region)';
+    } else if (pinnedRegion && regionOptions.includes(pinnedRegion)) {
+      detectedRegion = pinnedRegion;
+      methodLabel = 'Закріплений вами регіон';
+    } else {
+      try {
+        const geoResp = await fetch('/api/geo-region');
+        if (geoResp.ok) {
+          const geoJson = await geoResp.json();
+          if (geoJson && geoJson.region) {
+            detectedRegion = geoJson.region;
+            if (geoJson.method === 'cloudflare' || geoJson.method === 'ip') {
+              isRegionResolved = true;
+              methodLabel = 'Визначено автоматично за вашою IP-геолокацією';
+            }
           }
         }
-      }
-    } catch {}
+      } catch {}
+    }
 
     if (!regionOptions.includes(detectedRegion)) {
       detectedRegion = 'Дніпропетровська область';
@@ -3157,10 +4526,12 @@
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
+      initEnhancedControls();
       bootstrap();
       initRegionChat();
     });
   } else {
+    initEnhancedControls();
     bootstrap();
     initRegionChat();
   }
@@ -3289,6 +4660,17 @@
       shortUk: 'КАБи',
       shortRu: 'КАБы',
       shortEn: 'KAB',
+    },
+    {
+      key: 'jet_kab',
+      color: '#e879f9',
+      svg: window.getThreatIconSvg('jet_kab', 20, '', true),
+      uk: 'Реактивні КАБи',
+      ru: 'Реактивные КАБы',
+      en: 'Jet Guided Bombs',
+      shortUk: 'Реакт. КАБ',
+      shortRu: 'Реакт. КАБ',
+      shortEn: 'Jet KAB',
     },
     {
       key: 'banderol',
@@ -3706,10 +5088,13 @@
           : (lang === 'ru' ? 'Активность по дням (линии и полосы по целям)' : 'Активність по днях (лінії та смуги за цілями)');
       }
       const buckets = days.map((d) => {
+        const dayCounts = (activeRegionData && d.byOblast && d.byOblast[activeChartRegion] && d.byOblast[activeChartRegion].counts)
+          ? d.byOblast[activeChartRegion].counts
+          : (d.counts || {});
         const byKind = {};
         let t = 0;
         KIND_META.forEach((m) => {
-          const v = getTotalByKind(d.counts || {}, m.key);
+          const v = getTotalByKind(dayCounts, m.key);
           byKind[m.key] = v;
           if (activeChartKind === 'all' || activeChartKind === m.key) t += v;
         });
@@ -3808,6 +5193,104 @@
         renderThreatCharts();
       });
     });
+
+    // === #6 Top-5 Oblasts & Dangerous/Calm Hours Insights ===
+    const insightsRow = document.getElementById('threatInsightsRow');
+    const topListEl = document.getElementById('threatTopRegionsList');
+    const patEl = document.getElementById('threatPatternsGrid');
+    const topTitleEl = document.getElementById('threatTopRegionsTitle');
+    const patTitleEl = document.getElementById('threatPatternsTitle');
+    if (insightsRow && topListEl && patEl) {
+      if (topTitleEl) {
+        topTitleEl.textContent = lang === 'en'
+          ? '🏆 Top 5 regions by targets'
+          : (lang === 'ru' ? '🏆 Топ-5 областей по целям' : '🏆 Топ-5 областей за кількістю цілей');
+      }
+      if (patTitleEl) {
+        patTitleEl.textContent = lang === 'en'
+          ? '⏱️ Peak & calm hours'
+          : (lang === 'ru' ? '⏱️ Пиковые и спокойные часы' : '⏱️ Пікові та спокійні години');
+      }
+      const topEntries = byOblastMap
+        ? Object.entries(byOblastMap)
+            .filter(([, v]) => v && (Number(v.total) || 0) > 0)
+            .sort((a, b) => (Number(b[1].total) || 0) - (Number(a[1].total) || 0))
+            .slice(0, 5)
+        : [];
+      const topMax = topEntries.length ? (Number(topEntries[0][1].total) || 1) : 1;
+      const allSum = Number(stats && stats.total) || 0;
+      if (topEntries.length) {
+        topListEl.innerHTML = topEntries.map(([ob, v]) => {
+          const val = Number(v.total) || 0;
+          const pct = allSum > 0 ? Math.round((val / allSum) * 100) : 0;
+          const w = Math.max(8, Math.round((val / topMax) * 100));
+          const isAct = activeChartRegion === ob;
+          return `
+            <div class="top-region-row${isAct ? ' is-active' : ''}" data-top-region="${ob.replace(/"/g, '&quot;')}">
+              <div class="top-region-head">
+                <span class="top-region-name">${ob}</span>
+                <span class="top-region-val">${val}${allSum > 0 ? ` (${pct}%)` : ''}</span>
+              </div>
+              <div class="top-region-track"><div class="top-region-fill" style="width:${w}%;"></div></div>
+            </div>`;
+        }).join('');
+        topListEl.querySelectorAll('.top-region-row').forEach((row) => {
+          row.addEventListener('click', () => {
+            const ob = row.getAttribute('data-top-region') || 'all';
+            activeChartRegion = activeChartRegion === ob ? 'all' : ob;
+            renderThreatCharts();
+          });
+        });
+      } else {
+        topListEl.innerHTML = `<div class="timeline-empty">${lang === 'en' ? 'Regional breakdown not available for this period.' : (lang === 'ru' ? 'Разбивка по областям пока недоступна для этого периода.' : 'Розбивка по областях поки недоступна для цього періоду.')}</div>`;
+      }
+
+      const hourlyTotals = [];
+      let totalHourlySum = 0;
+      for (let h = 0; h < 24; h++) {
+        const hObj = hourly[String(h)] || {};
+        let s = 0;
+        KIND_META.forEach((m) => { s += getHourCount(hObj, m.key); });
+        hourlyTotals.push(s);
+        totalHourlySum += s;
+      }
+      const padH = (h) => `${String((h + 24) % 24).padStart(2, '0')}:00`;
+      const topKind = sortedKinds.find((m) => getTotalByKind(counts, m.key) > 0);
+      const topKindCnt = topKind ? getTotalByKind(counts, topKind.key) : 0;
+      const topKindPct = total > 0 && topKindCnt > 0 ? Math.round((topKindCnt / total) * 100) : 0;
+
+      if (totalHourlySum > 0) {
+        let bestStart = 0, bestSum = -1;
+        let calmStart = 0, calmSum = Infinity;
+        for (let h = 0; h < 24; h++) {
+          const winSum = hourlyTotals[h] + hourlyTotals[(h + 1) % 24] + hourlyTotals[(h + 2) % 24];
+          if (winSum > bestSum) { bestSum = winSum; bestStart = h; }
+          if (winSum < calmSum) { calmSum = winSum; calmStart = h; }
+        }
+        const bestPct = Math.round((bestSum / totalHourlySum) * 100);
+        patEl.innerHTML = `
+          <div class="pattern-stat-box is-danger">
+            <span class="pattern-stat-lbl">🔥 ${lang === 'en' ? 'Most active window' : (lang === 'ru' ? 'Самые активные часы' : 'Найнебезпечніші години')}</span>
+            <span class="pattern-stat-val">${padH(bestStart)}–${padH(bestStart + 3)} (${bestPct}%)</span>
+          </div>
+          <div class="pattern-stat-box is-calm">
+            <span class="pattern-stat-lbl">🟢 ${lang === 'en' ? 'Calmest window' : (lang === 'ru' ? 'Самое тихое окно' : 'Найспокійніше вікно')}</span>
+            <span class="pattern-stat-val">${padH(calmStart)}–${padH(calmStart + 3)} (${calmSum})</span>
+          </div>
+          <div class="pattern-stat-box is-top">
+            <span class="pattern-stat-lbl">🎯 ${lang === 'en' ? 'Most frequent type' : (lang === 'ru' ? 'Самый частый тип' : 'Найчастіший тип')}</span>
+            <span class="pattern-stat-val pattern-stat-inline">${topKind ? `${topKind.svg}<span>${topKind[lang] || topKind.uk} · ${topKindCnt} (${topKindPct}%)</span>` : '—'}</span>
+          </div>`;
+      } else {
+        patEl.innerHTML = `
+          <div class="pattern-stat-box is-top">
+            <span class="pattern-stat-lbl">🎯 ${lang === 'en' ? 'Most frequent type' : (lang === 'ru' ? 'Самый частый тип' : 'Найчастіший тип')}</span>
+            <span class="pattern-stat-val pattern-stat-inline">${topKind ? `${topKind.svg}<span>${topKind[lang] || topKind.uk} · ${topKindCnt} (${topKindPct}%)</span>` : '—'}</span>
+          </div>
+          <div class="timeline-empty">${lang === 'en' ? 'Hourly distribution is unavailable for this period.' : (lang === 'ru' ? 'Почасовая статистика для этого периода недоступна.' : 'Погодинна статистика для цього періоду недоступна.')}</div>`;
+      }
+      insightsRow.hidden = false;
+    }
   }
 
   window.renderThreatCharts = renderThreatCharts;

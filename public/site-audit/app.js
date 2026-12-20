@@ -7,8 +7,12 @@
       btnCheck: 'Перевірити сайт',
       tryLabel: 'Швидкий тест:',
       loaderTitle: 'Виконується аудит сайту...',
+      btnRescan: 'Оновити скан',
       btnCopy: 'Копіювати звіт',
       btnPrint: 'PDF / Друк',
+      cacheFresh: 'Свіжий скан',
+      cacheHit: 'З кешу ·',
+      secShort: 'с тому',
       recsTitle: '🎯 Пріоритетні рекомендації',
       serpTitle: '🔎 Вигляд у пошуку Google',
       headersTitle: '🛡️ Заголовки безпеки',
@@ -133,8 +137,12 @@
       btnCheck: 'Проверить сайт',
       tryLabel: 'Быстрый тест:',
       loaderTitle: 'Выполняется аудит сайта...',
+      btnRescan: 'Обновить скан',
       btnCopy: 'Копировать отчёт',
       btnPrint: 'PDF / Печать',
+      cacheFresh: 'Свежий скан',
+      cacheHit: 'Из кэша ·',
+      secShort: 'с назад',
       recsTitle: '🎯 Приоритетные рекомендации',
       serpTitle: '🔎 Вид в поиске Google',
       headersTitle: '🛡️ Заголовки безопасности',
@@ -259,8 +267,12 @@
       btnCheck: 'Audit Website',
       tryLabel: 'Quick test:',
       loaderTitle: 'Running website audit...',
+      btnRescan: 'Rescan',
       btnCopy: 'Copy report',
       btnPrint: 'PDF / Print',
+      cacheFresh: 'Fresh scan',
+      cacheHit: 'Cached ·',
+      secShort: 's ago',
       recsTitle: '🎯 Priority Recommendations',
       serpTitle: '🔎 Google Search Preview',
       headersTitle: '🛡️ Security Headers',
@@ -411,6 +423,7 @@
     setText('i18nBtnCheck', dict.btnCheck);
     setText('i18nTryLabel', dict.tryLabel);
     setText('i18nLoaderTitle', dict.loaderTitle);
+    setText('i18nBtnRescan', dict.btnRescan);
     setText('i18nBtnCopy', dict.btnCopy);
     setText('i18nBtnPrint', dict.btnPrint);
     setText('i18nRecsTitle', dict.recsTitle);
@@ -562,11 +575,13 @@
     const totalFail = data.categories.reduce((s, c) => s + c.failCount, 0);
     const pillsRow = document.getElementById('statusPillsRow');
     if (pillsRow) {
+      const cacheLabel = data.fromCache ? `⚡ ${dict.cacheHit} ${data.cacheAgeSec || 1}${dict.secShort}` : `🟢 ${dict.cacheFresh}`;
       pillsRow.innerHTML = `
         <span class="stat-pill pill-pass">✅ ${escapeHtml(dict.pills.pass)}: ${totalPass}</span>
         <span class="stat-pill pill-warn">⚠️ ${escapeHtml(dict.pills.warn)}: ${totalWarn}</span>
         <span class="stat-pill pill-fail">❌ ${escapeHtml(dict.pills.fail)}: ${totalFail}</span>
         <span class="stat-pill">${data.https ? '🔒 HTTPS' : '⚠️ HTTP'}</span>
+        <span class="stat-pill">${escapeHtml(cacheLabel)}</span>
       `;
     }
 
@@ -772,7 +787,7 @@
     return lines.join('\n');
   }
 
-  async function runAudit(rawUrl) {
+  async function runAudit(rawUrl, force = false) {
     const errEl = document.getElementById('auditError');
     const loaderEl = document.getElementById('auditLoader');
     const resultsEl = document.getElementById('auditResults');
@@ -801,7 +816,7 @@
       const resp = await fetch('/api/site-audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: trimmed }),
+        body: JSON.stringify({ url: trimmed, force: Boolean(force) }),
       });
       const data = await resp.json();
       if (!resp.ok || !data?.success) {
@@ -849,6 +864,11 @@
         });
         renderDetails();
       });
+    });
+
+    document.getElementById('btnRescanReport')?.addEventListener('click', () => {
+      const targetUrl = (lastReport && lastReport.url) || (input && input.value) || '';
+      if (targetUrl) runAudit(targetUrl, true);
     });
 
     document.getElementById('btnCopyReport')?.addEventListener('click', async () => {
