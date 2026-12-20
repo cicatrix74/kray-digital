@@ -263,6 +263,9 @@ body::after {
   position: relative;
   z-index: 1;
 }
+body.kray-map-pip-active .main-content {
+  z-index: 995;
+}
 
 .breadcrumbs,
 .kray-breadcrumbs,
@@ -945,6 +948,23 @@ body.kray-map-animated .leaflet-overlay-pane svg path {
 .map-wrap.is-pip .oblast-center-label {
   display: none !important;
 }
+.map-wrap.is-pip .threat-marker-wrap,
+.map-wrap.is-pip .launcher-marker-wrap {
+  transform: scale(0.56);
+  transform-origin: center center;
+}
+.map-wrap.is-pip .threat-contrail-shadow {
+  stroke-width: 4.5px;
+}
+.map-wrap.is-pip .threat-contrail-outer {
+  stroke-width: 3.6px;
+}
+.map-wrap.is-pip .threat-contrail-mid {
+  stroke-width: 2.2px;
+}
+.map-wrap.is-pip .threat-contrail-core {
+  stroke-width: 1.1px;
+}
 @media (max-width: 640px) {
   .map-wrap.is-pip {
     top: auto;
@@ -953,6 +973,10 @@ body.kray-map-animated .leaflet-overlay-pane svg path {
     left: 10px;
     width: 224px;
     height: 152px;
+  }
+  .map-wrap.is-pip .threat-marker-wrap,
+  .map-wrap.is-pip .launcher-marker-wrap {
+    transform: scale(0.46);
   }
 }
 
@@ -1657,6 +1681,12 @@ body.kray-map-fullscreen .main-content {
 .map-panel.is-fullscreen .btn-map-fullscreen:hover {
   border-color: #ef4444;
   background: rgba(127, 29, 29, 0.9);
+}
+.map-panel.is-fullscreen .map-pip-slot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  height: auto !important;
 }
 .map-panel.is-fullscreen .map-wrap {
   flex: 1;

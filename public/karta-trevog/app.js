@@ -485,6 +485,37 @@
     return lang === 'en' ? `~${minFast}–${minSlow} min` : (lang === 'ru' ? `~${minFast}–${minSlow} мин` : `~${minFast}–${minSlow} хв`);
   }
 
+  const REGION_CITY_GENITIVE = {
+    'Вінницька область': { uk: 'Вінниці', ru: 'Винницы', en: 'Vinnytsia' },
+    'Волинська область': { uk: 'Луцька', ru: 'Луцка', en: 'Lutsk' },
+    'Дніпропетровська область': { uk: 'Дніпра', ru: 'Днепра', en: 'Dnipro' },
+    'Донецька область': { uk: 'Донецька', ru: 'Донецка', en: 'Donetsk' },
+    'Житомирська область': { uk: 'Житомира', ru: 'Житомира', en: 'Zhytomyr' },
+    'Закарпатська область': { uk: 'Ужгорода', ru: 'Ужгорода', en: 'Uzhhorod' },
+    'Запорізька область': { uk: 'Запоріжжя', ru: 'Запорожья', en: 'Zaporizhzhia' },
+    'Івано-Франківська область': { uk: 'Івано-Франківська', ru: 'Ивано-Франковска', en: 'Ivano-Frankivsk' },
+    'Київська область': { uk: 'Києва', ru: 'Киева', en: 'Kyiv' },
+    'м. Київ': { uk: 'Києва', ru: 'Киева', en: 'Kyiv' },
+    'Кіровоградська область': { uk: 'Кропивницького', ru: 'Кропивницкого', en: 'Kropyvnytskyi' },
+    'Луганська область': { uk: 'Луганська', ru: 'Луганска', en: 'Luhansk' },
+    'Львівська область': { uk: 'Львова', ru: 'Львова', en: 'Lviv' },
+    'Миколаївська область': { uk: 'Миколаєва', ru: 'Николаева', en: 'Mykolaiv' },
+    'Одеська область': { uk: 'Одеси', ru: 'Одессы', en: 'Odesa' },
+    'Полтавська область': { uk: 'Полтави', ru: 'Полтавы', en: 'Poltava' },
+    'Рівненська область': { uk: 'Рівного', ru: 'Ровно', en: 'Rivne' },
+    'Сумська область': { uk: 'Сум', ru: 'Сум', en: 'Sumy' },
+    'Тернопільська область': { uk: 'Тернополя', ru: 'Тернополя', en: 'Ternopil' },
+    'Харківська область': { uk: 'Харкова', ru: 'Харькова', en: 'Kharkiv' },
+    'Херсонська область': { uk: 'Херсона', ru: 'Херсона', en: 'Kherson' },
+    'Хмельницька область': { uk: 'Хмельницького', ru: 'Хмельницкого', en: 'Khmelnytskyi' },
+    'Черкаська область': { uk: 'Черкас', ru: 'Черкасс', en: 'Cherkasy' },
+    'Чернівецька область': { uk: 'Чернівців', ru: 'Черновцов', en: 'Chernivtsi' },
+    'Чернігівська область': { uk: 'Чернігова', ru: 'Чернигова', en: 'Chernihiv' },
+    'Автономна Республіка Крим': { uk: 'Сімферополя', ru: 'Симферополя', en: 'Simferopol' },
+    'м. Севастополь': { uk: 'Севастополя', ru: 'Севастополя', en: 'Sevastopol' },
+    'Севастополь': { uk: 'Севастополя', ru: 'Севастополя', en: 'Sevastopol' }
+  };
+
   function getDistanceOrigin() {
     if (userGeoCoords && Array.isArray(userGeoCoords)) {
       return { coords: userGeoCoords, label: lang === 'en' ? 'your location' : (lang === 'ru' ? 'вас' : 'вас') };
@@ -492,7 +523,9 @@
     const reg = getMonitoredRegion();
     const coords = REGION_CENTERS[reg];
     if (coords) {
-      return { coords, label: getShortRegionLabel(reg) };
+      const city = REGION_CITY_GENITIVE[reg];
+      const lbl = city ? (lang === 'en' ? city.en : (lang === 'ru' ? city.ru : city.uk)) : getShortRegionLabel(reg);
+      return { coords, label: lbl };
     }
     return null;
   }
@@ -2010,6 +2043,7 @@
         const rect = slot.getBoundingClientRect();
         slot.style.height = `${Math.round(rect.height)}px`;
         slot.classList.add('has-pip');
+        document.body.classList.add('kray-map-pip-active');
         if (map) {
           mapPipSavedView = { center: map.getCenter(), zoom: map.getZoom(), minZoom: map.getMinZoom(), zoomSnap: map.options.zoomSnap };
         }
@@ -2035,6 +2069,7 @@
         wrap.style.right = '';
         wrap.style.bottom = '';
         slot.classList.remove('has-pip');
+        document.body.classList.remove('kray-map-pip-active');
         slot.style.height = '';
         if (map) {
           if (map.dragging) map.dragging.enable();
