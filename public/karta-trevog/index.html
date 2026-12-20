@@ -100,7 +100,7 @@
   <!-- Performance Preloads & Non-blocking Styles -->
   <link rel="preload" as="fetch" href="/karta-trevog/ukraine-regions.json" crossorigin="anonymous">
   <link rel="preload" as="script" href="/svitlo-dnipro/vendor/leaflet/leaflet.js">
-  <link rel="preload" as="script" href="./app.js?v=9.4">
+  <link rel="preload" as="script" href="./app.js?v=10.3">
   <link rel="dns-prefetch" href="https://a.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://b.tile.openstreetmap.org">
   <link rel="dns-prefetch" href="https://c.tile.openstreetmap.org">
@@ -111,7 +111,7 @@
 
   <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css">
 
-  <link rel="stylesheet" href="./style.css?v=9.0">
+  <link rel="stylesheet" href="./style.css?v=10.4">
 </head>
 <body>
   <!-- PC Ambient Radar Background (Desktop only) -->
@@ -197,7 +197,7 @@
             <div id="ukraineAlertsMap" class="alerts-map-view"></div>
             <div class="truce-timer-card" id="truceTimerCard" hidden aria-label="Таймер до перемир'я">
               <div class="truce-timer-head">
-                <span class="truce-timer-title" id="truceTimerTitle">До перемир'я</span>
+                <span class="truce-timer-title" id="truceTimerTitle">До перемир'я залишилось!</span>
                 <button type="button" class="truce-close-btn" id="btnCloseTruceTimer" aria-label="Закрити таймер" title="Закрити">✕</button>
               </div>
               <div class="truce-timer-display" id="truceTimerDisplay"></div>
@@ -223,12 +223,12 @@
               </button>
               <button type="button" class="btn-map-tool" id="btnBrowserNotif" aria-pressed="false" title="Увімкнути браузерні сповіщення" aria-label="Увімкнути браузерні сповіщення">🔔</button>
               <button type="button" class="btn-map-tool" id="btnMapRuler" aria-pressed="false" title="Лінійка відстані (2 кліки на карті)" aria-label="Лінійка відстані">📏</button>
-              <button type="button" class="btn-map-tool" id="btnNightMode" aria-pressed="false" title="Нічний режим (екран не згасне)" aria-label="Нічний режим">🌙</button>
+              <button type="button" class="btn-map-tool" id="btnNightMode" aria-pressed="false" title="Нічний режим карти (OLED, екран не згасне)" aria-label="Нічний режим карти">🌙</button>
               <button type="button" class="btn-map-fullscreen" id="btnMapFullscreen" title="На весь екран" aria-label="На весь екран">⛶</button>
             </div>
+            <div class="ruler-result-bar" id="rulerResultBar" hidden></div>
             <div id="threatSpecsModal" class="threat-specs-modal" role="dialog" aria-modal="true" aria-label="Характеристики повітряної цілі" hidden></div>
           </div>
-          <div class="ruler-result-bar" id="rulerResultBar" hidden></div>
           <div class="map-legend">
             <button type="button" class="legend-item legend-action-btn" data-legend-action="red" data-full-label="Червона — тривога по всій області" title="Червона — тривога по всій області" aria-label="Червона — тривога по всій області" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-red"></span><span class="legend-count is-red" id="legendCountRed">0</span></button>
             <button type="button" class="legend-item legend-action-btn" data-legend-action="yellow" data-full-label="Жовта — часткова тривога (окремі райони)" title="Жовта — часткова тривога (окремі райони)" aria-label="Жовта — часткова тривога (окремі райони)" aria-expanded="false" aria-controls="legendDetailPanel"><span class="dot dot-yellow"></span><span class="legend-count is-yellow" id="legendCountYellow">0</span></button>
@@ -370,6 +370,22 @@
           <div class="timeline-filters" role="tablist" aria-label="Фільтр хронології">
             <button type="button" class="timeline-filter-btn is-active" data-tl-filter="all" id="tlFilterAll">Вся Україна</button>
             <button type="button" class="timeline-filter-btn" data-tl-filter="mine" id="tlFilterMine">Мій регіон</button>
+          </div>
+        </div>
+        <div class="threat-charts-grid timeline-charts-grid" id="timelineChartsGrid" hidden>
+          <div class="threat-chart-panel">
+            <div class="threat-chart-panel-head">
+              <span id="tlIntervalChartTitle">Активність по регіонах (останні 4 год)</span>
+              <span class="threat-chart-peak" id="tlIntervalPeak"></span>
+            </div>
+            <div class="tl-bars-stage" id="tlIntervalBars"></div>
+            <div class="threat-chart-legend" id="tlIntervalLegend"></div>
+          </div>
+          <div class="threat-chart-panel">
+            <div class="threat-chart-panel-head">
+              <span id="tlRegionChartTitle">Розподіл подій за областями</span>
+            </div>
+            <div class="tl-region-bars" id="tlRegionBars"></div>
           </div>
         </div>
         <div class="timeline-list" id="alertsTimelineList">
@@ -516,7 +532,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
-  <script defer src="./app.js?v=9.4"></script>
+  <script defer src="./app.js?v=10.3"></script>
   <script defer src="/shared/site-footer.js"></script>
   <script defer src="/shared/tools-menu.js?v=1.4"></script>
 </body>

@@ -2824,7 +2824,7 @@ function recordDailyThreatItems(items: AirThreatItem[], nowMs: number, officialS
 const DAILY_HISTORY_FILE = path.join(process.cwd(), '.cache', 'daily-threat-history.json');
 let lastThreatSheetSyncMs = 0;
 
-function saveDailyThreatHistoryLocal(payload: { date: string; total: number; shotDown: number; counts: Record<string, number>; hourly: Record<string, Record<string, number>> }) {
+function saveDailyThreatHistoryLocal(payload: { date: string; total: number; shotDown: number; counts: Record<string, number>; hourly: Record<string, Record<string, number>>; byOblast?: Record<string, any> }) {
   try {
     let hist: Record<string, any> = {};
     if (fs.existsSync(DAILY_HISTORY_FILE)) {
@@ -3143,7 +3143,13 @@ app.get('/api/air-threats/history', async (req, res) => {
     const sheetRange = await fetchFromGoogleSheets({ type: 'threats', from: fromStr, to: toStr });
     if (sheetRange && sheetRange.success && Array.isArray(sheetRange.rows)) {
       for (const r of sheetRange.rows) {
-        if (r && r.date) dayMap.set(r.date, r);
+        if (!r || !r.date) continue;
+        const localRow = dayMap.get(r.date);
+        const hasSheetOblast = r.byOblast && typeof r.byOblast === 'object' && Object.keys(r.byOblast).length > 0;
+        const mergedOblast = hasSheetOblast
+          ? r.byOblast
+          : (localRow && localRow.byOblast && typeof localRow.byOblast === 'object' ? localRow.byOblast : {});
+        dayMap.set(r.date, { ...r, byOblast: mergedOblast });
       }
     }
     if (todayStr >= fromStr && todayStr <= toStr) {
@@ -3204,16 +3210,30 @@ app.get('/api/air-threats/history', async (req, res) => {
   if (dateStr === todayStr) {
     return res.json({ success: true, mode: 'day', data: getDailyStatsPayload() });
   }
-  const sheetRes = await fetchFromGoogleSheets({ type: 'threats', date: dateStr });
-  if (sheetRes && sheetRes.success && sheetRes.data) {
-    return res.json({ success: true, mode: 'day', data: sheetRes.data });
-  }
+  let localEntry: any = null;
   try {
     if (fs.existsSync(DAILY_HISTORY_FILE)) {
       const hist = JSON.parse(fs.readFileSync(DAILY_HISTORY_FILE, 'utf-8')) || {};
-      if (hist[dateStr]) return res.json({ success: true, mode: 'day', data: hist[dateStr] });
+      if (hist[dateStr]) localEntry = hist[dateStr];
     }
   } catch { /* ignore */ }
+  const sheetRes = await fetchFromGoogleSheets({ type: 'threats', date: dateStr });
+  if (sheetRes && sheetRes.success && sheetRes.data) {
+    const sData = sheetRes.data;
+    const hasSheetOblast = sData.byOblast && typeof sData.byOblast === 'object' && Object.keys(sData.byOblast).length > 0;
+    const hasSheetHourly = sData.hourly && typeof sData.hourly === 'object' && Object.keys(sData.hourly).length > 0;
+    const mergedData = {
+      ...sData,
+      byOblast: hasSheetOblast
+        ? sData.byOblast
+        : (localEntry && localEntry.byOblast && typeof localEntry.byOblast === 'object' ? localEntry.byOblast : {}),
+      hourly: hasSheetHourly
+        ? sData.hourly
+        : (localEntry && localEntry.hourly && typeof localEntry.hourly === 'object' ? localEntry.hourly : {}),
+    };
+    return res.json({ success: true, mode: 'day', data: mergedData });
+  }
+  if (localEntry) return res.json({ success: true, mode: 'day', data: localEntry });
   return res.json({ success: true, mode: 'day', data: null });
 });
 

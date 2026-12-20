@@ -12,6 +12,7 @@ async function ensureD1Schema(db) {
         shot_down INTEGER NOT NULL DEFAULT 0,
         counts_json TEXT NOT NULL DEFAULT '{}',
         hourly_json TEXT NOT NULL DEFAULT '{}',
+        by_oblast_json TEXT NOT NULL DEFAULT '{}',
         updated_at TEXT NOT NULL
       )`),
       db.prepare(`CREATE TABLE IF NOT EXISTS outage_changes (
@@ -32,6 +33,7 @@ async function ensureD1Schema(db) {
       )`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_leads_contact_verified ON leads(contact, verified)`),
     ]);
+    await db.prepare("ALTER TABLE threats_daily ADD COLUMN by_oblast_json TEXT NOT NULL DEFAULT '{}'").run().catch(() => {});
     d1SchemaReady = true;
   } catch (e) {
     console.warn('D1 schema init warning:', e && e.message);
@@ -982,7 +984,7 @@ export async function onRequest(context) {
           return await fetchSheetsRaw(params);
         }
         if (params && params.from && params.to) {
-          const res = await d1Db.prepare('SELECT date, total, shot_down, counts_json, hourly_json FROM threats_daily WHERE date >= ? AND date <= ? ORDER BY date ASC')
+          const res = await d1Db.prepare('SELECT date, total, shot_down, counts_json, hourly_json, by_oblast_json FROM threats_daily WHERE date >= ? AND date <= ? ORDER BY date ASC')
             .bind(String(params.from), String(params.to)).all();
           const d1Rows = (res && res.results ? res.results : []).map((r) => ({
             date: r.date,
@@ -990,6 +992,7 @@ export async function onRequest(context) {
             shotDown: Number(r.shot_down) || 0,
             counts: JSON.parse(r.counts_json || '{}'),
             hourly: JSON.parse(r.hourly_json || '{}'),
+            byOblast: JSON.parse(r.by_oblast_json || '{}'),
           }));
           if (d1Rows.length > 0) return { success: true, rows: d1Rows };
           const fallback = await fetchSheetsRaw(params);
@@ -997,8 +1000,8 @@ export async function onRequest(context) {
             const nowIso = new Date().toISOString();
             context.waitUntil(
               d1Db.batch(fallback.rows.map((r) =>
-                d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING')
-                  .bind(String(r.date), Number(r.total) || 0, Number(r.shotDown) || 0, JSON.stringify(r.counts || {}), JSON.stringify(r.hourly || {}), nowIso)
+                d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, by_oblast_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING')
+                  .bind(String(r.date), Number(r.total) || 0, Number(r.shotDown) || 0, JSON.stringify(r.counts || {}), JSON.stringify(r.hourly || {}), JSON.stringify(r.byOblast || {}), nowIso)
               )).catch(() => {})
             );
           }
@@ -1006,7 +1009,7 @@ export async function onRequest(context) {
         }
         const targetDate = String((params && params.date) || '');
         if (targetDate) {
-          const row = await d1Db.prepare('SELECT date, total, shot_down, counts_json, hourly_json FROM threats_daily WHERE date = ?').bind(targetDate).first();
+          const row = await d1Db.prepare('SELECT date, total, shot_down, counts_json, hourly_json, by_oblast_json FROM threats_daily WHERE date = ?').bind(targetDate).first();
           if (row) {
             return {
               success: true,
@@ -1016,6 +1019,7 @@ export async function onRequest(context) {
                 shotDown: Number(row.shot_down) || 0,
                 counts: JSON.parse(row.counts_json || '{}'),
                 hourly: JSON.parse(row.hourly_json || '{}'),
+                byOblast: JSON.parse(row.by_oblast_json || '{}'),
               },
             };
           }
@@ -1023,8 +1027,8 @@ export async function onRequest(context) {
           if (fallback && fallback.success && fallback.data) {
             const d = fallback.data;
             context.waitUntil(
-              d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING')
-                .bind(String(d.date || targetDate), Number(d.total) || 0, Number(d.shotDown) || 0, JSON.stringify(d.counts || {}), JSON.stringify(d.hourly || {}), new Date().toISOString())
+              d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, by_oblast_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING')
+                .bind(String(d.date || targetDate), Number(d.total) || 0, Number(d.shotDown) || 0, JSON.stringify(d.counts || {}), JSON.stringify(d.hourly || {}), JSON.stringify(d.byOblast || {}), new Date().toISOString())
                 .run().catch(() => {})
             );
           }
@@ -1065,13 +1069,14 @@ export async function onRequest(context) {
             .bind(String(payload.date || ''), Number(payload.count) || 0, String(payload.sig || ''), nowIso).run();
           return { success: true, updated: true };
         }
-        await d1Db.prepare('INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO UPDATE SET total = excluded.total, shot_down = excluded.shot_down, counts_json = excluded.counts_json, hourly_json = excluded.hourly_json, updated_at = excluded.updated_at')
+        await d1Db.prepare("INSERT INTO threats_daily (date, total, shot_down, counts_json, hourly_json, by_oblast_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO UPDATE SET total = excluded.total, shot_down = excluded.shot_down, counts_json = excluded.counts_json, hourly_json = excluded.hourly_json, by_oblast_json = CASE WHEN excluded.by_oblast_json != '{}' THEN excluded.by_oblast_json ELSE threats_daily.by_oblast_json END, updated_at = excluded.updated_at")
           .bind(
             String(payload.date || ''),
             Number(payload.total) || 0,
             Number(payload.shotDown) || 0,
             JSON.stringify(payload.counts || {}),
             JSON.stringify(payload.hourly || {}),
+            JSON.stringify(payload.byOblast || {}),
             nowIso
           ).run();
         return { success: true, updated: true };

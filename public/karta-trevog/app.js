@@ -800,6 +800,161 @@
     if (subEl) {
       subEl.textContent = lang === 'en' ? `${filtered.length} events` : (lang === 'ru' ? `${filtered.length} событий` : `${filtered.length} подій`);
     }
+
+    // Render 4h regional events charts (stacked 30-min intervals + stacked region breakdown)
+    const chartsGrid = document.getElementById('timelineChartsGrid');
+    const barsEl = document.getElementById('tlIntervalBars');
+    const legendEl = document.getElementById('tlIntervalLegend');
+    const peakEl = document.getElementById('tlIntervalPeak');
+    const regBarsEl = document.getElementById('tlRegionBars');
+    const intTitleEl = document.getElementById('tlIntervalChartTitle');
+    const regTitleEl = document.getElementById('tlRegionChartTitle');
+    if (chartsGrid && barsEl && regBarsEl) {
+      if (!filtered.length) {
+        chartsGrid.hidden = true;
+      } else {
+        chartsGrid.hidden = false;
+        const evBucketKey = (ev) => {
+          if (ev.eventType === 'alert_on') return 'alert_on';
+          if (ev.eventType === 'partial_on') return 'partial_on';
+          if (ev.eventType === 'alert_off') return 'alert_off';
+          return 'threat';
+        };
+        const evMeta = {
+          alert_on:   { uk: 'Тривога',       ru: 'Тревога',        en: 'Alert' },
+          partial_on: { uk: 'Жовтий рівень', ru: 'Жёлтый уровень', en: 'Yellow level' },
+          alert_off:  { uk: 'Відбій',        ru: 'Отбой',          en: 'All clear' },
+          threat:     { uk: 'Цілі / події',  ru: 'Цели / события', en: 'Targets' }
+        };
+        const orderKeys = ['alert_on', 'partial_on', 'alert_off', 'threat'];
+
+        if (intTitleEl) {
+          intTitleEl.textContent = timelineFilter === 'mine'
+            ? (lang === 'en' ? `Activity: ${getShortRegionLabel(monReg)} (4h)` : (lang === 'ru' ? `Активность: ${getShortRegionLabel(monReg)} (4 ч)` : `Активність: ${getShortRegionLabel(monReg)} (4 год)`))
+            : (lang === 'en' ? 'Regional activity (last 4h)' : (lang === 'ru' ? 'Активность по регионам (последние 4 ч)' : 'Активність по регіонах (останні 4 год)'));
+        }
+        if (regTitleEl) {
+          regTitleEl.textContent = timelineFilter === 'mine'
+            ? (lang === 'en' ? 'Events by type' : (lang === 'ru' ? 'Распределение по типам' : 'Розподіл за типами'))
+            : (lang === 'en' ? 'Events by region' : (lang === 'ru' ? 'Распределение по областям' : 'Розподіл подій за областями'));
+        }
+
+        const nowMs = Date.now();
+        const slotMs = 30 * 60 * 1000;
+        const startSlotMs = Math.floor((nowMs - 4 * 3600 * 1000) / slotMs) * slotMs + slotMs;
+        const buckets = [];
+        for (let i = 0; i < 8; i++) {
+          const sMs = startSlotMs + i * slotMs;
+          const lbl = new Date(sMs).toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' });
+          buckets.push({ start: sMs, end: sMs + slotMs, lbl, total: 0, counts: { alert_on: 0, partial_on: 0, alert_off: 0, threat: 0 } });
+        }
+        const totalByType = { alert_on: 0, partial_on: 0, alert_off: 0, threat: 0 };
+        const byRegion = new Map();
+        filtered.forEach((ev) => {
+          const ms = Date.parse(ev.at);
+          if (!Number.isFinite(ms)) return;
+          const bk = evBucketKey(ev);
+          totalByType[bk] += 1;
+          let bIdx = Math.floor((ms - startSlotMs) / slotMs);
+          if (bIdx < 0) bIdx = 0;
+          if (bIdx > 7) bIdx = 7;
+          buckets[bIdx].counts[bk] += 1;
+          buckets[bIdx].total += 1;
+          const reg = ev.region || (lang === 'en' ? 'Other' : 'Інше');
+          if (!byRegion.has(reg)) byRegion.set(reg, { total: 0, counts: { alert_on: 0, partial_on: 0, alert_off: 0, threat: 0 } });
+          const entry = byRegion.get(reg);
+          entry.total += 1;
+          entry.counts[bk] += 1;
+        });
+
+        let maxBucket = 1;
+        let peakBucket = null;
+        buckets.forEach((b) => {
+          if (b.total > maxBucket) maxBucket = b.total;
+          if (b.total > 0 && (!peakBucket || b.total > peakBucket.total)) peakBucket = b;
+        });
+        if (peakEl) {
+          peakEl.textContent = peakBucket
+            ? (lang === 'en' ? `Peak: ${peakBucket.lbl} (${peakBucket.total})` : (lang === 'ru' ? `Пик: ${peakBucket.lbl} (${peakBucket.total})` : `Пік: ${peakBucket.lbl} (${peakBucket.total})`))
+            : '';
+        }
+
+        barsEl.innerHTML = buckets.map((b) => {
+          const barPx = b.total > 0 ? Math.max(10, Math.round((b.total / maxBucket) * 86)) : 0;
+          const tip = b.total > 0
+            ? `${b.lbl}: ${b.total} (${orderKeys.filter((k) => b.counts[k] > 0).map((k) => `${evMeta[k][lang] || evMeta[k].uk}: ${b.counts[k]}`).join(', ')})`
+            : `${b.lbl}: 0`;
+          const segsHtml = b.total > 0
+            ? orderKeys.filter((k) => b.counts[k] > 0).map((k) => {
+                const segPct = (b.counts[k] / b.total) * 100;
+                return `<span class="tl-bar-seg is-${k}" style="height:${segPct.toFixed(1)}%;"></span>`;
+              }).join('')
+            : '';
+          return `
+            <div class="tl-bar-col" title="${escapeHtml(tip)}">
+              <span class="tl-bar-val">${b.total > 0 ? b.total : ''}</span>
+              <div class="tl-bar-stack" style="height:${barPx}px;">${segsHtml}</div>
+              <span class="tl-bar-lbl">${b.lbl}</span>
+            </div>`;
+        }).join('');
+
+        if (legendEl) {
+          legendEl.innerHTML = orderKeys
+            .filter((k) => k !== 'threat' || totalByType.threat > 0)
+            .map((k) => `<span class="tl-legend-pill"><span class="tl-legend-dot is-${k}"></span><span>${evMeta[k][lang] || evMeta[k].uk}</span><strong>${totalByType[k]}</strong></span>`)
+            .join('');
+        }
+
+        if (timelineFilter === 'mine') {
+          const maxType = Math.max(1, ...orderKeys.map((k) => totalByType[k]));
+          regBarsEl.innerHTML = orderKeys
+            .filter((k) => k !== 'threat' || totalByType.threat > 0)
+            .map((k) => {
+              const val = totalByType[k];
+              const w = val > 0 ? Math.max(6, Math.round((val / maxType) * 100)) : 0;
+              return `
+                <div class="top-region-row" style="cursor:default;">
+                  <div class="top-region-head">
+                    <span class="top-region-name"><span class="tl-legend-dot is-${k}" style="margin-right:6px;"></span>${evMeta[k][lang] || evMeta[k].uk}</span>
+                    <span class="top-region-val">${val}</span>
+                  </div>
+                  <div class="tl-region-stack"><span class="tl-region-seg is-${k}" style="width:${w}%;"></span></div>
+                </div>`;
+            }).join('');
+        } else {
+          const sortedRegs = Array.from(byRegion.entries()).sort((a, b) => b[1].total - a[1].total);
+          const maxReg = sortedRegs.length ? sortedRegs[0][1].total : 1;
+          regBarsEl.innerHTML = sortedRegs.map(([reg, data]) => {
+            const barW = Math.max(10, Math.round((data.total / maxReg) * 100));
+            const segs = orderKeys.filter((k) => data.counts[k] > 0).map((k) => {
+              const segW = (data.counts[k] / data.total) * barW;
+              return `<span class="tl-region-seg is-${k}" style="width:${segW.toFixed(1)}%;"></span>`;
+            }).join('');
+            const dots = orderKeys.filter((k) => data.counts[k] > 0).map((k) =>
+              `<span class="tl-region-meta"><span class="tl-legend-dot is-${k}"></span>${data.counts[k]}</span>`
+            ).join('');
+            return `
+              <div class="top-region-row" data-tl-chart-reg="${escapeHtml(reg)}" title="${escapeHtml(reg)}">
+                <div class="top-region-head">
+                  <span class="top-region-name">${escapeHtml(reg)}</span>
+                  <span class="tl-region-meta">${dots}<strong style="color:#f8fafc;margin-left:4px;">${data.total}</strong></span>
+                </div>
+                <div class="tl-region-stack">${segs}</div>
+              </div>`;
+          }).join('');
+          regBarsEl.querySelectorAll('[data-tl-chart-reg]').forEach((row) => {
+            row.addEventListener('click', () => {
+              const reg = row.getAttribute('data-tl-chart-reg');
+              if (reg) {
+                flyToRegionByName(reg);
+                const mapEl = document.getElementById('ukraineAlertsMap');
+                if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            });
+          });
+        }
+      }
+    }
     if (!filtered.length) {
       listEl.innerHTML = `<div class="timeline-empty">${lang === 'en' ? 'No recorded events for this filter in the last 4 hours.' : (lang === 'ru' ? 'За последние 4 часа событий по этому фильтру нет.' : 'За останні 4 години подій за цим фільтром немає.')}</div>`;
       return;
@@ -913,22 +1068,33 @@
     }
   }
 
-  function setNightMode(open) {
-    const overlay = document.getElementById('nightModeOverlay');
+  function setNightMode(open, silent = false) {
     const btn = document.getElementById('btnNightMode');
-    if (!overlay) return;
+    const panel = document.getElementById('mapPanel');
     nightModeOpen = Boolean(open);
-    overlay.hidden = !nightModeOpen;
+    document.body.classList.toggle('kray-night-map', nightModeOpen);
+    if (panel) panel.classList.toggle('is-night-map', nightModeOpen);
     if (btn) {
       btn.classList.toggle('is-active', nightModeOpen);
       btn.setAttribute('aria-pressed', nightModeOpen ? 'true' : 'false');
+      btn.title = nightModeOpen
+        ? (lang === 'en' ? 'Night map mode: ON (click to turn off)' : (lang === 'ru' ? 'Ночной режим карты: ВКЛ (нажмите, чтобы выключить)' : 'Нічний режим карти: УВІМК (натисніть, щоб вимкнути)'))
+        : (lang === 'en' ? 'Night map mode (OLED, screen stays awake)' : (lang === 'ru' ? 'Ночной режим карты (OLED, экран не погаснет)' : 'Нічний режим карти (OLED, екран не згасне)'));
     }
+    try { localStorage.setItem('kray_karta_night_map_v1', nightModeOpen ? '1' : '0'); } catch {}
     if (nightModeOpen) {
-      updateNightModeUI();
       requestNightWakeLock();
-    } else if (nightWakeLock) {
-      nightWakeLock.release().catch(() => {});
-      nightWakeLock = null;
+      if (!silent) {
+        showKartaToast(lang === 'en' ? '🌙 Night mode ON' : (lang === 'ru' ? '🌙 Ночной режим включён' : '🌙 Нічний режим увімкнено'));
+      }
+    } else {
+      if (nightWakeLock) {
+        nightWakeLock.release().catch(() => {});
+        nightWakeLock = null;
+      }
+      if (!silent) {
+        showKartaToast(lang === 'en' ? '☀️ Standard mode' : (lang === 'ru' ? '☀️ Обычный режим' : '☀️ Звичайний режим'));
+      }
     }
   }
 
@@ -938,7 +1104,7 @@
     const bar = document.getElementById('rulerResultBar');
     if (bar && !rulerActive) bar.hidden = true;
     else if (bar) {
-      bar.innerHTML = `<div class="ruler-top-row"><span>${lang === 'en' ? 'Click point A, then point B' : (lang === 'ru' ? 'Кликните точку A, затем точку B' : 'Натисніть точку A, потім точку B')}</span><button type="button" class="ruler-clear-btn" id="btnRulerClose">✕</button></div>`;
+      bar.innerHTML = `<div class="ruler-top-row"><span>${lang === 'en' ? 'Click point A, then point B' : (lang === 'ru' ? 'Кликните точку A, затем точку B' : 'Натисніть точку A, потім точку B')}</span><button type="button" class="ruler-clear-btn" id="btnRulerClose" aria-label="${lang === 'en' ? 'Close ruler' : (lang === 'ru' ? 'Закрыть линейку' : 'Закрити лінійку')}" title="${lang === 'en' ? 'Close' : (lang === 'ru' ? 'Закрыть' : 'Закрити')}">✕</button></div>`;
       bar.hidden = false;
       const cBtn = document.getElementById('btnRulerClose');
       if (cBtn) cBtn.addEventListener('click', () => setRulerActive(false));
@@ -980,7 +1146,7 @@
 
     const bar = document.getElementById('rulerResultBar');
     if (rulerPoints.length === 1 && bar) {
-      bar.innerHTML = `<div class="ruler-top-row"><span>${lang === 'en' ? 'Now click destination point B' : (lang === 'ru' ? 'Теперь кликните точку B' : 'Тепер натисніть точку B')}</span><button type="button" class="ruler-clear-btn" id="btnRulerReset">${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сброс' : 'Скинути')}</button></div>`;
+      bar.innerHTML = `<div class="ruler-top-row"><span>${lang === 'en' ? 'Now click destination point B' : (lang === 'ru' ? 'Теперь кликните точку B' : 'Тепер натисніть точку B')}</span><button type="button" class="ruler-clear-btn" id="btnRulerReset" aria-label="${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сбросить' : 'Скинути')}" title="${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сбросить' : 'Скинути')}">✕</button></div>`;
       bar.hidden = false;
       const rBtn = document.getElementById('btnRulerReset');
       if (rBtn) rBtn.addEventListener('click', clearRuler);
@@ -1025,7 +1191,7 @@
         bar.innerHTML = `
           <div class="ruler-top-row">
             <span class="ruler-dist-val">📏 ${Math.round(km)} ${lang === 'en' ? 'km' : 'км'}</span>
-            <button type="button" class="ruler-clear-btn" id="btnRulerReset">${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сброс' : 'Скинути')}</button>
+            <button type="button" class="ruler-clear-btn" id="btnRulerReset" aria-label="${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сбросить' : 'Скинути')}" title="${lang === 'en' ? 'Reset' : (lang === 'ru' ? 'Сбросить' : 'Скинути')}">✕</button>
           </div>
           ${rfDistSub}
           ${reachable.length ? `<div class="ruler-group-lbl is-ok">✅ ${reachLbl} (${reachable.length}):</div><div class="ruler-eta-row">${reachable.join('')}</div>` : ''}
@@ -1181,7 +1347,7 @@
     const targetMs = isActive ? activeWin.eMs : nextWin.sMs;
     titleEl.textContent = isActive
       ? (l === 'en' ? 'Until truce ends' : (l === 'ru' ? 'До окончания перемирия' : "До закінчення перемир'я"))
-      : (l === 'en' ? 'Until truce' : (l === 'ru' ? 'До перемирия' : "До перемир'я"));
+      : (l === 'en' ? 'Time left until truce!' : (l === 'ru' ? 'До перемирия осталось!' : "До перемир'я залишилось!"));
     card.classList.toggle('is-active-truce', isActive);
 
     const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
@@ -1269,6 +1435,11 @@
 
     const nightBtn = document.getElementById('btnNightMode');
     if (nightBtn) nightBtn.addEventListener('click', () => setNightMode(!nightModeOpen));
+    try {
+      if (localStorage.getItem('kray_karta_night_map_v1') === '1') {
+        setNightMode(true, true);
+      }
+    } catch {}
     const exitNightBtn = document.getElementById('btnExitNightMode');
     if (exitNightBtn) exitNightBtn.addEventListener('click', () => setNightMode(false));
 
@@ -2255,7 +2426,6 @@
     if (e.key === 'Escape') {
       const modalEl = document.getElementById('threatSpecsModal');
       if (modalEl && !modalEl.hidden) modalEl.hidden = true;
-      if (nightModeOpen) setNightMode(false);
       if (rulerActive) setRulerActive(false);
     }
   });
@@ -2948,20 +3118,44 @@
           interactive: false
         }).addTo(threatsLayer);
       } else if (!isStaticEvent) {
-        L.polyline([from, to], {
-          color: '#0b0f19',
-          weight: 4,
-          opacity: 0.55,
-          interactive: false
-        }).addTo(threatsLayer);
-        L.polyline([from, to], {
-          color: trackColor,
-          weight: 2.1,
-          opacity: 0.85,
-          dashArray: '6 8',
-          className: `threat-flight-path ${trackCls}`,
-          interactive: false
-        }).addTo(threatsLayer);
+        // Multi-layer tapered atmospheric contrail / vapor wake from origin (from) to target (to)
+        const fLat = Number(from[0]);
+        const fLng = Number(from[1]);
+        const tLat = Number(to[0]);
+        const tLng = Number(to[1]);
+        const lerpPt = (frac) => [fLat + (tLat - fLat) * frac, fLng + (tLng - fLng) * frac];
+
+        const contrailPalettes = {
+          ballistic: { outer: '#fca5a5', mid: '#fecaca', inner: '#fef2f2', core: '#ffffff' },
+          jet_drone: { outer: '#fdba74', mid: '#fed7aa', inner: '#ffedd5', core: '#fff7ed' },
+          banderol:  { outer: '#fde68a', mid: '#fef08a', inner: '#fef9c3', core: '#fffbeb' },
+          jet_kab:   { outer: '#f0abfc', mid: '#f5d0fe', inner: '#fae8ff', core: '#fdf4ff' },
+          kab:       { outer: '#c4b5fd', mid: '#ddd6fe', inner: '#ede9fe', core: '#f5f3ff' },
+          missile:   { outer: '#7dd3fc', mid: '#bae6fd', inner: '#e0f2fe', core: '#f0f9ff' },
+          recon:     { outer: '#7dd3fc', mid: '#bae6fd', inner: '#e0f2fe', core: '#f0f9ff' },
+          drone:     { outer: '#94a3b8', mid: '#cbd5e1', inner: '#e2e8f0', core: '#f8fafc' }
+        };
+        const pal = contrailPalettes[threatKind] || contrailPalettes.drone;
+
+        const segs = [
+          { from: 0.0,  color: '#0f172a', weight: 9.0, opacity: 0.16, cls: 'threat-contrail-shadow' },
+          { from: 0.0,  color: pal.outer, weight: 8.0, opacity: 0.18, cls: 'threat-contrail-outer' },
+          { from: 0.22, color: pal.outer, weight: 6.0, opacity: 0.28, cls: 'threat-contrail-outer' },
+          { from: 0.44, color: pal.mid,   weight: 4.4, opacity: 0.44, cls: 'threat-contrail-mid' },
+          { from: 0.66, color: pal.inner, weight: 3.0, opacity: 0.64, cls: 'threat-contrail-mid' },
+          { from: 0.80, color: pal.core,  weight: 1.8, opacity: 0.88, cls: 'threat-contrail-core' }
+        ];
+        segs.forEach((sg) => {
+          L.polyline([lerpPt(sg.from), [tLat, tLng]], {
+            color: sg.color,
+            weight: sg.weight,
+            opacity: sg.opacity,
+            lineCap: 'round',
+            lineJoin: 'round',
+            className: `threat-contrail-path ${sg.cls}`,
+            interactive: false
+          }).addTo(threatsLayer);
+        });
 
         if (Array.isArray(from) && from.length >= 2 && Array.isArray(rawTo) && rawTo.length >= 2 && isPointInRussia(Number(from[0]), Number(from[1])) && isPointInUkraine(Number(rawTo[0]), Number(rawTo[1]))) {
           const lKey = `${Number(from[0]).toFixed(1)},${Number(from[1]).toFixed(1)}`;
@@ -3086,7 +3280,7 @@
           zIndexOffset: 880,
           icon: L.divIcon({
             className: 'launcher-icon-box',
-            html: `<div class="launcher-marker-wrap is-${site.kind}"><span class="launcher-pulse"></span>${getLauncherIconSvg(site.kind, site.deg)}${countBadge}</div>`,
+            html: `<div class="launcher-marker-wrap is-${site.kind}">${getLauncherIconSvg(site.kind, site.deg)}${countBadge}</div>`,
             iconSize: [34, 34],
             iconAnchor: [17, 17]
           })
@@ -5262,6 +5456,8 @@
             renderThreatCharts();
           });
         });
+      } else if (allSum === 0) {
+        topListEl.innerHTML = `<div class="timeline-empty">${lang === 'en' ? 'No targets recorded for this period yet.' : (lang === 'ru' ? 'За этот период целей ещё не зафиксировано.' : 'За цей період цілей ще не зафіксовано.')}</div>`;
       } else {
         topListEl.innerHTML = `<div class="timeline-empty">${lang === 'en' ? 'Regional breakdown not available for this period.' : (lang === 'ru' ? 'Разбивка по областям пока недоступна для этого периода.' : 'Розбивка по областях поки недоступна для цього періоду.')}</div>`;
       }
