@@ -689,21 +689,13 @@ body.kray-map-animated .leaflet-overlay-pane svg path {
   animation: threatFlyMissile 0.28s linear infinite;
 }
 
-/* Tapered atmospheric contrail / vapor wake behind flying threats */
+/* Static subtle atmospheric contrail / vapor wake behind flying threats */
 .threat-contrail-path {
   pointer-events: none;
+  animation: none !important;
 }
 .threat-contrail-core {
-  animation: threatContrailBreath 2.8s ease-in-out infinite alternate;
-}
-@keyframes threatContrailBreath {
-  0%   { opacity: 0.72; }
-  100% { opacity: 0.96; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .threat-contrail-path {
-    animation: none !important;
-  }
+  animation: none !important;
 }
 
 /* Flowing dashed flight trajectories (march from origin -> target) */
@@ -2980,8 +2972,14 @@ body.kray-legend-bubble-open .region-chat-launcher {
   }
 }
 
+html:has(body.is-tg-webapp) {
+  overflow: hidden;
+  height: 100%;
+}
 body.is-tg-webapp {
   overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
   background: #0c111d;
 }
 body.is-tg-webapp .site-header,
@@ -2994,6 +2992,10 @@ body.is-tg-webapp nav[aria-label*="breadcrumb" i],
 body.is-tg-webapp .regions-panel,
 body.is-tg-webapp .info-note-card,
 body.is-tg-webapp .seo-article-card,
+body.is-tg-webapp .threat-charts-card,
+body.is-tg-webapp .alerts-timeline-card,
+body.is-tg-webapp .alert-durations-card,
+body.is-tg-webapp .kray-all-tools-nav,
 body.is-tg-webapp .site-footer,
 body.is-tg-webapp .btn-map-fullscreen,
 body.is-tg-webapp [class*="cookie"] {
@@ -3005,11 +3007,13 @@ body.is-tg-webapp .main-content .container {
   margin: 0 !important;
   max-width: 100% !important;
   width: 100% !important;
+  height: 100vh !important;
   height: 100dvh !important;
 }
 body.is-tg-webapp .map-layout {
   display: flex !important;
   flex-direction: column !important;
+  height: 100vh !important;
   height: 100dvh !important;
   margin: 0 !important;
   gap: 0 !important;
@@ -3023,6 +3027,12 @@ body.is-tg-webapp .map-panel {
   margin: 0 !important;
   border: none !important;
   border-radius: 0 !important;
+}
+body.is-tg-webapp .map-pip-slot {
+  flex: 1 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  height: auto !important;
 }
 body.is-tg-webapp .map-wrap {
   flex: 1 !important;
@@ -3046,6 +3056,12 @@ body.is-tg-webapp .map-legend {
 body.is-tg-webapp .region-chat-launcher {
   bottom: 66px;
   right: 16px;
+}
+@media (max-width: 640px) {
+  body.is-tg-webapp .region-chat-launcher {
+    bottom: 108px;
+    right: 12px;
+  }
 }
 
 /* Air Threats Charts Section (Right under the map) */
@@ -5124,6 +5140,77 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
 .truce-timer-display {
   display: flex;
   justify-content: center;
+}
+.ring-timer {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+}
+.ring-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.ring-circle {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ring-circle svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  fill: rgba(15, 23, 42, 0.52);
+  stroke: rgba(148, 163, 184, 0.22);
+  stroke-width: 3.5;
+}
+.ring-progress {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));
+}
+.truce-timer-card.is-active-truce .ring-progress {
+  stroke: #10b981;
+  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.55));
+}
+.ring-num {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ring-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  opacity: 0.9;
+  letter-spacing: 0.01em;
+}
+@media (max-width: 640px) {
+  .ring-timer {
+    gap: 7px;
+  }
+  .ring-circle {
+    width: 38px;
+    height: 38px;
+  }
+  .ring-num {
+    font-size: 11.5px;
+  }
+  .ring-label {
+    font-size: 8.5px;
+  }
 }
 .truce-timer-card .flip-timer {
   display: inline-flex;

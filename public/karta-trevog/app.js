@@ -6,7 +6,7 @@
       linkOutages: '⚡ Графік світла (Дніпро)',
       orderText: 'Замовити сайт',
       title: 'Карта повітряних тривог України онлайн — моніторинг у реальному часі',
-      subtitle: 'Порайонні статуси тривог, орієнтовні напрямки ракет і БПЛА, жива лінія фронту DeepStateMap та регіональний Telegram-чат за геолокацією.',
+      subtitle: 'Порайонні статуси (червоний / жовтий / зелений), цілі зі шлейфом і пусками РФ, лінія фронту DeepStateMap, лінійка дальності, OLED нічний режим, міні-карта (PiP) та аналітика тривалості тривог.',
       statRed: 'Червона зона (Вся область)',
       statYellow: 'Жовта зона (Окремі райони)',
       statGreen: 'Зелена зона (Спокійно)',
@@ -16,7 +16,7 @@
       listTitle: 'Регіони зараз',
       listHint: 'Натисніть на область',
       noteTitle: 'Офіційні джерела та можливості карти:',
-      noteText: 'Карта відображає порайонні статуси тривог у реальному часі, орієнтовні напрямки ракет і БПЛА за зведеннями Повітряних Сил ЗСУ, актуальну лінію фронту DeepStateMap та живий регіональний чат тривог за вашою геолокацією (кнопка-радар праворуч унизу).',
+      noteText: 'Карта відображає порайонні статуси тривог у реальному часі (оновл. кожні 20 сек), орієнтовні цілі з інверсійним шлейфом і пусковими установками РФ за зведеннями Повітряних Сил ЗСУ (@kpszsu), лінію фронту DeepStateMap, лінійку дальності з часом підльоту, нічний OLED-режим, плаваючу міні-карту (PiP), аналітику цілей, хронологію подій (4 год), статистику тривалості рівнів тривоги та живий регіональний чат за геолокацією (кнопка-радар праворуч унизу).',
       footerOutages: 'Графіки відключень світла',
       statusRed: 'Тривога',
       statusYellow: 'Жовтий рівень',
@@ -25,11 +25,11 @@
       raionsLabel: 'р-нів',
       kyivName: 'м. Київ',
       seoH2: 'Онлайн карта повітряних тривог України зараз: зони, загрози та регіональний чат',
-      seoP1: 'Оперативна <strong>карта повітряних тривог України онлайн</strong> показує актуальну обстановку у всіх 24 областях, м. Києві, м. Севастополі та АР Крим із порайонною деталізацією, повноекранним режимом, лінією фронту DeepStateMap та автоматичним підключенням Telegram-чатів тривог вашого регіону зі звуковими сповіщеннями.',
+      seoP1: 'Оперативна <strong>карта повітряних тривог України онлайн</strong> показує актуальну обстановку у всіх 24 областях, м. Києві, м. Севастополі та АР Крим із порайонною деталізацією, повноекранним режимом, плаваючою міні-картою (PiP) при скролі, лінією фронту DeepStateMap, панеллю «Мій регіон» (зірочка, таймер тривалості, посилання ?region=..., PWA) та автоматичним підключенням Telegram-чатів тривог вашого регіону.',
       seoC1Title: '🔴 Червона зона — тривога в області або районі',
       seoC1Text: 'Позначає області та окремі райони, де зараз активовано сигнал повітряної тривоги. За такого статусу необхідно негайно пройти до найближчого укриття.',
-      seoC2Title: '🟡 Жовта межа — часткова тривога в області',
-      seoC2Text: 'Відображає області, де небезпека оголошена не по всій території, а точково — активні райони підсвічуються червоним, а решта районів залишаються зеленими.',
+      seoC2Title: '🟡 Жовтий рівень — небезпека в окремих районах',
+      seoC2Text: 'Відображає області, де тривога оголошена точково в окремих районах — активні райони підсвічуються червоним, а решта території залишається зеленою.',
       seoC3Title: '💬 Радар-чат та повітряні цілі',
       seoC3Text: 'Стрілки ракет і БПЛА оновлюються на основі відкритих попереджень @kpszsu, а круглий радар-віджет праворуч визначає ваш регіон за геолокацією та транслює свіжі повідомлення місцевих каналів.',
       seoLinksLabel: 'Корисні сервіси:',
@@ -41,7 +41,7 @@
       linkOutages: '⚡ График света (Днепр)',
       orderText: 'Заказать сайт',
       title: 'Карта воздушных тревог Украины онлайн — мониторинг в реальном времени',
-      subtitle: 'Порайонные статусы тревог, ориентировочные направления ракет и БПЛА, живая линия фронта DeepStateMap и региональный Telegram-чат по геолокации.',
+      subtitle: 'Порайонные статусы (красный / жёлтый / зелёный), цели со шлейфом и пусками РФ, линия фронта DeepStateMap, линейка дальности, OLED ночной режим, мини-карта (PiP) и аналитика длительности тревог.',
       statRed: 'Красная зона (Вся область)',
       statYellow: 'Жёлтая зона (Отдельные районы)',
       statGreen: 'Зелёная зона (Спокойно)',
@@ -51,7 +51,7 @@
       listTitle: 'Регионы сейчас',
       listHint: 'Нажмите на область',
       noteTitle: 'Официальные источники и возможности карты:',
-      noteText: 'Карта отображает порайонные статусы тревог в реальном времени, ориентировочные направления ракет и БПЛА по сводкам Воздушных Сил ВСУ, актуальную линию фронта DeepStateMap и живой региональный чат тревог по вашей геолокации (кнопка-радар справа внизу).',
+      noteText: 'Карта отображает порайонные статусы тревог в реальном времени (обновл. каждые 20 сек), ориентировочные цели с инверсионным шлейфом и пусковыми установками РФ по сводкам Воздушных Сил ВСУ (@kpszsu), линию фронта DeepStateMap, линейку дальности со временем подлёта, ночной OLED-режим, плавающую мини-карту (PiP), аналитику целей, хронологию событий (4 ч), статистику длительности уровней тревоги и живой региональный чат по геолокации (кнопка-радар справа внизу).',
       footerOutages: 'Графики отключений света',
       statusRed: 'Тревога',
       statusYellow: 'Жёлтый уровень',
@@ -60,11 +60,11 @@
       raionsLabel: 'р-нов',
       kyivName: 'г. Киев',
       seoH2: 'Онлайн карта воздушных тревог Украины сейчас: зоны, угрозы и региональный чат',
-      seoP1: 'Оперативная <strong>карта воздушных тревог Украины онлайн</strong> показывает текущую обстановку во всех 24 областях, г. Киеве, г. Севастополе и АР Крым с порайонной детализацией, полноэкранным режимом, линией фронта DeepStateMap и автоматическим подключением Telegram-чатов тревог вашего региона со звуковыми уведомлениями.',
+      seoP1: 'Оперативная <strong>карта воздушных тревог Украины онлайн</strong> показывает текущую обстановку во всех 24 областях, г. Киеве, г. Севастополе и АР Крым с порайонной детализацией, полноэкранным режимом, плавающей мини-картой (PiP) при скролле, линией фронта DeepStateMap, панелью «Мой регион» (звёздочка, таймер длительности, ссылка ?region=..., PWA) и автоматическим подключением Telegram-чатов тревог вашего региона.',
       seoC1Title: '🔴 Красная зона — тревога в области или районе',
       seoC1Text: 'Обозначает области и отдельные районы, где сейчас активирован сигнал воздушной тревоги. При таком статусе необходимо немедленно пройти в ближайшее укрытие.',
-      seoC2Title: '🟡 Жёлтая граница — частичная тревога в области',
-      seoC2Text: 'Отображает области, где опасность объявлена точечно — активные районы подсвечиваются красным, а остальные районы остаются зелёными.',
+      seoC2Title: '🟡 Жёлтый уровень — опасность в отдельных районах',
+      seoC2Text: 'Отображает области, где тревога объявлена точечно в отдельных районах — активные районы подсвечиваются красным, а остальная территория остаётся зелёной.',
       seoC3Title: '💬 Радар-чат и воздушные цели',
       seoC3Text: 'Стрелки ракет и БПЛА обновляются на основе открытых предупреждений @kpszsu, а круглый радар-виджет справа определяет ваш регион по геолокации и транслирует свежие сообщения местных каналов.',
       seoLinksLabel: 'Полезные сервисы:',
@@ -76,7 +76,7 @@
       linkOutages: '⚡ Power Outages (Dnipro)',
       orderText: 'Order Website',
       title: 'Ukraine Air Raid Alerts Map (Live)',
-      subtitle: 'District-level air raid alerts, approximate missile & drone vectors (@kpszsu), live DeepStateMap frontline, and geolocation-based regional Telegram alert chat.',
+      subtitle: 'District-level statuses (red / yellow / green), targets with contrails & RF launch sites, live DeepStateMap frontline, range ruler, OLED night mode, draggable PiP mini-map, and alert duration analytics.',
       statRed: 'Red Zone (Full Region)',
       statYellow: 'Yellow Zone (Partial Districts)',
       statGreen: 'Green Zone (Clear)',
@@ -86,7 +86,7 @@
       listTitle: 'Regions Status',
       listHint: 'Click any region',
       noteTitle: 'Official Sources & Map Features:',
-      noteText: 'Shows real-time district-level air raid alerts, approximate missile & drone directions from the Ukrainian Air Force, the live DeepStateMap frontline, and a geolocation-based regional alert chat (bottom-right radar widget).',
+      noteText: 'Shows real-time district-level air raid alerts (updated every 20s), approximate air targets with contrails and RF launch sites from @kpszsu, live DeepStateMap frontline, smart range ruler with ETA, OLED night mode, draggable PiP mini-map, target analytics, 4h events timeline, red/yellow/green duration stats, and geolocation-based regional chat (bottom-right radar widget).',
       footerOutages: 'Power Outage Schedules',
       statusRed: 'Alert',
       statusYellow: 'Yellow level',
@@ -95,11 +95,11 @@
       raionsLabel: 'districts',
       kyivName: 'Kyiv City',
       seoH2: 'Ukraine Air Raid Alerts Map Live: Zones, Threats & Regional Chat',
-      seoP1: 'Our real-time <strong>Ukraine air raid alerts map</strong> shows district-level alert status across all regions of Ukraine, Kyiv City, and Crimea, featuring fullscreen mode, live DeepStateMap frontline, and automatic regional Telegram alert chat with sound notifications.',
+      seoP1: 'Our real-time <strong>Ukraine air raid alerts map</strong> shows district-level status across all regions of Ukraine, Kyiv City, and Crimea with fullscreen mode, draggable PiP mini-map on scroll, live DeepStateMap frontline, My Region bar (pin, live duration timer, ?region= link, PWA), and geolocation-based Telegram alert chats.',
       seoC1Title: '🔴 Red Zone — Active Region or District Alert',
       seoC1Text: 'Indicates regions and individual districts with an active air raid siren. Proceed immediately to the nearest shelter.',
-      seoC2Title: '🟡 Yellow Border — Partial Region Alert',
-      seoC2Text: 'Indicates regions with localized alerts: active districts are highlighted in red while safe districts remain green.',
+      seoC2Title: '🟡 Yellow Level — Localized District Alert',
+      seoC2Text: 'Indicates regions with alerts in specific districts: active districts are highlighted in red while safe areas remain green.',
       seoC3Title: '💬 Radar Chat & Air Threats',
       seoC3Text: 'Missile and drone vectors update from public @kpszsu alerts, while the bottom-right radar widget detects your region by geolocation and streams local alert channels.',
       seoLinksLabel: 'Useful Services:',
@@ -403,6 +403,7 @@
   let pinnedRegion = '';
   try { pinnedRegion = localStorage.getItem('kray_karta_pinned_region') || ''; } catch {}
   let selectedMyRegion = pinnedRegion || 'Дніпропетровська область';
+  let userManuallyPickedMyRegion = false;
   let browserNotifEnabled = false;
   try { browserNotifEnabled = localStorage.getItem('kray_karta_notif_enabled') === '1' && typeof Notification !== 'undefined' && Notification.permission === 'granted'; } catch {}
   let userGeoCoords = null;
@@ -1265,87 +1266,52 @@
 
   let truceDismissed = false;
 
-  function renderSplitFlapTimer(container, totalSec, labels) {
+  function renderRingTimer(container, totalSec, labels) {
     const safeSec = Math.max(0, Math.floor(totalSec));
     const days = Math.floor(safeSec / 86400);
     const hrs = Math.floor((safeSec % 86400) / 3600);
     const mins = Math.floor((safeSec % 3600) / 60);
     const secs = safeSec % 60;
     const pad2 = (n) => String(Math.min(99, n)).padStart(2, '0');
-    const dStr = pad2(days);
-    const hStr = pad2(hrs);
-    const mStr = pad2(mins);
-    const sStr = pad2(secs);
-    const digits = [dStr[0], dStr[1], hStr[0], hStr[1], mStr[0], mStr[1], sStr[0], sStr[1]];
+    const CIRC = 125.66; // 2 * Math.PI * 20
+    const units = [
+      { val: pad2(days), lbl: labels[0], frac: Math.max(0.03, Math.min(1, days / 7)) },
+      { val: pad2(hrs),  lbl: labels[1], frac: (hrs + mins / 60) / 24 },
+      { val: pad2(mins), lbl: labels[2], frac: (mins + secs / 60) / 60 },
+      { val: pad2(secs), lbl: labels[3], frac: secs / 60 }
+    ];
 
-    const existingCards = container.querySelectorAll('.kt-flip');
-    const existingLabels = container.querySelectorAll('.flip-unit-label');
-    if (existingCards.length === 8 && existingLabels.length === 4) {
-      digits.forEach((d, idx) => {
-        const card = existingCards[idx];
-        const oldVal = card.dataset.val;
-        if (oldVal === d) return;
-        card.dataset.val = d;
-        if (card._flipTimer) {
-          clearTimeout(card._flipTimer);
-          card._flipTimer = null;
+    const existing = container.querySelectorAll('.ring-unit');
+    if (existing.length === 4) {
+      units.forEach((u, idx) => {
+        const el = existing[idx];
+        const numEl = el.querySelector('.ring-num');
+        const lblEl = el.querySelector('.ring-label');
+        const progEl = el.querySelector('.ring-progress');
+        if (numEl && numEl.textContent !== u.val) numEl.textContent = u.val;
+        if (lblEl && lblEl.textContent !== u.lbl) lblEl.textContent = u.lbl;
+        if (progEl) {
+          const prevFrac = Number(progEl.dataset.frac || 0);
+          const wrapReset = idx === 3 && u.frac > prevFrac;
+          progEl.style.transition = wrapReset ? 'none' : 'stroke-dashoffset 0.35s linear';
+          progEl.style.strokeDashoffset = (CIRC * (1 - u.frac)).toFixed(2);
+          progEl.dataset.frac = String(u.frac);
         }
-        const topSpan = card.querySelector('.kt-top > span');
-        const botSpan = card.querySelector('.kt-bot > span');
-        card.querySelectorAll('.kt-flap-t, .kt-flap-b').forEach((n) => n.remove());
-        if (document.hidden) {
-          if (topSpan) topSpan.textContent = d;
-          if (botSpan) botSpan.textContent = d;
-          return;
-        }
-        if (topSpan) topSpan.textContent = d;
-        if (botSpan) botSpan.textContent = oldVal;
-        const flapT = document.createElement('div');
-        flapT.className = 'kt-flap-t';
-        flapT.innerHTML = `<span>${oldVal}</span>`;
-        const flapB = document.createElement('div');
-        flapB.className = 'kt-flap-b';
-        flapB.innerHTML = `<span>${d}</span>`;
-        card.appendChild(flapT);
-        card.appendChild(flapB);
-        card._flipTimer = setTimeout(() => {
-          if (botSpan) botSpan.textContent = d;
-          flapT.remove();
-          flapB.remove();
-          card._flipTimer = null;
-        }, 480);
-      });
-      labels.forEach((lbl, idx) => {
-        if (existingLabels[idx].textContent !== lbl) existingLabels[idx].textContent = lbl;
       });
       return;
     }
 
-    const makeCard = (val) => `
-      <div class="kt-flip" data-val="${val}">
-        <div class="kt-top"><span>${val}</span></div>
-        <div class="kt-bot"><span>${val}</span></div>
-      </div>`;
-
-    container.innerHTML = `
-      <div class="flip-timer" aria-label="${dStr}:${hStr}:${mStr}:${sStr}">
-        <div class="flip-unit">
-          <div class="flip-pair">${makeCard(digits[0])}${makeCard(digits[1])}</div>
-          <span class="flip-unit-label">${labels[0]}</span>
+    container.innerHTML = `<div class="ring-timer" aria-label="${units.map((u) => u.val).join(':')}">${units.map((u) => `
+      <div class="ring-unit">
+        <div class="ring-circle">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="ring-track" cx="24" cy="24" r="20" />
+            <circle class="ring-progress" cx="24" cy="24" r="20" stroke-dasharray="${CIRC}" stroke-dashoffset="${(CIRC * (1 - u.frac)).toFixed(2)}" data-frac="${u.frac}" />
+          </svg>
+          <span class="ring-num">${u.val}</span>
         </div>
-        <div class="flip-unit">
-          <div class="flip-pair">${makeCard(digits[2])}${makeCard(digits[3])}</div>
-          <span class="flip-unit-label">${labels[1]}</span>
-        </div>
-        <div class="flip-unit">
-          <div class="flip-pair">${makeCard(digits[4])}${makeCard(digits[5])}</div>
-          <span class="flip-unit-label">${labels[2]}</span>
-        </div>
-        <div class="flip-unit">
-          <div class="flip-pair">${makeCard(digits[6])}${makeCard(digits[7])}</div>
-          <span class="flip-unit-label">${labels[3]}</span>
-        </div>
-      </div>`;
+        <span class="ring-label">${u.lbl}</span>
+      </div>`).join('')}</div>`;
   }
 
   function updateTruceTimer() {
@@ -1385,7 +1351,7 @@
     card.classList.toggle('is-active-truce', isActive);
 
     const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
-    renderSplitFlapTimer(display, diffSec, labels);
+    renderRingTimer(display, diffSec, labels);
     card.hidden = false;
   }
 
@@ -1685,6 +1651,7 @@
     const mySel = document.getElementById('myRegionSelect');
     if (mySel) {
       mySel.addEventListener('change', () => {
+        userManuallyPickedMyRegion = true;
         selectedMyRegion = mySel.value;
         renderMyRegionBar();
         renderAlertsTimeline();
@@ -2091,7 +2058,7 @@
     };
 
     const evaluatePip = () => {
-      if (document.body.classList.contains('kray-map-fullscreen')) {
+      if (document.body.classList.contains('kray-map-fullscreen') || document.body.classList.contains('is-tg-webapp')) {
         if (mapPipActive) setPipActive(false);
         return;
       }
@@ -3648,12 +3615,12 @@
         const pal = contrailPalettes[threatKind] || contrailPalettes.drone;
 
         const segs = [
-          { from: 0.0,  color: '#0f172a', weight: 9.0, opacity: 0.16, cls: 'threat-contrail-shadow' },
-          { from: 0.0,  color: pal.outer, weight: 8.0, opacity: 0.18, cls: 'threat-contrail-outer' },
-          { from: 0.22, color: pal.outer, weight: 6.0, opacity: 0.28, cls: 'threat-contrail-outer' },
-          { from: 0.44, color: pal.mid,   weight: 4.4, opacity: 0.44, cls: 'threat-contrail-mid' },
-          { from: 0.66, color: pal.inner, weight: 3.0, opacity: 0.64, cls: 'threat-contrail-mid' },
-          { from: 0.80, color: pal.core,  weight: 1.8, opacity: 0.88, cls: 'threat-contrail-core' }
+          { from: 0.0,  color: '#0f172a', weight: 6.5, opacity: 0.04, cls: 'threat-contrail-shadow' },
+          { from: 0.0,  color: pal.outer, weight: 5.5, opacity: 0.05, cls: 'threat-contrail-outer' },
+          { from: 0.25, color: pal.outer, weight: 4.0, opacity: 0.08, cls: 'threat-contrail-outer' },
+          { from: 0.50, color: pal.mid,   weight: 2.8, opacity: 0.12, cls: 'threat-contrail-mid' },
+          { from: 0.72, color: pal.inner, weight: 1.9, opacity: 0.18, cls: 'threat-contrail-mid' },
+          { from: 0.85, color: pal.core,  weight: 1.2, opacity: 0.28, cls: 'threat-contrail-core' }
         ];
         segs.forEach((sg) => {
           L.polyline([lerpPt(sg.from), [tLat, tLng]], {
@@ -5114,6 +5081,13 @@
         ? latestAlerts.regions[selectEl.value].status
         : null;
       if (methodEl) methodEl.textContent = 'Регіон обрано вручну';
+      userManuallyPickedMyRegion = true;
+      if (REGION_CENTERS[selectEl.value]) {
+        selectedMyRegion = selectEl.value;
+        renderMyRegionBar();
+        renderAlertsTimeline();
+        if (nightModeOpen) updateNightModeUI();
+      }
       loadRegionThreats(selectEl.value);
     });
 
@@ -5149,6 +5123,13 @@
             ? latestAlerts.regions[bestOblast].status
             : null;
           if (methodEl) methodEl.textContent = 'Визначено за GPS / геолокацією браузера';
+          userManuallyPickedMyRegion = true;
+          if (REGION_CENTERS[bestOblast]) {
+            selectedMyRegion = bestOblast;
+            renderMyRegionBar();
+            renderAlertsTimeline();
+            if (nightModeOpen) updateNightModeUI();
+          }
           loadRegionThreats(bestOblast);
         },
         () => {
@@ -5230,6 +5211,12 @@
             if (geoJson.method === 'cloudflare' || geoJson.method === 'ip') {
               isRegionResolved = true;
               methodLabel = 'Визначено автоматично за вашою IP-геолокацією';
+              if (!userManuallyPickedMyRegion && REGION_CENTERS[detectedRegion]) {
+                selectedMyRegion = detectedRegion;
+                renderMyRegionBar();
+                renderAlertsTimeline();
+                if (nightModeOpen) updateNightModeUI();
+              }
             }
           }
         }

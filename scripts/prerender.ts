@@ -192,16 +192,16 @@ const TOOL_PAGES: ToolSeoEntry[] = [
     slug: 'karta-trevog',
     meta: {
       uk: {
-        title: 'Карта повітряних тривог України онлайн зараз (Live) — Червона, жовта, зелена зони | KRAY DIGITAL',
-        description: 'Інтерактивна карта повітряних тривог України в реальному часі. Актуальні статуси по областях та районах з автооновленням кожні 20 секунд.',
+        title: 'Карта повітряних тривог України онлайн зараз (Live) — Червона, жовтий рівень, зелена зони | KRAY DIGITAL',
+        description: 'Онлайн карта повітряних тривог України зараз: порайонні статуси, цілі зі шлейфом і пусками РФ, DeepStateMap, лінійка дальності, OLED нічний режим, міні-карта (PiP), хронологія за 4 год та статистика тривалості тривог.',
       },
       ru: {
-        title: 'Карта воздушных тревог Украины онлайн сейчас (Live) — Красная, жёлтая, зелёная зоны | KRAY DIGITAL',
-        description: 'Интерактивная карта воздушных тревог Украины в реальном времени. Актуальные статусы по областям и районам с автообновлением каждые 20 секунд.',
+        title: 'Карта воздушных тревог Украины онлайн сейчас (Live) — Красная, жёлтый уровень, зелёная зоны | KRAY DIGITAL',
+        description: 'Онлайн карта воздушных тревог Украины сейчас: порайонные статусы, цели со шлейфом и пусками РФ, DeepStateMap, линейка дальности, OLED ночной режим, мини-карта (PiP), хронология за 4 ч и статистика длительности тревог.',
       },
       en: {
         title: 'Ukraine Air Raid Alerts Map Live — Real-Time Monitoring | KRAY DIGITAL',
-        description: 'Live interactive air raid alerts map of Ukraine. Real-time regional and district alert status updated every 20 seconds.',
+        description: 'Live Ukraine air raid alerts map: district-level zones, targets with contrails & RF launch sites, DeepStateMap frontline, range ruler, OLED night mode, draggable PiP mini-map, 4h timeline & alert duration analytics.',
       },
     },
   },
@@ -602,8 +602,8 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
         ? 'Карта воздушных тревог Украины онлайн — мониторинг в реальном времени'
         : 'Ukraine Air Raid Alerts Map Live — Real-Time Monitoring';
       const subText = isRu
-        ? 'Актуальный статус воздушной опасности по областям и районам Украины сейчас: красная, жёлтая и зелёная зоны с автообновлением каждые 20 секунд.'
-        : 'Live air raid alert status across regions and districts of Ukraine: red, yellow, and green zones updated automatically every 20 seconds.';
+        ? 'Порайонные статусы (красный / жёлтый / зелёный), цели со шлейфом и пусками РФ, линия фронта DeepStateMap, линейка дальности, OLED ночной режим, мини-карта (PiP) и аналитика длительности тревог.'
+        : 'District-level statuses (red / yellow / green), targets with contrails & RF launch sites, live DeepStateMap frontline, range ruler, OLED night mode, draggable PiP mini-map, and alert duration analytics.';
       const faqSchema = isRu
         ? [
             {

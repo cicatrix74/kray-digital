@@ -3067,20 +3067,23 @@ function computeThreatForecast(
   }
 
   let missileCount = 0;
-  let droneCount = 0;
+  let strikeDroneCount = 0;
+  let reconCount = 0;
   let kabCount = 0;
   const oblastHits = new Map<string, number>();
 
   for (const thr of threats) {
     if (!thr) continue;
     if (thr.kind === 'missile' || thr.kind === 'ballistic' || thr.kind === 'banderol') missileCount += 1;
-    else if (thr.kind === 'drone' || thr.kind === 'jet_drone' || thr.kind === 'recon') droneCount += 1;
+    else if (thr.kind === 'drone' || thr.kind === 'jet_drone') strikeDroneCount += 1;
+    else if (thr.kind === 'recon') reconCount += 1;
     else if (thr.kind === 'kab' || thr.kind === 'jet_kab') kabCount += 1;
 
     if (thr.oblast && thr.oblast !== 'РФ' && thr.oblast !== 'Білорусь') {
       oblastHits.set(thr.oblast, (oblastHits.get(thr.oblast) || 0) + 1);
     }
   }
+  const droneCount = strikeDroneCount + reconCount;
 
   const STATIC_RED_OBLASTS = new Set(['АР Крим', 'Автономна Республіка Крим', 'м. Севастополь', 'Севастополь', 'Луганська область']);
   let activeRedCount = 0;
@@ -3115,25 +3118,27 @@ function computeThreatForecast(
     new Date(now).toLocaleString('en-US', { timeZone: 'Europe/Kyiv', hour: 'numeric', hour12: false }),
   ) % 24;
   const isNightWindow = kyivHour >= 22 || kyivHour < 6;
-  const isTransitionWindow = !isNightWindow && ((kyivHour >= 6 && kyivHour < 9) || (kyivHour >= 19 && kyivHour < 22));
+  const hasRealActivity =
+    mig31k || strategicAviation || seaCarriers || ballisticTrigger || tacticalAviation ||
+    missileCount > 0 || strikeDroneCount > 0 || kabCount > 0 || activeRedCount > 0;
 
   let score = 0;
   const reasons: { uk: string; ru: string; en: string }[] = [];
 
   if (mig31k) {
-    score += 25;
+    score += 30;
     reasons.push({ uk: 'Згадка МіГ-31К у зведеннях (загроза Кинджалів)', ru: 'Упоминание МиГ-31К в сводках (угроза Кинжалов)', en: 'MiG-31K activity reported (Kinzhal risk)' });
   }
   if (strategicAviation) {
-    score += 25;
+    score += 30;
     reasons.push({ uk: 'Активність стратегічної авіації (Ту-95МС / Ту-22М3)', ru: 'Активность стратегической авиации (Ту-95МС / Ту-22М3)', en: 'Strategic aviation activity (Tu-95MS / Tu-22M3)' });
   }
   if (seaCarriers) {
-    score += 15;
+    score += 18;
     reasons.push({ uk: 'Загроза морських ракетоносіїв / «Калібрів»', ru: 'Угроза морских ракетоносителей / «Калибров»', en: 'Sea-launched Kalibr missile risk' });
   }
   if (ballisticTrigger) {
-    score += 20;
+    score += 25;
     reasons.push({ uk: 'Попередження про загрозу балістики', ru: 'Предупреждение об угрозе баллистики', en: 'Ballistic threat warning active' });
   }
   if (missileCount > 0) {
@@ -3141,8 +3146,12 @@ function computeThreatForecast(
     reasons.push({ uk: `Активні ракетні цілі на карті: ${missileCount}`, ru: `Активные ракетные цели на карте: ${missileCount}`, en: `Active missile targets on map: ${missileCount}` });
   }
   if (droneCount > 0) {
-    score += Math.min(25, droneCount * 5);
-    reasons.push({ uk: `Активна хвиля БПЛА на карті: ${droneCount}`, ru: `Активная волна БПЛА на карте: ${droneCount}`, en: `Active UAV wave on map: ${droneCount}` });
+    score += Math.min(25, Math.round(strikeDroneCount * 2.5 + reconCount * 1));
+    if (strikeDroneCount >= 6) {
+      reasons.push({ uk: `Активна хвиля БПЛА на карті: ${droneCount}`, ru: `Активная волна БПЛА на карте: ${droneCount}`, en: `Active UAV wave on map: ${droneCount}` });
+    } else {
+      reasons.push({ uk: `Окремі БПЛА на карті: ${droneCount}`, ru: `Отдельные БПЛА на карте: ${droneCount}`, en: `Individual UAVs on map: ${droneCount}` });
+    }
   }
   if (kabCount > 0 || tacticalAviation) {
     score += kabCount > 0 ? Math.min(12, 3 + kabCount * 2) : 5;
@@ -3152,12 +3161,9 @@ function computeThreatForecast(
     score += Math.min(20, Math.round(activeRedCount * 2 + yellowCount * 0.5));
     reasons.push({ uk: `Тривоги зараз (без ТОТ): ${activeRedCount} обласних, ${yellowCount} часткових`, ru: `Тревоги сейчас (без ВОТ): ${activeRedCount} областных, ${yellowCount} частичных`, en: `Active alerts (excl. occupied): ${activeRedCount} full, ${yellowCount} partial` });
   }
-  if (isNightWindow) {
-    score += 15;
+  if (isNightWindow && hasRealActivity) {
+    score += 10;
     reasons.push({ uk: 'Нічне вікно підвищеної активності БПЛА (22:00–06:00)', ru: 'Ночное окно повышенной активности БПЛА (22:00–06:00)', en: 'Nighttime UAV activity window (22:00–06:00)' });
-  } else if (isTransitionWindow) {
-    score += 5;
-    reasons.push({ uk: 'Вечірній/ранковий перехідний період', ru: 'Вечерний/утренний переходный период', en: 'Evening/morning transition window' });
   }
 
   if (reasons.length === 0) {
@@ -3166,7 +3172,7 @@ function computeThreatForecast(
 
   score = Math.max(0, Math.min(100, Math.round(score)));
   const level: 'low' | 'elevated' | 'high' | 'critical' =
-    score >= 75 ? 'critical' : (score >= 50 ? 'high' : (score >= 25 ? 'elevated' : 'low'));
+    score >= 80 ? 'critical' : (score >= 55 ? 'high' : (score >= 35 ? 'elevated' : 'low'));
 
   const topRegions = Array.from(regionScores.values())
     .sort((a, b) => b.weight - a.weight)
@@ -3461,22 +3467,36 @@ const DEFAULT_CHAT_FEEDS = [
 const regionFeedCache: Record<string, { ts: number; channels: any[]; posts: any[]; threats: AirThreatItem[] }> = {};
 
 app.get('/api/geo-region', async (req, res) => {
-  const cfRegion = String(req.headers['cf-region'] || req.headers['cf-ipcity'] || '').toLowerCase();
+  const cfRegion = `${req.headers['cf-region'] || ''} ${req.headers['cf-ipcity'] || ''}`.trim().toLowerCase();
   const mapGeoTextToOblast = (txt: string): string => {
     if (!txt) return 'Дніпропетровська область';
-    if (txt.includes('kyiv') || txt.includes('kiev') || txt.includes('київ')) return 'Київська область';
-    if (txt.includes('dnipro') || txt.includes('dnepr') || txt.includes('дніпро')) return 'Дніпропетровська область';
-    if (txt.includes('kharkiv') || txt.includes('харків')) return 'Харківська область';
+    if (txt.includes('sevastopol') || txt.includes('севастопол')) return 'Севастополь';
+    if (txt.includes('crimea') || txt.includes('крим') || txt.includes('крым') || txt.includes('simferopol') || txt.includes('сімфероп')) return 'Автономна Республіка Крим';
+    if (txt.includes('kyiv city') || txt.includes('kiev city') || txt.includes('м. київ')) return 'м. Київ';
+    if (txt.includes('kyiv') || txt.includes('kiev') || txt.includes('київ') || txt.includes('киев')) return 'Київська область';
+    if (txt.includes('dnipro') || txt.includes('dnepr') || txt.includes('дніпро') || txt.includes('днепр') || txt.includes('kryvyi') || txt.includes('крив')) return 'Дніпропетровська область';
+    if (txt.includes('kharkiv') || txt.includes('харків') || txt.includes('харьков')) return 'Харківська область';
     if (txt.includes('odes') || txt.includes('одес')) return 'Одеська область';
-    if (txt.includes('lviv') || txt.includes('львів')) return 'Львівська область';
-    if (txt.includes('zapor') || txt.includes('запоріж')) return 'Запорізька область';
+    if (txt.includes('lviv') || txt.includes('львів') || txt.includes('львов')) return 'Львівська область';
+    if (txt.includes('zapor') || txt.includes('запоріж') || txt.includes('запорож')) return 'Запорізька область';
     if (txt.includes('poltav') || txt.includes('полтав')) return 'Полтавська область';
-    if (txt.includes('sumy') || txt.includes('суми')) return 'Сумська область';
+    if (txt.includes('sumy') || txt.includes('суми') || txt.includes('сумск') || txt.includes('сумсь')) return 'Сумська область';
     if (txt.includes('mykola') || txt.includes('никола') || txt.includes('микола')) return 'Миколаївська область';
-    if (txt.includes('vinnyts') || txt.includes('вінниц')) return 'Вінницька область';
+    if (txt.includes('vinnyts') || txt.includes('вінниц') || txt.includes('винниц')) return 'Вінницька область';
     if (txt.includes('cherkas') || txt.includes('черкас')) return 'Черкаська область';
-    if (txt.includes('chernihiv') || txt.includes('черніг')) return 'Чернігівська область';
+    if (txt.includes('chernihiv') || txt.includes('черніг') || txt.includes('черниг')) return 'Чернігівська область';
+    if (txt.includes('cherniv') || txt.includes('чернів') || txt.includes('чернов')) return 'Чернівецька область';
     if (txt.includes('kherson') || txt.includes('херсон')) return 'Херсонська область';
+    if (txt.includes('zhytom') || txt.includes('житом')) return 'Житомирська область';
+    if (txt.includes('volyn') || txt.includes('lutsk') || txt.includes('волин') || txt.includes('луцьк') || txt.includes('луцк')) return 'Волинська область';
+    if (txt.includes('zakarp') || txt.includes('transcarp') || txt.includes('uzhhorod') || txt.includes('uzhgorod') || txt.includes('закарп') || txt.includes('ужгор')) return 'Закарпатська область';
+    if (txt.includes('ivano') || txt.includes('frankiv') || txt.includes('івано') || txt.includes('ивано') || txt.includes('франків') || txt.includes('франков')) return 'Івано-Франківська область';
+    if (txt.includes('kirovohrad') || txt.includes('kropyv') || txt.includes('кіровоград') || txt.includes('кировоград') || txt.includes('кропивн')) return 'Кіровоградська область';
+    if (txt.includes('rivne') || txt.includes('рівн') || txt.includes('ровн')) return 'Рівненська область';
+    if (txt.includes('ternop') || txt.includes('терноп')) return 'Тернопільська область';
+    if (txt.includes('khmel') || txt.includes('хмельн')) return 'Хмельницька область';
+    if (txt.includes('donets') || txt.includes('донец') || txt.includes('донець')) return 'Донецька область';
+    if (txt.includes('luhans') || txt.includes('луган')) return 'Луганська область';
     return 'Дніпропетровська область';
   };
 
