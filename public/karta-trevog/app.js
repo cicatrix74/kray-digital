@@ -2985,10 +2985,14 @@
       </svg>`;
     }
     if (isKab) {
-      // Tactical airfield / bomber launch chevron marker
-      return `<svg viewBox="0 0 36 36" width="28" height="28" style="filter:drop-shadow(0 0 6px #c084fc99);" aria-hidden="true">
-        <rect x="5" y="19" width="26" height="8" rx="3" fill="#1e293b" stroke="#c084fc" stroke-width="1.3"/>
-        <path d="M18 5 L25 18 H20.5 V23 H15.5 V18 H11 Z" fill="#a855f7" stroke="#f8fafc" stroke-width="1.2" stroke-linejoin="round"/>
+      // Tactical bomber (Su-34) silhouette oriented toward the KAB target
+      const kabAccent = kind === 'jet_kab' ? '#e879f9' : '#a855f7';
+      const rot = Number.isFinite(deg) ? Math.round(deg) : 180;
+      return `<svg viewBox="0 0 36 36" width="30" height="30" style="transform:rotate(${rot}deg);filter:drop-shadow(0 0 6px ${kabAccent}99);" aria-hidden="true">
+        <path d="M18 3 L20 7.5 L20.4 10.5 L23.2 12.2 L22.8 13.6 L20.4 13 L20.6 15.2 L32.5 22.8 L31.6 25 L21.2 21.8 L21.6 25.5 L26.2 28.4 L25.6 30.2 L20.8 29 L20.6 31.2 L19 31.2 L18.6 29.8 L17.4 29.8 L17 31.2 L15.4 31.2 L15.2 29 L10.4 30.2 L9.8 28.4 L14.4 25.5 L14.8 21.8 L4.4 25 L3.5 22.8 L15.4 15.2 L15.6 13 L13.2 13.6 L12.8 12.2 L15.6 10.5 L16 7.5 Z" fill="${kabAccent}" stroke="#f8fafc" stroke-width="1" stroke-linejoin="round"/>
+        <ellipse cx="18" cy="10.2" rx="1.15" ry="2.7" fill="#0f172a" stroke="#e0f2fe" stroke-width="0.6"/>
+        <circle cx="16.2" cy="31.5" r="1.1" fill="#fde68a" fill-opacity="0.9"/>
+        <circle cx="19.8" cy="31.5" r="1.1" fill="#fde68a" fill-opacity="0.9"/>
       </svg>`;
     }
     // UAV / Shahed catapult launch ramp silhouette
@@ -3527,6 +3531,16 @@
     const coordSlotCount = new Map();
     const ruLaunchers = new Map();
 
+    const ORBIT_PERIOD_MS = 93333;
+    const orbitNowMs = Date.now();
+    const getOrbitPhaseOffset = (keyStr) => {
+      const s = String(keyStr || '');
+      let h = 0;
+      for (let i = 0; i < s.length; i += 1) {
+        h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+      }
+      return (Math.abs(h) % 1000) / 1000;
+    };
     const isInitialThreatRender = renderedThreatSnapshots.size === 0;
 
     mergedThreats.forEach((thr, idx) => {
@@ -3641,7 +3655,7 @@
           const dLatL = Number(rawTo[0]) - Number(from[0]);
           const dLngL = (Number(rawTo[1]) - Number(from[1])) * Math.cos(((Number(from[0]) + Number(rawTo[0])) / 2) * Math.PI / 180);
           const launchDeg = (Math.atan2(dLngL, dLatL) * 180) / Math.PI;
-          const rankWeight = { ballistic: 5, missile: 4, banderol: 3, kab: 2, jet_drone: 2, drone: 1, recon: 1 };
+          const rankWeight = { ballistic: 5, missile: 4, banderol: 3, jet_kab: 2.5, kab: 2, jet_drone: 2, drone: 1, recon: 1 };
           if (!existing) {
             ruLaunchers.set(lKey, {
               coords: [Number(from[0]), Number(from[1])],
@@ -3667,7 +3681,9 @@
 
       const dLat = to[0] - from[0];
       const dLng = (to[1] - from[1]) * Math.cos(((from[0] + to[0]) / 2) * Math.PI / 180);
-      const deg = isOrbit ? 90 : (Math.atan2(dLng, dLat) * 180) / Math.PI;
+      const orbitPhaseOffset = isOrbit ? getOrbitPhaseOffset(thr._renderKey || `${threatKind}|${thr.label || ''}|${thr.oblast || ''}`) : 0;
+      const initOrbitPhase = isOrbit ? (orbitPhaseOffset + (orbitNowMs / ORBIT_PERIOD_MS)) % 1 : 0;
+      const deg = isOrbit ? ((initOrbitPhase * 360) + 90) : (Math.atan2(dLng, dLat) * 180) / Math.PI;
       const animDelay = ((idx * 0.37) % 1.8).toFixed(2);
 
       const svgHtml = isExplosion
@@ -3680,7 +3696,10 @@
       const approachFrom = isEntering
         ? [from[0] + (to[0] - from[0]) * 0.35, from[1] + (to[1] - from[1]) * 0.35]
         : to;
-      const startCoords = isOrbit ? [to[0] + 0.024, to[1]] : approachFrom;
+      const initOrbitAngle = initOrbitPhase * Math.PI * 2;
+      const startCoords = isOrbit
+        ? [to[0] + Math.cos(initOrbitAngle) * 0.024, to[1] + Math.sin(initOrbitAngle) * 0.036]
+        : approachFrom;
       const pulseHtml = isStaticEvent ? '' : '<span class="threat-pulse"></span>';
       const marker = L.marker(startCoords, {
         zIndexOffset: isStaticEvent ? 950 : 900,
@@ -3723,8 +3742,7 @@
           from,
           to,
           orbit: true,
-          phase: (idx * 0.27) % 1,
-          speed: 0.003,
+          phaseOffset: orbitPhaseOffset,
         });
       } else if (isEntering) {
         activeThreatAnimations.push({
@@ -3763,9 +3781,14 @@
             iconAnchor: [17, 17]
           })
         }).addTo(threatsLayer);
-        const title = lang === 'en'
-          ? '🚀 Launch site (RF)'
-          : (lang === 'ru' ? '🚀 Пусковая установка (РФ)' : '🚀 Пускова установка (РФ)');
+        const isKabSite = site.kind === 'kab' || site.kind === 'jet_kab';
+        const title = isKabSite
+          ? (lang === 'en'
+            ? '✈️ KAB launch / Tactical aviation (RF)'
+            : (lang === 'ru' ? '✈️ Пуск КАБ / Тактическая авиация (РФ)' : '✈️ Пуск КАБ / Тактична авіація (РФ)'))
+          : (lang === 'en'
+            ? '🚀 Launch site (RF)'
+            : (lang === 'ru' ? '🚀 Пусковая установка (РФ)' : '🚀 Пускова установка (РФ)'));
         const typesTxt = Array.from(site.kinds).map((k) => kindNames[k] || k).join(', ');
         const destTxt = site.targets.length ? site.targets.join(', ') : '—';
         const noteTxt = lang === 'en'
@@ -3792,18 +3815,19 @@
     if (activeThreatAnimations.length) {
       threatAnimTimer = setInterval(() => {
         const nowMs = performance.now();
+        const wallNowMs = Date.now();
         let hasActive = false;
         activeThreatAnimations.forEach((item) => {
           if (item.orbit) {
             hasActive = true;
-            item.phase = (item.phase + item.speed) % 1;
-            const angle = item.phase * Math.PI * 2;
+            const phase = (item.phaseOffset + (wallNowMs / ORBIT_PERIOD_MS)) % 1;
+            const angle = phase * Math.PI * 2;
             const lat = item.to[0] + Math.cos(angle) * 0.024;
             const lng = item.to[1] + Math.sin(angle) * 0.036;
             item.marker.setLatLng([lat, lng]);
             const el = item.marker.getElement();
             const craft = el ? (el.querySelector('.threat-craft') || el.querySelector('svg')) : null;
-            if (craft) craft.style.transform = `rotate(${((item.phase * 360) + 90).toFixed(1)}deg)`;
+            if (craft) craft.style.transform = `rotate(${((phase * 360) + 90).toFixed(1)}deg)`;
           } else if (item.entering) {
             const t = Math.min(1, (nowMs - item.enterStart) / item.enterDuration);
             const eased = 1 - Math.pow(1 - t, 3);
