@@ -58,6 +58,10 @@ const I18N = {
     errStorage: 'Сервіс тимчасово недоступний: не налаштовано сховище посилань на сервері.',
     errInvalidAlias: 'Аліас має містити 3–32 латинські літери, цифри, "-" або "_".',
     errDecode: 'Не вдалося розкодувати рядок.',
+    lblProvider: 'Домен короткого посилання',
+    hintLocal: 'Свій домен + лічильник кліків',
+    hintTinyurl: 'Зовнішній домен tinyurl.com (без власного хвоста та лічильника)',
+    errExternal: 'Зовнішній сервіс тимчасово не відповів. Спробуйте інший домен.',
   },
   ru: {
     pageTitle: 'Сокращатель ссылок и кодировщик URL онлайн (UTM, Base64) | KRAY DIGITAL',
@@ -118,6 +122,10 @@ const I18N = {
     errStorage: 'Сервис временно недоступен: не настроено хранилище ссылок на сервере.',
     errInvalidAlias: 'Алиас должен содержать 3–32 латинские буквы, цифры, "-" или "_".',
     errDecode: 'Не удалось раскодировать строку.',
+    lblProvider: 'Домен короткой ссылки',
+    hintLocal: 'Свой домен + счётчик кликов',
+    hintTinyurl: 'Внешний домен tinyurl.com (без своего алиаса и счётчика)',
+    errExternal: 'Внешний сервис временно не ответил. Попробуйте другой домен.',
   },
   en: {
     pageTitle: 'Online URL Shortener & Link Encoder (UTM, Base64) | KRAY DIGITAL',
@@ -178,6 +186,10 @@ const I18N = {
     errStorage: 'Service temporarily unavailable: short link storage is not configured.',
     errInvalidAlias: 'Alias must be 3–32 letters, numbers, "-" or "_".',
     errDecode: 'Failed to decode the input string.',
+    lblProvider: 'Short link domain',
+    hintLocal: 'Own domain + click counter',
+    hintTinyurl: 'External tinyurl.com domain (no custom alias or click counter)',
+    errExternal: 'External service did not respond. Please try another domain.',
   },
 };
 
@@ -216,7 +228,34 @@ const elBtnRefreshClicks = document.getElementById('btnRefreshClicks');
 const elHistoryList = document.getElementById('historyList');
 const elBtnClearHistory = document.getElementById('btnClearHistory');
 
-elAliasPrefix.textContent = `${window.location.host}/s/`;
+const elAliasFieldWrap = document.getElementById('aliasFieldWrap');
+const elProvLocalBtn = document.getElementById('provLocalBtn');
+const elProviderHint = document.getElementById('providerHint');
+const elShortStatsRow = document.getElementById('shortStatsRow');
+
+if (elProvLocalBtn) elProvLocalBtn.textContent = window.location.host;
+let currentProvider = 'local';
+
+function syncProviderUI() {
+  document.querySelectorAll('#providerSwitch [data-provider]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-provider') === currentProvider);
+  });
+  if (currentProvider === 'local') {
+    elAliasPrefix.textContent = `${window.location.host}/s/`;
+    if (elAliasFieldWrap) elAliasFieldWrap.hidden = false;
+    if (elProviderHint) elProviderHint.textContent = T.hintLocal;
+  } else {
+    if (elAliasFieldWrap) elAliasFieldWrap.hidden = true;
+    if (elProviderHint) elProviderHint.textContent = T.hintTinyurl;
+  }
+}
+document.querySelectorAll('#providerSwitch [data-provider]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentProvider = btn.getAttribute('data-provider') || 'local';
+    syncProviderUI();
+  });
+});
+syncProviderUI();
 
 let currentShortCode = '';
 
@@ -247,12 +286,13 @@ function renderHistory() {
 
     const meta = document.createElement('div');
     meta.className = 'history-meta';
+    const fullShort = item.shortUrl || `${origin}/s/${item.code}`;
     const a = document.createElement('a');
     a.className = 'history-short';
-    a.href = `${origin}/s/${item.code}`;
+    a.href = fullShort;
     a.target = '_blank';
     a.rel = 'noopener';
-    a.textContent = `${origin}/s/${item.code}`;
+    a.textContent = fullShort;
     const orig = document.createElement('div');
     orig.className = 'history-orig';
     orig.textContent = item.url;
@@ -262,7 +302,7 @@ function renderHistory() {
     copyBtn.type = 'button';
     copyBtn.className = 'btn-secondary';
     copyBtn.textContent = '📋';
-    copyBtn.addEventListener('click', () => copyText(`${origin}/s/${item.code}`, copyBtn, '📋'));
+    copyBtn.addEventListener('click', () => copyText(fullShort, copyBtn, '📋'));
 
     row.append(meta, copyBtn);
     elHistoryList.appendChild(row);
@@ -287,30 +327,40 @@ async function doShorten() {
     const res = await fetch('/api/shorten', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url, alias }),
+      body: JSON.stringify({ url, alias, provider: currentProvider }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
+      if (data.error === 'AUTH_REQUIRED') {
+        if (typeof window.__krayOpenUrlGate === 'function') window.__krayOpenUrlGate();
+        return;
+      }
       const msg = data.error === 'ALIAS_TAKEN'
         ? T.errAliasTaken
         : data.error === 'INVALID_ALIAS'
           ? T.errInvalidAlias
           : data.error === 'STORAGE_NOT_CONFIGURED'
             ? T.errStorage
-            : T.errInvalidUrl;
+            : data.error === 'EXTERNAL_FAILED'
+              ? T.errExternal
+              : T.errInvalidUrl;
       elShortError.textContent = msg;
       elShortError.hidden = false;
       return;
     }
-    currentShortCode = data.code;
-    const shortFull = `${origin}/s/${data.code}`;
+    const isLocal = !data.provider || data.provider === 'local';
+    currentShortCode = isLocal ? data.code : '';
+    const shortFull = data.shortUrl || `${origin}/s/${data.code}`;
     elShortUrl.value = shortFull;
     elBtnOpenShort.href = shortFull;
-    elShortClicksLabel.innerHTML = `${T.clicksWord} <strong id="shortClicksCount">${data.clicks || 0}</strong>`;
+    if (elShortStatsRow) elShortStatsRow.hidden = !isLocal;
+    if (isLocal) {
+      elShortClicksLabel.innerHTML = `${T.clicksWord} <strong id="shortClicksCount">${data.clicks || 0}</strong>`;
+    }
     elResultBox.hidden = false;
 
-    const hist = getHistory().filter((h) => h.code !== data.code);
-    hist.unshift({ code: data.code, url: data.url });
+    const hist = getHistory().filter((h) => (h.shortUrl || h.code) !== (isLocal ? data.code : shortFull));
+    hist.unshift(isLocal ? { code: data.code, url: data.url, provider: 'local' } : { code: data.code, shortUrl: shortFull, url: data.url, provider: data.provider });
     saveHistory(hist);
     renderHistory();
   } catch {
@@ -496,3 +546,108 @@ document.getElementById('btnShortenUtm').addEventListener('click', () => {
 
 renderHistory();
 buildUtm();
+
+// Auth gate for tinyurl.com, URL Encoder, and UTM Builder (own domain shortener stays open)
+(function initShortenerAuthGate() {
+  const GATED_SELECTOR = '#providerSwitch [data-provider="tinyurl"], #tabEncode, #tabUtm';
+  let isAuthed = false;
+  let modalEl = null;
+
+  const detectTexts = () => {
+    const p = (location.pathname || '').toLowerCase();
+    if (p === '/en' || p.startsWith('/en/')) {
+      return {
+        prefix: '/en',
+        title: 'Extra URL tools after sign-in',
+        desc: 'Sign in for free via Email code or Telegram to use tinyurl.com, the URL/Base64 Encoder, and the UTM Builder & Parser. Your own domain shortener works right away.',
+        btn: 'Sign in / Register free',
+        close: 'Close',
+        hint: 'Passwordless · Quick sign-in via Email or Telegram',
+      };
+    }
+    if (p === '/ru' || p.startsWith('/ru/')) {
+      return {
+        prefix: '/ru',
+        title: 'Дополнительные функции доступны после входа',
+        desc: 'Войдите бесплатно по коду на Email или через Telegram, чтобы пользоваться tinyurl.com, кодировщиком URL/Base64 и UTM-генератором с парсером. Сокращение на своём домене доступно сразу.',
+        btn: 'Войти / Зарегистрироваться бесплатно',
+        close: 'Закрыть',
+        hint: 'Без паролей · Быстрый вход по Email или Telegram',
+      };
+    }
+    return {
+      prefix: '',
+      title: 'Додаткові функції доступні після входу',
+      desc: 'Увійдіть безкоштовно за кодом на Email або через Telegram, щоб користуватися tinyurl.com, кодувальником URL/Base64 та UTM-генератором із парсером. Скорочення на своєму домені доступне одразу.',
+      btn: 'Увійти / Зареєструватися безкоштовно',
+      close: 'Закрити',
+      hint: 'Без паролів · Швидкий вхід через Email або Telegram',
+    };
+  };
+
+  const openModal = () => {
+    if (!modalEl) {
+      const t = detectTexts();
+      const wrap = document.createElement('div');
+      wrap.id = 'krayAuthGateModal';
+      wrap.className = 'kray-gate-backdrop';
+      wrap.hidden = true;
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.innerHTML = `
+        <div class="kray-gate-card">
+          <button type="button" class="kray-gate-close" aria-label="${t.close}">✕</button>
+          <div class="kray-gate-icon" aria-hidden="true">🔒</div>
+          <h3>${t.title}</h3>
+          <p>${t.desc}</p>
+          <a class="kray-gate-cta" href="${t.prefix}/cabinet/?next=${encodeURIComponent(location.pathname + location.search)}">
+            <span>${t.btn}</span>
+            <svg class="kray-gate-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <small>${t.hint}</small>
+        </div>
+      `;
+      const closeFn = () => { wrap.hidden = true; };
+      wrap.querySelector('.kray-gate-close').addEventListener('click', closeFn);
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) closeFn(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wrap.hidden) closeFn(); });
+      document.body.appendChild(wrap);
+      modalEl = wrap;
+    }
+    modalEl.hidden = false;
+  };
+
+  window.__krayOpenUrlGate = openModal;
+
+  const intercept = (e) => {
+    if (isAuthed) return;
+    const hit = e.target && e.target.closest ? e.target.closest(GATED_SELECTOR) : null;
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    openModal();
+  };
+
+  document.addEventListener('click', intercept, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') intercept(e);
+  }, true);
+  document.body.classList.add('kray-guest-locked');
+
+  try {
+    const cached = JSON.parse(sessionStorage.getItem('kray_auth_me_cache_v1') || 'null');
+    if (cached && Date.now() - Number(cached.ts || 0) < 60000 && cached.user) {
+      isAuthed = true;
+      document.body.classList.remove('kray-guest-locked');
+    } else {
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          isAuthed = Boolean(d && d.authenticated && d.user);
+          document.body.classList.toggle('kray-guest-locked', !isAuthed);
+        })
+        .catch(() => {});
+    }
+  } catch {}
+})();

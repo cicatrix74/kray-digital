@@ -17,6 +17,23 @@
       serpTitle: '🔎 Вигляд у пошуку Google',
       headersTitle: '🛡️ Заголовки безпеки',
       detailsTitle: '📋 Детальний чек-лист (33 перевірки)',
+      detailsHint: 'Натисніть на будь-який пункт, щоб побачити пояснення та пораду',
+      whyLabel: 'Навіщо це потрібно:',
+      statusLabel: 'Поточний результат:',
+      repTitle: '🏆 Репутація та популярність домену',
+      repCheckBtn: 'Перевірити DR в Ahrefs',
+      repAhrefsLbl: 'Ahrefs Domain Rating (DR)',
+      repOprLbl: 'OpenPageRank (0–10)',
+      repTrancoLbl: 'Глобальний рейтинг Tranco',
+      repAhrefsExtLbl: 'Ahrefs Domain Rating (DR)',
+      repAhrefsExtVal: 'Перевірка на сайті Ahrefs',
+      repAhrefsExtSub: 'Безкоштовний веб-чекер (відкриється в новій вкладці)',
+      repTrancoOut: 'Поза топ-1M',
+      repTrancoSub: 'Світовий рейтинг популярності домену (за трафіком та DNS)',
+      repTrancoHitSub: 'Позиція у світі за трафіком та DNS',
+      repAhrefsRankSub: 'Глобальний ранг Ahrefs:',
+      repNoteMissing: 'Автоматичний DR від Ahrefs доступний за платною ліцензією, тому точну оцінку посилань можна відкрити напряму кнопкою вище.',
+      repNoteOk: 'Показники отримано з офіційного Ahrefs API та відкритого рейтингу Tranco Top 1M.',
       filterAll: 'Усі',
       filterFail: 'Помилки',
       filterWarn: 'Попередження',
@@ -86,7 +103,8 @@
       missing: 'Відсутній',
       emptySerpTitle: 'Заголовок <title> відсутній',
       emptySerpDesc: 'Метаопис <meta name="description"> не знайдено — Google сформує сніпет випадково з тексту сторінки.',
-      metaKeys: { h1: 'Заголовок H1', canonical: 'Canonical', lang: 'Мова (lang)', words: 'Слів на сторінці', assets: 'Зображ. / JS / CSS', robots: 'robots.txt / sitemap' },
+      metaKeys: { h1: 'Заголовок H1', canonical: 'Canonical', lang: 'Мова (lang)', words: 'Слів на сторінці', assets: 'Зображ. / JS / CSS', links: 'Посилання (внутр. / зовн.)', robots: 'robots.txt / sitemap' },
+      linksPill: (i, e) => `🔗 ${i} внутр. / ${e} зовн.`,
       errors: {
         EMPTY_URL: 'Введіть коректну адресу сайту, наприклад https://example.com',
         INVALID_URL: 'Некоректна або локальна/закрита адреса. Введіть публічний домен (напр. example.com).',
@@ -147,6 +165,23 @@
       serpTitle: '🔎 Вид в поиске Google',
       headersTitle: '🛡️ Заголовки безопасности',
       detailsTitle: '📋 Подробный чек-лист (33 проверки)',
+      detailsHint: 'Нажмите на любой пункт, чтобы увидеть пояснение и рекомендацию',
+      whyLabel: 'Зачем это нужно:',
+      statusLabel: 'Текущий результат:',
+      repTitle: '🏆 Репутация и популярность домена',
+      repCheckBtn: 'Проверить DR в Ahrefs',
+      repAhrefsLbl: 'Ahrefs Domain Rating (DR)',
+      repOprLbl: 'OpenPageRank (0–10)',
+      repTrancoLbl: 'Глобальный рейтинг Tranco',
+      repAhrefsExtLbl: 'Ahrefs Domain Rating (DR)',
+      repAhrefsExtVal: 'Проверка на сайте Ahrefs',
+      repAhrefsExtSub: 'Бесплатный веб-чекер (откроется в новой вкладке)',
+      repTrancoOut: 'Вне топ-1M',
+      repTrancoSub: 'Мировой рейтинг популярности домена (по трафику и DNS)',
+      repTrancoHitSub: 'Позиция в мире по трафику и DNS',
+      repAhrefsRankSub: 'Глобальный ранг Ahrefs:',
+      repNoteMissing: 'Автоматический DR от Ahrefs доступен по платной лицензии, поэтому точную оценку ссылок можно открыть напрямую кнопкой выше.',
+      repNoteOk: 'Показатели получены из официального Ahrefs API и открытого рейтинга Tranco Top 1M.',
       filterAll: 'Все',
       filterFail: 'Ошибки',
       filterWarn: 'Предупреждения',
@@ -216,7 +251,8 @@
       missing: 'Отсутствует',
       emptySerpTitle: 'Заголовок <title> отсутствует',
       emptySerpDesc: 'Метаописание <meta name="description"> не найдено — Google соберёт сниппет случайно из текста страницы.',
-      metaKeys: { h1: 'Заголовок H1', canonical: 'Canonical', lang: 'Язык (lang)', words: 'Слов на странице', assets: 'Изобр. / JS / CSS', robots: 'robots.txt / sitemap' },
+      metaKeys: { h1: 'Заголовок H1', canonical: 'Canonical', lang: 'Язык (lang)', words: 'Слов на странице', assets: 'Изобр. / JS / CSS', links: 'Ссылки (внутр. / внешн.)', robots: 'robots.txt / sitemap' },
+      linksPill: (i, e) => `🔗 ${i} внутр. / ${e} внешн.`,
       errors: {
         EMPTY_URL: 'Введите корректный адрес сайта, например https://example.com',
         INVALID_URL: 'Некорректный или локальный/закрытый адрес. Введите публичный домен (напр. example.com).',
@@ -277,6 +313,23 @@
       serpTitle: '🔎 Google Search Preview',
       headersTitle: '🛡️ Security Headers',
       detailsTitle: '📋 Detailed Checklist (33 checks)',
+      detailsHint: 'Click any item to expand a plain-language explanation and tip',
+      whyLabel: 'Why it matters:',
+      statusLabel: 'Current result:',
+      repTitle: '🏆 Domain Reputation & Popularity',
+      repCheckBtn: 'Check DR on Ahrefs',
+      repAhrefsLbl: 'Ahrefs Domain Rating (DR)',
+      repOprLbl: 'OpenPageRank (0–10)',
+      repTrancoLbl: 'Tranco Global Rank',
+      repAhrefsExtLbl: 'Ahrefs Domain Rating (DR)',
+      repAhrefsExtVal: 'Check directly on Ahrefs',
+      repAhrefsExtSub: 'Free web checker (opens in a new tab)',
+      repTrancoOut: 'Outside Top 1M',
+      repTrancoSub: 'Public global popularity rank (traffic & DNS)',
+      repTrancoHitSub: 'Global popularity rank (traffic & DNS)',
+      repAhrefsRankSub: 'Ahrefs Rank:',
+      repNoteMissing: 'Live Ahrefs DR API requires a paid plan, so you can open the exact backlink rating directly with the button above.',
+      repNoteOk: 'Fetched from official Ahrefs API and the public Tranco Top 1M list.',
       filterAll: 'All',
       filterFail: 'Errors',
       filterWarn: 'Warnings',
@@ -346,7 +399,8 @@
       missing: 'Missing',
       emptySerpTitle: 'Missing <title> tag',
       emptySerpDesc: 'No <meta name="description"> found — Google will build a snippet from arbitrary page text.',
-      metaKeys: { h1: 'H1 heading', canonical: 'Canonical', lang: 'Language (lang)', words: 'Words in HTML', assets: 'Images / JS / CSS', robots: 'robots.txt / sitemap' },
+      metaKeys: { h1: 'H1 heading', canonical: 'Canonical', lang: 'Language (lang)', words: 'Words in HTML', assets: 'Images / JS / CSS', links: 'Links (internal / external)', robots: 'robots.txt / sitemap' },
+      linksPill: (i, e) => `🔗 ${i} int / ${e} ext`,
       errors: {
         EMPTY_URL: 'Please enter a valid website URL such as https://example.com',
         INVALID_URL: 'Invalid or private/local address. Please enter a public domain (e.g. example.com).',
@@ -392,6 +446,114 @@
     },
   };
 
+  const CHECK_WHY = {
+    uk: {
+      title: 'Головний заголовок сторінки у вкладці браузера та видачі Google. Сильно впливає на позиції в пошуку та CTR — за ним користувач вирішує, чи натиснути на посилання.',
+      description: 'Короткий опис під заголовком у Google. Не впливає на ранжування напряму, але суттєво підвищує клікабельність (CTR), якщо містить переваги й заклик до дії.',
+      h1: 'Головний заголовок усередині самої сторінки. Повинен бути рівно один, щоб пошуковики й читачі одразу розуміли основну тему сторінки.',
+      canonical: 'Вказує Google, яка версія URL є основною (наприклад, без UTM-міток або дублів зі слешем). Рятує від розмивання ваги сторінки.',
+      robots_index: 'Метатег robots керує індексацією. Якщо там випадково залишився noindex, сторінка повністю випаде з пошуку Google.',
+      robots_txt: 'Файл інструкцій для пошукових ботів: вказує, які службові розділи не сканувати, і дає пряме посилання на sitemap.xml.',
+      sitemap_xml: 'XML-карта всіх важливих сторінок сайту. Допомагає Google швидше знаходити й індексувати нові або оновлені сторінки.',
+      schema_ld: 'Структуровані дані JSON-LD пояснюють пошуковику тип контенту (компанія, товар, FAQ, відгуки) і дають шанс на розширені сніпети.',
+      og_tags: 'Теги Open Graph формують красиве прев’ю (заголовок, опис і картинку), коли посилання на сайт надсилають у Telegram, Viber або соцмережах.',
+      ttfb: 'Time To First Byte — час, за який сервер починає віддавати HTML. Чим менший TTFB (ідеально ≤ 350 мс), тим швидше користувач бачить сайт і тим вищий бал Core Web Vitals.',
+      html_size: 'Легкий HTML швидше завантажується і парситься на слабких смартфонах. Важкий документ зазвичай означає зайві inline-скрипти або base64-картинки.',
+      compression: 'Алгоритми Brotli або Gzip стискають HTML/CSS/JS перед відправленням у 3–5 разів, суттєво прискорюючи завантаження на мобільному інтернеті.',
+      cache_control: 'Заголовки Cache-Control / ETag дозволяють браузеру й CDN зберігати ресурси локально, щоб повторні переходи відкривалися миттєво.',
+      blocking_scripts: 'Звичайні <script src="..."> у <head> без defer/async зупиняють відмальовування сторінки, доки скрипт не завантажиться й не виконається.',
+      modern_images: 'Формати WebP та AVIF важать на 40–70% менше за JPG/PNG при тій самій якості, що помітно покращує швидкість і LCP.',
+      lazy_images: 'Атрибут loading="lazy" відкладає завантаження картинок нижче першого екрана, доки користувач до них не прокрутить.',
+      https: 'Шифрування TLS/SSL захищає дані відвідувачів, обов’язкове для платіжних форм і є базовим фактором довіри та ранжування Google.',
+      hsts: 'Strict-Transport-Security змушує браузер завжди відкривати сайт лише по HTTPS і захищає від атак пониження протоколу (SSL strip).',
+      x_content_type: 'Забороняє браузеру «вгадувати» тип файлу (nosniff), захищаючи від виконання підроблених скриптів під виглядом картинки або тексту.',
+      x_frame: 'Блокує вбудовування сайту в чужий <iframe>, захищаючи користувачів від прихованих підмінних кліків (клікджекінгу).',
+      csp: 'Content-Security-Policy визначає, з яких джерел дозволено завантажувати скрипти та стилі — головний бар’єр проти XSS-ін’єкцій.',
+      referrer_policy: 'Обмежує передачу повної адреси сторінки (з токенами чи параметрами) стороннім сайтам при переході за зовнішнім посиланням.',
+      mixed_content: 'Якщо HTTPS-сторінка підтягує картинки чи скрипти по http://, браузер показує попередження про небезпечне з’єднання або блокує ресурси.',
+      viewport: 'Без метатега viewport width=device-width телефон масштабує десктопну версію як дрібний текст, і сайт провалює тест мобільної зручності.',
+      favicon: 'Маленька іконка у вкладках браузера, закладках і видачі Google. Підвищує впізнаваність бренду серед відкритих вкладок.',
+      headings_h2: 'Підзаголовки H2 ділять текст на логічні блоки: відвідувачам легше сканувати сторінку очима, а пошуковику — розуміти структуру.',
+      word_count: 'Якщо у вихідному HTML майже немає тексту (наприклад, порожній SPA-контейнер), пошукові боти гірше розуміють релевантність сторінки.',
+      external_links: 'Посилання target="_blank" без rel="noopener" раніше дозволяли відкритій вкладці керувати вихідною сторінкою. Додавання rel="noopener noreferrer" прибирає ризик.',
+      html_lang: 'Атрибут lang на <html> допомагає скрінрідерам читати текст правильною вимовою, а пошуковикам — точно визначати мову сторінки.',
+      img_alt: 'Текст alt описує зображення для незрячих користувачів, показується при помилці завантаження і допомагає індексації в Google Images.',
+      landmarks: 'Семантичні теги <header>, <main>, <footer> структурують макет для програм читання з екрана та спрощують навігацію з клавіатури.',
+      form_labels: 'Підпис <label> або aria-label пояснює, що саме вводити в поле (навіть після заповнення), і необхідний для доступності форм.',
+      empty_controls: 'Кнопки та посилання лише з іконкою без тексту або aria-label невидимі для скрінрідерів і незрозумілі під час автоматичного тестування.',
+    },
+    ru: {
+      title: 'Главный заголовок страницы во вкладке браузера и выдаче Google. Сильно влияет на позиции в поиске и CTR — по нему пользователь решает, кликать ли на сайт.',
+      description: 'Краткое описание под заголовком в Google. Напрямую на ранжирование не влияет, но заметно повышает кликабельность (CTR), если содержит выгоду и призыв к действию.',
+      h1: 'Главный заголовок внутри самой страницы. Должен быть ровно один, чтобы поисковики и посетители сразу понимали основную тему.',
+      canonical: 'Указывает Google, какая версия URL является основной (без UTM-меток и дублей со слешем). Защищает от размывания веса страницы.',
+      robots_index: 'Метатег robots управляет индексацией. Если там случайно остался noindex, страница полностью исчезнет из поиска Google.',
+      robots_txt: 'Файл инструкций для поисковых ботов: закрывает служебные разделы от сканирования и указывает путь к sitemap.xml.',
+      sitemap_xml: 'XML-карта всех важных страниц сайта. Помогает Google быстрее находить и индексировать новые и обновлённые страницы.',
+      schema_ld: 'Структурированные данные JSON-LD объясняют поисковику тип контента (компания, товар, FAQ, отзывы) и открывают расширенные сниппеты.',
+      og_tags: 'Теги Open Graph формируют красивое превью (заголовок, описание и картинку) при отправке ссылки в Telegram, Viber и соцсети.',
+      ttfb: 'Time To First Byte — время, за которое сервер начинает отдавать HTML. Чем ниже TTFB (идеально ≤ 350 мс), тем быстрее открывается сайт и лучше Core Web Vitals.',
+      html_size: 'Компактный HTML быстрее скачивается и разбирается на слабых смартфонах. Большой вес обычно означает лишние inline-скрипты или base64-картинки.',
+      compression: 'Сжатие Brotli или Gzip уменьшает HTML/CSS/JS в 3–5 раз при передаче, ускоряя загрузку на мобильной сети.',
+      cache_control: 'Заголовки Cache-Control / ETag позволяют браузеру и CDN кэшировать ответы, чтобы повторные переходы открывались мгновенно.',
+      blocking_scripts: 'Обычные <script src="..."> в <head> без defer/async останавливают отрисовку страницы, пока скрипт не скачается и не выполнится.',
+      modern_images: 'Форматы WebP и AVIF весят на 40–70% меньше JPG/PNG при том же качестве, что сильно ускоряет загрузку и улучшает LCP.',
+      lazy_images: 'Атрибут loading="lazy" откладывает загрузку картинок ниже первого экрана до момента прокрутки.',
+      https: 'Шифрование TLS/SSL защищает данные посетителей, необходимо для форм и является базовым фактором доверия и ранжирования Google.',
+      hsts: 'Strict-Transport-Security заставляет браузер всегда открывать сайт только по HTTPS и защищает от понижения протокола (SSL strip).',
+      x_content_type: 'Запрещает браузеру «угадывать» MIME-тип (nosniff), защищая от запуска скриптов, замаскированных под картинки или текст.',
+      x_frame: 'Блокирует встраивание сайта в чужой <iframe>, защищая пользователей от подмены кликов (кликджекинга).',
+      csp: 'Content-Security-Policy задаёт разрешённые источники скриптов и стилей — основной барьер против XSS-атак.',
+      referrer_policy: 'Ограничивает передачу полного URL (с параметрами или токенами) сторонним ресурсам при переходе по внешней ссылке.',
+      mixed_content: 'Если HTTPS-страница загружает ресурсы по http://, браузер помечает соединение как небезопасное или блокирует такие файлы.',
+      viewport: 'Без метатега viewport width=device-width мобильный браузер уменьшает десктопную версию целиком, и сайт теряет мобильное удобство.',
+      favicon: 'Иконка сайта во вкладках, закладках и выдаче Google. Помогает пользователям быстрее узнавать бренд.',
+      headings_h2: 'Подзаголовки H2 структурируют текст: посетителям легче пробежать страницу глазами, а поисковику — понять разделы.',
+      word_count: 'Если в исходном HTML почти нет текста (например, пустой SPA-контейнер), поисковым ботам сложнее понять релевантность страницы.',
+      external_links: 'Ссылки target="_blank" без rel="noopener" несут риск доступа новой вкладки к исходной странице. Добавьте rel="noopener noreferrer".',
+      html_lang: 'Атрибут lang на <html> помогает скринридерам выбирать правильное произношение, а поисковикам — точно определять язык.',
+      img_alt: 'Текст alt описывает картинку для незрячих, показывается при сбое загрузки и помогает продвижению в Google Images.',
+      landmarks: 'Семантические блоки <header>, <main>, <footer> помогают программам чтения с экрана и навигации с клавиатуры.',
+      form_labels: 'Подпись <label> или aria-label объясняет назначение поля (даже после ввода текста) и важна для доступности форм.',
+      empty_controls: 'Кнопки и ссылки только с иконкой без текста или aria-label непонятны для скринридеров и ухудшают доступность.',
+    },
+    en: {
+      title: 'The main page title shown in browser tabs and Google results. Strongly impacts rankings and click-through rate (CTR).',
+      description: 'The short summary below your title in Google. Does not directly rank pages, but improves CTR when written with clear value and a call to action.',
+      h1: 'The primary on-page heading. Keep exactly one <h1> so readers and search engines instantly know the page topic.',
+      canonical: 'Tells Google which URL is the master copy (avoiding duplicate content from UTM tags or trailing slashes).',
+      robots_index: 'Controls search engine indexing. Leaving noindex by accident removes the page completely from Google.',
+      robots_txt: 'Gives crawling rules to bots, keeps admin paths out of crawl budget, and points bots to sitemap.xml.',
+      sitemap_xml: 'An XML index of your key URLs so search engines discover new and updated pages faster.',
+      schema_ld: 'JSON-LD structured data tells search engines what your page represents (business, product, FAQ) and enables rich snippets.',
+      og_tags: 'Open Graph tags generate rich previews (title, description, image) when links are shared on Telegram, Slack, or social feeds.',
+      ttfb: 'Time To First Byte measures how fast your server starts sending HTML. Under 350 ms feels snappy and boosts Core Web Vitals.',
+      html_size: 'Lean HTML downloads and parses faster on budget phones. Bloated HTML usually hides inline scripts or base64 images.',
+      compression: 'Brotli or Gzip shrinks text assets by 3–5× over the wire, dramatically speeding up mobile page loads.',
+      cache_control: 'Cache-Control / ETag headers let browsers and CDNs reuse cached responses for instant repeat visits.',
+      blocking_scripts: 'Synchronous <script src="..."> tags in <head> without defer/async stall rendering until download and execution finish.',
+      modern_images: 'WebP and AVIF files are 40–70% smaller than JPG/PNG at equal visual quality, improving speed and LCP.',
+      lazy_images: 'loading="lazy" defers below-the-fold images until users scroll near them, saving initial bandwidth.',
+      https: 'TLS/SSL encryption protects visitor data, enables modern browser APIs, and is a baseline Google trust signal.',
+      hsts: 'Strict-Transport-Security forces HTTPS on repeat visits and blocks SSL-stripping downgrade attacks.',
+      x_content_type: 'Stops browsers from MIME-sniffing files (nosniff), preventing disguised scripts from executing.',
+      x_frame: 'Blocks embedding your site inside third-party <iframe> tags to protect visitors from clickjacking.',
+      csp: 'Content-Security-Policy restricts allowed script/style origins — your strongest HTTP defense against XSS.',
+      referrer_policy: 'Limits leaking full page URLs (including query parameters or tokens) to third-party destinations.',
+      mixed_content: 'Loading http:// assets on an https:// page triggers browser warnings or blocked resources.',
+      viewport: 'Without width=device-width, phones shrink the desktop layout to tiny unreadable text.',
+      favicon: 'The tiny brand icon in browser tabs, bookmarks, and search results that boosts recognition.',
+      headings_h2: 'H2 subheadings organize content into scannable sections for both human readers and search engines.',
+      word_count: 'Pages with very little text in raw HTML (e.g. client-only SPAs) are harder for bots to understand and rank.',
+      external_links: 'Adding rel="noopener noreferrer" to target="_blank" links prevents tab-napping and referrer leaks.',
+      html_lang: 'Declaring lang on <html> helps screen readers pick the right pronunciation and aids search localization.',
+      img_alt: 'Alt text describes images for assistive tech, displays when images fail, and boosts Google Images visibility.',
+      landmarks: 'Semantic <header>, <main>, and <footer> elements help screen readers jump cleanly across page sections.',
+      form_labels: 'Explicit <label> or aria-label text tells everyone what to enter even after typing begins.',
+      empty_controls: 'Icon-only buttons and links without text or aria-label are invisible to screen readers.',
+    },
+  };
+
   function detectLang() {
     const p = (window.location.pathname || '').toLowerCase();
     if (p === '/ru' || p.startsWith('/ru/')) return 'ru';
@@ -430,6 +592,9 @@
     setText('i18nSerpTitle', dict.serpTitle);
     setText('i18nHeadersTitle', dict.headersTitle);
     setText('i18nDetailsTitle', dict.detailsTitle);
+    setText('i18nDetailsHint', dict.detailsHint);
+    setText('i18nRepTitle', dict.repTitle);
+    setText('i18nRepCheckBtn', dict.repCheckBtn);
     setText('i18nFilterAll', dict.filterAll);
     setText('i18nFilterFail', dict.filterFail);
     setText('i18nFilterWarn', dict.filterWarn);
@@ -478,6 +643,7 @@
   function renderDetails() {
     const listEl = document.getElementById('detailsList');
     if (!listEl || !lastReport) return;
+    const whyMap = CHECK_WHY[lang] || CHECK_WHY.uk;
     const html = lastReport.categories.map((cat) => {
       const checks = cat.checks.filter((c) => activeFilter === 'all' || c.status === activeFilter);
       if (!checks.length) return '';
@@ -486,15 +652,26 @@
         const icon = c.status === 'pass' ? '✅' : (c.status === 'warn' ? '⚠️' : '❌');
         const note = c.status === 'pass' ? meta.ok : meta.fix;
         const ptsColor = c.status === 'pass' ? '#86efac' : (c.status === 'warn' ? '#fcd34d' : '#fca5a5');
+        const whyText = whyMap[c.id] || '';
+        const detailAction = c.status === 'pass'
+          ? `<strong>${escapeHtml(dict.statusLabel)}</strong> ${escapeHtml(meta.ok)} (${escapeHtml(String(c.value || 'OK'))})`
+          : `<strong>${escapeHtml(dict.fixLabel)}</strong> ${escapeHtml(meta.fix)}`;
         return `
-          <div class="check-row">
-            <span class="check-icon" aria-hidden="true">${icon}</span>
-            <div>
-              <div class="check-main-title">${escapeHtml(meta.name)}</div>
-              <div class="check-main-note">${escapeHtml(note)}</div>
+          <div class="check-item" data-check-item="${escapeHtml(c.id)}">
+            <div class="check-row" role="button" tabindex="0" aria-expanded="false">
+              <span class="check-icon" aria-hidden="true">${icon}</span>
+              <div>
+                <div class="check-main-title">${escapeHtml(meta.name)}</div>
+                <div class="check-main-note">${escapeHtml(note)}</div>
+              </div>
+              <span class="check-val">${escapeHtml(c.value)}</span>
+              <span class="check-pts" style="color:${ptsColor}">${c.points}/${c.maxPoints}</span>
+              <span class="check-chevron" aria-hidden="true">▾</span>
             </div>
-            <span class="check-val">${escapeHtml(c.value)}</span>
-            <span class="check-pts" style="color:${ptsColor}">${c.points}/${c.maxPoints}</span>
+            <div class="check-detail" hidden>
+              ${whyText ? `<div class="check-detail-row"><strong>${escapeHtml(dict.whyLabel)}</strong> ${escapeHtml(whyText)}</div>` : ''}
+              <div class="check-detail-row check-detail-fix">${detailAction}</div>
+            </div>
           </div>
         `;
       }).join('');
@@ -509,6 +686,24 @@
       `;
     }).join('');
     listEl.innerHTML = html || `<div class="all-good-box" style="margin-top:10px;">—</div>`;
+    listEl.querySelectorAll('.check-item').forEach((item) => {
+      const row = item.querySelector('.check-row');
+      const detail = item.querySelector('.check-detail');
+      if (!row || !detail) return;
+      const toggle = () => {
+        const willOpen = detail.hidden;
+        detail.hidden = !willOpen;
+        item.classList.toggle('is-open', willOpen);
+        row.setAttribute('aria-expanded', String(willOpen));
+      };
+      row.addEventListener('click', toggle);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggle();
+        }
+      });
+    });
   }
 
   function animateGauge(targetScore, grade) {
@@ -581,6 +776,7 @@
         <span class="stat-pill pill-warn">⚠️ ${escapeHtml(dict.pills.warn)}: ${totalWarn}</span>
         <span class="stat-pill pill-fail">❌ ${escapeHtml(dict.pills.fail)}: ${totalFail}</span>
         <span class="stat-pill">${data.https ? '🔒 HTTPS' : '⚠️ HTTP'}</span>
+        <span class="stat-pill">${escapeHtml(dict.linksPill(Number(data.internalLinksCount) || 0, Number(data.externalLinksCount) || 0))}</span>
         <span class="stat-pill">${escapeHtml(cacheLabel)}</span>
       `;
     }
@@ -684,6 +880,71 @@
       `;
     }
 
+    // Domain Reputation (Ahrefs DR / OpenPageRank / Tranco Top 1M)
+    const repCard = document.getElementById('reputationCard');
+    const repGrid = document.getElementById('reputationGrid');
+    const repNote = document.getElementById('reputationNote');
+    const repLink = document.getElementById('repAhrefsLink');
+    if (repCard && repGrid) {
+      const rep = data.reputation || {};
+      const domApex = rep.domain || (data.dns && data.dns.apexDomain) || hostname;
+      const ahrefsUrl = rep.checkAhrefsUrl || `https://ahrefs.com/website-authority-checker/?input=${encodeURIComponent(domApex)}`;
+      if (repLink) repLink.setAttribute('href', ahrefsUrl);
+
+      const drHasVal = rep.ahrefsDr != null && Number.isFinite(Number(rep.ahrefsDr));
+      const oprHasVal = rep.openPageRank != null && Number.isFinite(Number(rep.openPageRank));
+      const trancoHasVal = rep.trancoRank != null && Number.isFinite(Number(rep.trancoRank));
+      const boxes = [];
+
+      if (drHasVal) {
+        const drVal = Number(rep.ahrefsDr);
+        const drColor = gradeColor(drVal);
+        boxes.push(`
+          <div class="rep-box">
+            <div class="rep-k">${escapeHtml(dict.repAhrefsLbl)}</div>
+            <div class="rep-v" style="color:${drColor}">DR ${drVal} / 100</div>
+            <div class="rep-bar-track"><div class="rep-bar-fill" style="width:${Math.max(2, Math.min(100, drVal))}%;background:${drColor};"></div></div>
+            ${rep.ahrefsRank != null ? `<div class="rep-sub">${escapeHtml(dict.repAhrefsRankSub)} #${Number(rep.ahrefsRank).toLocaleString()}</div>` : ''}
+          </div>
+        `);
+      }
+
+      if (oprHasVal) {
+        const oprVal = Number(rep.openPageRank);
+        const oprColor = gradeColor(oprVal * 10);
+        boxes.push(`
+          <div class="rep-box">
+            <div class="rep-k">${escapeHtml(dict.repOprLbl)}</div>
+            <div class="rep-v" style="color:${oprColor}">${oprVal} / 10</div>
+            <div class="rep-bar-track"><div class="rep-bar-fill" style="width:${Math.max(2, Math.min(100, oprVal * 10))}%;background:${oprColor};"></div></div>
+            ${rep.oprRank != null ? `<div class="rep-sub">Rank #${Number(rep.oprRank).toLocaleString()}</div>` : ''}
+          </div>
+        `);
+      }
+
+      boxes.push(`
+        <div class="rep-box">
+          <div class="rep-k">${escapeHtml(dict.repTrancoLbl)}</div>
+          <div class="rep-v${trancoHasVal ? '' : ' is-muted'}">${trancoHasVal ? `#${Number(rep.trancoRank).toLocaleString()}` : escapeHtml(dict.repTrancoOut)}</div>
+          <div class="rep-sub">${escapeHtml(trancoHasVal ? dict.repTrancoHitSub : dict.repTrancoSub)}${trancoHasVal && rep.trancoDate ? ` (${escapeHtml(rep.trancoDate)})` : ''}</div>
+        </div>
+      `);
+
+      if (!drHasVal) {
+        boxes.push(`
+          <a class="rep-box rep-box-link" href="${escapeHtml(ahrefsUrl)}" target="_blank" rel="noopener noreferrer">
+            <div class="rep-k">${escapeHtml(dict.repAhrefsExtLbl)}</div>
+            <div class="rep-v is-muted">${escapeHtml(dict.repAhrefsExtVal)} ↗</div>
+            <div class="rep-sub">${escapeHtml(dict.repAhrefsExtSub)}</div>
+          </a>
+        `);
+      }
+
+      repGrid.innerHTML = boxes.join('');
+      if (repNote) repNote.textContent = drHasVal ? dict.repNoteOk : dict.repNoteMissing;
+      repCard.hidden = false;
+    }
+
     // Priority recommendations sorted by lost points
     const recs = [];
     data.categories.forEach((cat) => {
@@ -732,6 +993,7 @@
         [dict.metaKeys.lang, data.meta.lang || '—'],
         [dict.metaKeys.words, `${data.wordCount}`],
         [dict.metaKeys.assets, `${data.imgCount} / ${data.scriptCount} / ${data.styleCount}`],
+        [dict.metaKeys.links, `${Number(data.internalLinksCount) || 0} / ${Number(data.externalLinksCount) || 0}`],
         [dict.metaKeys.robots, `${data.robotsOk ? '✅' : '❌'} / ${data.sitemapOk ? '✅' : '❌'}`],
       ].map(([k, v]) => `
         <div class="meta-kv"><span class="meta-k">${escapeHtml(k)}</span><span class="meta-v">${escapeHtml(v)}</span></div>
@@ -773,6 +1035,9 @@
       ...(lastReport.dns?.hosting ? [`Hosting: ${lastReport.dns.hosting}${lastReport.dns.countryCode ? ' (' + lastReport.dns.countryCode + ')' : ''}`] : []),
       ...(lastReport.dns?.dnsProvider ? [`DNS: ${lastReport.dns.dnsProvider}`] : []),
       ...(lastReport.dns?.ips?.length ? [`IP: ${lastReport.dns.ips.join(', ')}`] : []),
+      ...(lastReport.reputation?.ahrefsDr != null ? [`Ahrefs DR: ${lastReport.reputation.ahrefsDr}/100`] : []),
+      ...(lastReport.reputation?.trancoRank != null ? [`Tranco Rank: #${lastReport.reputation.trancoRank}`] : []),
+      `Links: ${Number(lastReport.internalLinksCount) || 0} internal / ${Number(lastReport.externalLinksCount) || 0} external`,
       '',
       ...lastReport.categories.map((c) => `- ${dict.cats[c.id] || c.id}: ${c.score}/${c.maxScore} (${c.pct}%)`),
       '',
@@ -800,6 +1065,8 @@
     }
 
     if (errEl) errEl.hidden = true;
+    const gateEl = document.getElementById('auditGateTeaser');
+    if (gateEl) gateEl.hidden = true;
     if (resultsEl) resultsEl.hidden = true;
     if (loaderEl) loaderEl.hidden = false;
     if (btn) btn.disabled = true;
@@ -823,7 +1090,70 @@
         const code = data?.errorCode || 'FETCH_FAILED';
         throw new Error(dict.errors[code] || dict.errors.FETCH_FAILED);
       }
+      if (data.gated) {
+        const isRu = lang === 'ru';
+        const isEn = lang === 'en';
+        const gEl = document.getElementById('auditGateTeaser');
+        if (gEl) {
+          let dom = data.finalUrl || data.url || trimmed;
+          try { dom = new URL(dom).hostname; } catch {}
+          setText('gateDomain', dom);
+          setText('gateUrl', data.finalUrl || data.url || trimmed);
+          const total = Number(data.totalChecks) || 33;
+          setText('gateCountBadge', `2 / ${total}`);
+          setText('i18nGateTitle', isEn ? 'Full report available after sign-in' : (isRu ? 'Полный отчёт доступен после входа' : 'Повний звіт доступний після входу'));
+          setText('i18nGateDesc', isEn
+            ? `Sign in for free via Email code or Telegram to unlock your 1–100 score, all ${total} checks, DNS/hosting/CMS detection, and prioritized fixes.`
+            : (isRu
+              ? `Войдите бесплатно по коду на Email или через Telegram, чтобы увидеть оценку 1–100, все ${total} проверок, DNS, хостинг, CMS и рекомендации.`
+              : `Зареєструйтеся або увійдіть безкоштовно за кодом на Email чи через Telegram, щоб побачити оцінку 1–100, усі ${total} перевірок, DNS, хостинг, CMS і рекомендації.`));
+          setText('i18nGateBtn', isEn ? 'Sign in / Register free' : (isRu ? 'Войти / Зарегистрироваться бесплатно' : 'Увійти / Зареєструватися безкоштовно'));
+          setText('i18nGateHint', isEn ? 'Passwordless · Full audit history saved to your account' : (isRu ? 'Без паролей · История всех аудитов сохраняется в кабинете' : 'Без паролів · Історія всіх аудитів зберігається у вашому кабінеті'));
+          const prefix = lang === 'uk' ? '' : `/${lang}`;
+          const nextPath = `${prefix}/site-audit/?url=${encodeURIComponent(data.finalUrl || data.url || trimmed)}`;
+          const loginBtn = document.getElementById('gateLoginBtn');
+          if (loginBtn) loginBtn.setAttribute('href', `${prefix}/cabinet/?next=${encodeURIComponent(nextPath)}`);
+          const rowsEl = document.getElementById('gatePreviewRows');
+          if (rowsEl) {
+            const items = Array.isArray(data.previewItems) ? data.previewItems.slice(0, 2) : [];
+            rowsEl.innerHTML = items.map((c) => {
+              const meta = (dict.checks && dict.checks[c.id]) || { name: c.id, ok: '', fix: '' };
+              const icon = c.status === 'pass' ? '✅' : (c.status === 'warn' ? '⚠️' : '❌');
+              const note = c.status === 'pass' ? meta.ok : meta.fix;
+              const statusTxt = c.status === 'pass' ? 'OK' : (c.status === 'warn' ? 'WARN' : 'FAIL');
+              const ptsColor = c.status === 'pass' ? '#86efac' : (c.status === 'warn' ? '#fcd34d' : '#fca5a5');
+              return `
+                <div class="check-row">
+                  <span class="check-icon" aria-hidden="true">${icon}</span>
+                  <div>
+                    <div class="check-main-title">${escapeHtml(meta.name)}</div>
+                    <div class="check-main-note">${escapeHtml(note || c.value || '')}</div>
+                  </div>
+                  <span class="check-pts" style="color:${ptsColor};">${statusTxt}</span>
+                </div>
+              `;
+            }).join('');
+          }
+          gEl.hidden = false;
+        }
+        return;
+      }
       renderReport(data);
+      fetch('/api/cabinet/audits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: data.finalUrl || data.url || trimmed,
+          score: data.score,
+          summary: {
+            grade: data.grade,
+            ttfbMs: data.ttfbMs,
+            cms: data.tech && data.tech.cms ? data.tech.cms : '',
+            hosting: data.dns && data.dns.hosting ? data.dns.hosting : '',
+            categories: Array.isArray(data.categories) ? data.categories.map((c) => ({ id: c.id, score: c.score, max: c.max })) : [],
+          },
+        }),
+      }).catch(() => {});
     } catch (err) {
       if (errEl) {
         errEl.textContent = err?.message || dict.errors.FETCH_FAILED;

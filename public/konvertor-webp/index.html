@@ -40,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-  <link rel="stylesheet" href="./style.css?v=1.1">
+  <link rel="stylesheet" href="./style.css?v=1.2">
 </head>
 <body>
   <header class="site-header">
@@ -142,8 +142,8 @@
               <button type="button" class="btn-choose-files btn-choose-inline" id="btnChooseFiles">Обрати файли</button>
             </div>
 
-            <!-- Compression Slider Area -->
-            <div class="compression-area">
+            <!-- Compression Slider Area (shown after uploading images) -->
+            <div class="compression-area" id="compressionArea" hidden>
               <div class="quality-head">
                 <label for="qualitySlider" id="i18nQualityLabel">Рівень стиснення та якості:</label>
                 <label class="lossless-toggle">
@@ -160,7 +160,7 @@
             </div>
 
             <!-- Bottom File Size Info -->
-            <div class="studio-size-footer">
+            <div class="studio-size-footer" id="studioSizeFooter" hidden>
               <span class="size-footer-label" id="i18nSizeInfoLabel">Інформація про розмір</span>
               <div class="size-footer-values" id="studioSizeValues">—</div>
             </div>
@@ -287,8 +287,8 @@
     </div>
   </footer>
 
-  <script defer src="/shared/tools-menu.js?v=1.4"></script>
+  <script defer src="/shared/tools-menu.js?v=1.7"></script>
   <script defer src="/shared/site-footer.js"></script>
-  <script defer src="./app.js?v=1.1"></script>
+  <script defer src="./app.js?v=1.2"></script>
 </body>
 </html>

@@ -560,3 +560,110 @@ deselectAllBtn.addEventListener('click', () => {
     bind();
   }
 })();
+
+// Auth gate for 100/200/300 DPI and JPG quality slider (150 DPI stays open)
+(function initPdfAuthGate() {
+  const GATED_SELECTOR = '[data-dpi="100"], [data-dpi="200"], [data-dpi="300"], #qualitySlider';
+  let isAuthed = false;
+  let modalEl = null;
+
+  const detectTexts = () => {
+    const p = (location.pathname || '').toLowerCase();
+    if (p === '/en' || p.startsWith('/en/')) {
+      return {
+        prefix: '/en',
+        title: 'DPI & quality after sign-in',
+        desc: 'Sign in for free via Email code or Telegram to unlock 100 / 200 / 300 DPI and custom JPG quality. 150 DPI is available right away.',
+        btn: 'Sign in / Register free',
+        close: 'Close',
+        hint: 'Passwordless · Runs 100% in your browser',
+      };
+    }
+    if (p === '/ru' || p.startsWith('/ru/')) {
+      return {
+        prefix: '/ru',
+        title: 'Выбор DPI и качества доступен после входа',
+        desc: 'Войдите бесплатно по коду на Email или через Telegram, чтобы открыть 100 / 200 / 300 DPI и настройку качества JPG. Режим 150 DPI доступен сразу.',
+        btn: 'Войти / Зарегистрироваться бесплатно',
+        close: 'Закрыть',
+        hint: 'Без паролей · Обработка полностью в браузере',
+      };
+    }
+    return {
+      prefix: '',
+      title: 'Вибір DPI та якості доступний після входу',
+      desc: 'Увійдіть безкоштовно за кодом на Email або через Telegram, щоб відкрити 100 / 200 / 300 DPI та налаштування якості JPG. Режим 150 DPI доступний одразу.',
+      btn: 'Увійти / Зареєструватися безкоштовно',
+      close: 'Закрити',
+      hint: 'Без паролів · Обробка повністю у браузері',
+    };
+  };
+
+  const openModal = () => {
+    if (!modalEl) {
+      const t = detectTexts();
+      const wrap = document.createElement('div');
+      wrap.id = 'krayAuthGateModal';
+      wrap.className = 'kray-gate-backdrop';
+      wrap.hidden = true;
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.innerHTML = `
+        <div class="kray-gate-card">
+          <button type="button" class="kray-gate-close" aria-label="${t.close}">✕</button>
+          <div class="kray-gate-icon" aria-hidden="true">🔒</div>
+          <h3>${t.title}</h3>
+          <p>${t.desc}</p>
+          <a class="kray-gate-cta" href="${t.prefix}/cabinet/?next=${encodeURIComponent(location.pathname + location.search)}">
+            <span>${t.btn}</span>
+            <svg class="kray-gate-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <small>${t.hint}</small>
+        </div>
+      `;
+      const closeFn = () => { wrap.hidden = true; };
+      wrap.querySelector('.kray-gate-close').addEventListener('click', closeFn);
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) closeFn(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wrap.hidden) closeFn(); });
+      document.body.appendChild(wrap);
+      modalEl = wrap;
+    }
+    modalEl.hidden = false;
+  };
+
+  const qSlider = document.getElementById('qualitySlider');
+  const initialQ = qSlider ? qSlider.value : '90';
+  const intercept = (e) => {
+    if (isAuthed) return;
+    const hit = e.target && e.target.closest ? e.target.closest(GATED_SELECTOR) : null;
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    if (qSlider && hit === qSlider) qSlider.value = initialQ;
+    openModal();
+  };
+
+  document.addEventListener('mousedown', intercept, true);
+  document.addEventListener('touchstart', intercept, true);
+  document.addEventListener('click', intercept, true);
+  document.addEventListener('input', intercept, true);
+  document.addEventListener('change', intercept, true);
+  document.body.classList.add('kray-guest-locked');
+
+  try {
+    const cached = JSON.parse(sessionStorage.getItem('kray_auth_me_cache_v1') || 'null');
+    if (cached && Date.now() - Number(cached.ts || 0) < 60000 && cached.user) {
+      isAuthed = true;
+      document.body.classList.remove('kray-guest-locked');
+    } else {
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          isAuthed = Boolean(d && d.authenticated && d.user);
+          document.body.classList.toggle('kray-guest-locked', !isAuthed);
+        })
+        .catch(() => {});
+    }
+  } catch {}
+})();

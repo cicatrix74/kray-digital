@@ -577,7 +577,7 @@ body.kray-map-animated .leaflet-overlay-pane svg path {
   transform-origin: top center;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.72;
+  opacity: 0.18;
   will-change: transform, opacity;
 }
 .threat-pulse {
@@ -731,16 +731,16 @@ body.kray-map-animated .leaflet-overlay-pane svg path {
   100% { transform: translateY(0.8px) translateX(-0.4px); }
 }
 @keyframes threatWakeProp {
-  0%, 100% { transform: scaleY(0.85); opacity: 0.42; }
-  50% { transform: scaleY(1.18); opacity: 0.78; }
+  0%, 100% { transform: scaleY(0.85); opacity: 0.1; }
+  50% { transform: scaleY(1.12); opacity: 0.2; }
 }
 @keyframes threatWakeGlide {
-  0%, 100% { transform: scaleY(0.88); opacity: 0.45; }
-  50% { transform: scaleY(1.22); opacity: 0.85; }
+  0%, 100% { transform: scaleY(0.88); opacity: 0.1; }
+  50% { transform: scaleY(1.14); opacity: 0.22; }
 }
 @keyframes threatWakeJet {
-  0% { transform: scaleY(0.82) scaleX(0.9); opacity: 0.78; }
-  100% { transform: scaleY(1.24) scaleX(1.08); opacity: 1; }
+  0% { transform: scaleY(0.84) scaleX(0.92); opacity: 0.14; }
+  100% { transform: scaleY(1.16) scaleX(1.04); opacity: 0.26; }
 }
 @media (prefers-reduced-motion: reduce) {
   .threat-flight-path,
@@ -5068,45 +5068,46 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
 }
 
 
-/* === Semi-Transparent Truce Split-Flap Timer (same style as /svitlo-dnipro/) === */
+/* === Semi-Transparent Centered Truce Ring Timer === */
 .truce-timer-card {
   position: absolute;
-  top: 12px;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   z-index: 995;
-  padding: 9px 11px 8px;
-  border-radius: 13px;
-  background: rgba(10, 16, 28, 0.56);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 18px 22px 16px;
+  border-radius: 18px;
+  background: rgba(8, 12, 22, 0.56);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 24px rgba(239, 68, 68, 0.14);
   color: #f8fafc;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: calc(100% - 420px);
+  gap: 12px;
+  max-width: calc(100% - 40px);
 }
 .truce-timer-card[hidden] {
   display: none !important;
 }
 .truce-timer-card.is-active-truce {
   border-color: rgba(16, 185, 129, 0.45);
-  background: rgba(6, 30, 26, 0.58);
+  background: rgba(6, 28, 24, 0.57);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 24px rgba(16, 185, 129, 0.16);
 }
 .truce-timer-head {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 22px;
-  padding: 0 26px;
+  min-height: 26px;
+  padding: 0 34px;
 }
 .truce-timer-title {
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 800;
-  color: #e0f2fe;
+  color: #fef3c7;
   letter-spacing: 0.02em;
   white-space: nowrap;
   text-align: center;
@@ -5120,12 +5121,12 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
   top: 50%;
   transform: translateY(-50%);
   border: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.55);
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.58);
   color: #cbd5e1;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
@@ -5134,7 +5135,7 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
   flex-shrink: 0;
 }
 .truce-close-btn:hover {
-  background: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.42);
   color: #fff;
 }
 .truce-timer-display {
@@ -5145,18 +5146,18 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
   display: inline-flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 10px;
+  gap: 16px;
 }
 .ring-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
 }
 .ring-circle {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 76px;
+  height: 76px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5167,49 +5168,55 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
   transform: rotate(-90deg);
 }
 .ring-track {
-  fill: rgba(15, 23, 42, 0.52);
+  fill: rgba(15, 23, 42, 0.58);
+  stroke: rgba(251, 191, 36, 0.18);
+  stroke-width: 4;
+}
+.truce-timer-card.is-active-truce .ring-track {
   stroke: rgba(148, 163, 184, 0.22);
-  stroke-width: 3.5;
 }
 .ring-progress {
   fill: none;
-  stroke: #38bdf8;
-  stroke-width: 3.5;
+  stroke: url(#truceRingGrad);
+  stroke-width: 4;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));
+  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.52));
 }
 .truce-timer-card.is-active-truce .ring-progress {
   stroke: #10b981;
-  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.55));
+  filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.55));
 }
 .ring-num {
   position: absolute;
-  font-size: 14px;
+  font-size: 22px;
   font-weight: 800;
   color: #f8fafc;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .ring-label {
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: #cbd5e1;
-  opacity: 0.9;
-  letter-spacing: 0.01em;
+  color: #e2e8f0;
+  opacity: 0.92;
+  letter-spacing: 0.02em;
 }
 @media (max-width: 640px) {
   .ring-timer {
-    gap: 7px;
+    gap: 10px;
   }
   .ring-circle {
-    width: 38px;
-    height: 38px;
+    width: 56px;
+    height: 56px;
   }
   .ring-num {
-    font-size: 11.5px;
+    font-size: 16px;
   }
   .ring-label {
-    font-size: 8.5px;
+    font-size: 9.5px;
+  }
+  .truce-timer-title {
+    font-size: 13.5px;
   }
 }
 .truce-timer-card .flip-timer {
@@ -5320,11 +5327,11 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
 }
 @media (max-width: 640px) {
   .truce-timer-card {
-    top: 52px;
+    top: 50%;
     left: 50%;
-    transform: translateX(-50%);
-    max-width: calc(100% - 20px);
-    padding: 7px 9px 6px;
+    transform: translate(-50%, -50%);
+    max-width: calc(100% - 24px);
+    padding: 14px 16px 12px;
   }
   .truce-timer-card .flip-timer {
     gap: 5px;
@@ -5334,4 +5341,147 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
     width: 19px;
     font-size: 15px;
   }
+}
+
+/* === Auth Gate Badges & Modal (selected controls for guests) === */
+body.kray-guest-locked #btnAlertSirenToggle,
+body.kray-guest-locked #btnBrowserNotif,
+body.kray-guest-locked #btnMapRuler,
+body.kray-guest-locked #btnNightMode,
+body.kray-guest-locked #btnMapFullscreen,
+body.kray-guest-locked #threatDateMenuBtn,
+body.kray-guest-locked [data-dur-period="week"],
+body.kray-guest-locked [data-dur-period="month"] {
+  position: relative;
+}
+body.kray-guest-locked #btnAlertSirenToggle::after,
+body.kray-guest-locked #btnBrowserNotif::after,
+body.kray-guest-locked #btnMapRuler::after,
+body.kray-guest-locked #btnNightMode::after,
+body.kray-guest-locked #btnMapFullscreen::after {
+  content: '🔒';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  pointer-events: none;
+}
+body.kray-guest-locked #threatRegionFilter,
+body.kray-guest-locked #threatDateMenuBtn,
+body.kray-guest-locked #durRegionFilter,
+body.kray-guest-locked #durDatePicker,
+body.kray-guest-locked [data-dur-period="week"],
+body.kray-guest-locked [data-dur-period="month"] {
+  cursor: pointer;
+  opacity: 0.88;
+}
+
+.kray-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.kray-gate-backdrop[hidden] {
+  display: none !important;
+}
+.kray-gate-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: rgba(12, 18, 32, 0.96);
+  border: 1px solid rgba(34, 211, 238, 0.36);
+  border-radius: 18px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+.kray-gate-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.65);
+  color: #cbd5e1;
+  font-size: 13px;
+  cursor: pointer;
+}
+.kray-gate-close:hover {
+  border-color: #f87171;
+  color: #fff;
+}
+.kray-gate-icon {
+  font-size: 2.1rem;
+  line-height: 1;
+}
+.kray-gate-card h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.kray-gate-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+.kray-gate-cta {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 13px 26px;
+  border-radius: 12px;
+  border: 1px solid rgba(103, 232, 249, 0.45);
+  background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 100%);
+  color: #06101a;
+  text-decoration: none;
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 0 8px 26px rgba(34, 211, 238, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.kray-gate-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(34, 211, 238, 0.42);
+  filter: brightness(1.06);
+}
+.kray-gate-arrow {
+  flex-shrink: 0;
+  animation: krayGateArrowNudge 1.4s ease-in-out infinite;
+  transition: transform 0.2s ease;
+}
+.kray-gate-cta:hover .kray-gate-arrow {
+  animation: none;
+  transform: translateX(5px);
+}
+@keyframes krayGateArrowNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+.kray-gate-card small {
+  font-size: 0.78rem;
+  color: #94a3b8;
 }

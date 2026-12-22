@@ -803,3 +803,105 @@ html.is-telegram-webapp .filters-bar {
 html.is-telegram-webapp .hotels-map-view {
   height: 360px;
 }
+
+body.kray-guest-locked .filter-search {
+  position: relative;
+}
+body.kray-guest-locked .filter-search::after {
+  content: '🔒';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  pointer-events: none;
+  opacity: 0.85;
+}
+body.kray-guest-locked #hotelSearchInput {
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.kray-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.kray-gate-backdrop[hidden] { display: none !important; }
+.kray-gate-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: rgba(12, 18, 32, 0.96);
+  border: 1px solid rgba(34, 211, 238, 0.36);
+  border-radius: 18px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+.kray-gate-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.65);
+  color: #cbd5e1;
+  font-size: 13px;
+  cursor: pointer;
+}
+.kray-gate-close:hover { border-color: #f87171; color: #fff; }
+.kray-gate-icon { font-size: 2.1rem; line-height: 1; }
+.kray-gate-card h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: #f8fafc; }
+.kray-gate-card p { margin: 0; font-size: 0.9rem; color: #cbd5e1; line-height: 1.5; }
+.kray-gate-cta {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 13px 26px;
+  border-radius: 12px;
+  border: 1px solid rgba(103, 232, 249, 0.45);
+  background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 100%);
+  color: #06101a;
+  text-decoration: none;
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: 0 8px 26px rgba(34, 211, 238, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.kray-gate-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(34, 211, 238, 0.42);
+  filter: brightness(1.06);
+}
+.kray-gate-arrow {
+  flex-shrink: 0;
+  animation: krayGateArrowNudge 1.4s ease-in-out infinite;
+  transition: transform 0.2s ease;
+}
+.kray-gate-cta:hover .kray-gate-arrow {
+  animation: none;
+  transform: translateX(5px);
+}
+@keyframes krayGateArrowNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+.kray-gate-card small { font-size: 0.78rem; color: #94a3b8; }

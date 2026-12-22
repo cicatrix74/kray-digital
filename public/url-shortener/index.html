@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=1.1">
+  <link rel="stylesheet" href="./style.css?v=1.4">
 </head>
 <body>
   <header class="site-header">
@@ -95,6 +95,14 @@
               <input type="url" id="longUrlInput" class="text-input" placeholder="https://example.com/catalog/item?utm_source=telegram">
             </div>
             <div>
+              <label class="field-label" id="lblProvider">Домен короткого посилання</label>
+              <div class="provider-switch" id="providerSwitch" role="tablist" aria-label="Short link domain">
+                <button type="button" class="tab-btn active" data-provider="local" id="provLocalBtn">kray-digital.pp.ua</button>
+                <button type="button" class="tab-btn" data-provider="tinyurl">tinyurl.com</button>
+              </div>
+              <div class="provider-hint" id="providerHint">Свій домен + лічильник кліків</div>
+            </div>
+            <div id="aliasFieldWrap">
               <label class="field-label" for="aliasInput" id="lblAlias">Власний хвіст (необов'язково, 3–32 символи)</label>
               <div class="alias-row">
                 <span class="alias-prefix" id="aliasPrefix">/s/</span>
@@ -111,7 +119,7 @@
                 <button type="button" id="btnCopyShort" class="btn-secondary">📋 <span id="i18nCopyShort">Копіювати</span></button>
                 <a href="#" id="btnOpenShort" target="_blank" rel="noopener" class="btn-secondary">↗</a>
               </div>
-              <div class="stats-row">
+              <div class="stats-row" id="shortStatsRow">
                 <span id="shortClicksLabel">Переходів: <strong id="shortClicksCount">0</strong></span>
                 <button type="button" id="btnRefreshClicks" class="link-btn">🔄 <span id="i18nRefreshClicks">Оновити статистику</span></button>
               </div>
@@ -263,8 +271,8 @@
 
   <footer class="site-footer"></footer>
 
-  <script src="/shared/tools-menu.js?v=1.4"></script>
+  <script src="/shared/tools-menu.js?v=1.7"></script>
   <script src="/shared/site-footer.js"></script>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=1.6"></script>
 </body>
 </html>

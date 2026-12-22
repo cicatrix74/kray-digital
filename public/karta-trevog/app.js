@@ -1301,7 +1301,16 @@
       return;
     }
 
-    container.innerHTML = `<div class="ring-timer" aria-label="${units.map((u) => u.val).join(':')}">${units.map((u) => `
+    container.innerHTML = `<div class="ring-timer" aria-label="${units.map((u) => u.val).join(':')}">
+      <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+        <defs>
+          <linearGradient id="truceRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#facc15"/>
+            <stop offset="52%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#ef4444"/>
+          </linearGradient>
+        </defs>
+      </svg>${units.map((u) => `
       <div class="ring-unit">
         <div class="ring-circle">
           <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -6240,4 +6249,160 @@
     });
     renderThreatCharts();
   });
+})();
+
+// Auth gate for selected map toolbar & analytics controls
+(function initKartaAuthGate() {
+  const GATED_SELECTOR = [
+    '#btnAlertSirenToggle',
+    '#btnBrowserNotif',
+    '#btnMapRuler',
+    '#btnNightMode',
+    '#btnMapFullscreen',
+    '#threatRegionFilter',
+    '#threatDateMenuBtn',
+    '#threatDateMenu button',
+    '#threatChartDate',
+    '#threatChartFrom',
+    '#threatChartTo',
+    '#durRegionFilter',
+    '[data-dur-period="week"]',
+    '[data-dur-period="month"]',
+    '#durDatePicker',
+  ].join(', ');
+
+  let isAuthed = false;
+  let modalEl = null;
+
+  const detectPageLang = () => {
+    const p = (location.pathname || '').toLowerCase();
+    if (p === '/ru' || p.startsWith('/ru/')) return 'ru';
+    if (p === '/en' || p.startsWith('/en/')) return 'en';
+    return 'uk';
+  };
+
+  const getTexts = () => {
+    const l = detectPageLang();
+    if (l === 'en') {
+      return {
+        prefix: '/en',
+        title: 'Available after sign-in',
+        desc: 'Sign in for free via Email code or Telegram to unlock voice alerts, notifications, range ruler, OLED night mode, fullscreen, region filters, 7/30-day history, and date picker.',
+        btn: 'Sign in / Register free',
+        close: 'Close',
+        hint: 'Passwordless · Your preferences sync across all devices',
+      };
+    }
+    if (l === 'ru') {
+      return {
+        prefix: '/ru',
+        title: 'Инструмент доступен после входа',
+        desc: 'Войдите бесплатно по коду на Email или через Telegram, чтобы открыть голосовые оповещения, уведомления, линейку, ночной OLED-режим, полный экран, фильтр по областям, историю за 7/30 дней и календарь.',
+        btn: 'Войти / Зарегистрироваться бесплатно',
+        close: 'Закрыть',
+        hint: 'Без паролей · Настройки сохраняются на всех устройствах',
+      };
+    }
+    return {
+      prefix: '',
+      title: 'Інструмент доступний після входу',
+      desc: 'Увійдіть безкоштовно за кодом на Email або через Telegram, щоб відкрити голосові сповіщення, повідомлення, лінійку, нічний OLED-режим, повний екран, фільтр по областях, історію за 7/30 днів та календар.',
+      btn: 'Увійти / Зареєструватися безкоштовно',
+      close: 'Закрити',
+      hint: 'Без паролів · Налаштування синхронізуються на всіх пристроях',
+    };
+  };
+
+  const ensureModal = () => {
+    if (modalEl) return modalEl;
+    const t = getTexts();
+    const nextPath = encodeURIComponent(location.pathname + location.search + location.hash);
+    const wrap = document.createElement('div');
+    wrap.id = 'krayAuthGateModal';
+    wrap.className = 'kray-gate-backdrop';
+    wrap.hidden = true;
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'krayGateTitle');
+    wrap.innerHTML = `
+      <div class="kray-gate-card">
+        <button type="button" class="kray-gate-close" aria-label="${t.close}">✕</button>
+        <div class="kray-gate-icon" aria-hidden="true">🔒</div>
+        <h3 id="krayGateTitle">${t.title}</h3>
+        <p>${t.desc}</p>
+        <a class="kray-gate-cta" href="${t.prefix}/cabinet/?next=${nextPath}">
+          <span>${t.btn}</span>
+          <svg class="kray-gate-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+        <small>${t.hint}</small>
+      </div>
+    `;
+    const closeFn = () => { wrap.hidden = true; };
+    wrap.querySelector('.kray-gate-close').addEventListener('click', closeFn);
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) closeFn(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wrap.hidden) closeFn(); });
+    document.body.appendChild(wrap);
+    modalEl = wrap;
+    return wrap;
+  };
+
+  const openModal = () => {
+    const m = ensureModal();
+    const t = getTexts();
+    const cta = m.querySelector('.kray-gate-cta');
+    if (cta) cta.href = `${t.prefix}/cabinet/?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
+    m.hidden = false;
+  };
+
+  const setGuestClass = () => {
+    document.body.classList.toggle('kray-guest-locked', !isAuthed);
+  };
+
+  const intercept = (e) => {
+    if (isAuthed) return;
+    const target = e.target && e.target.closest ? e.target.closest(GATED_SELECTOR) : null;
+    if (!target) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    if (e.type === 'change' && target.tagName === 'SELECT') {
+      target.value = 'all';
+    }
+    if (typeof target.blur === 'function' && (target.tagName === 'SELECT' || target.tagName === 'INPUT')) {
+      target.blur();
+    }
+    openModal();
+  };
+
+  const checkAuth = () => {
+    setGuestClass();
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('kray_auth_me_cache_v1') || 'null');
+      if (cached && Date.now() - Number(cached.ts || 0) < 60000 && cached.user) {
+        isAuthed = true;
+        setGuestClass();
+        return;
+      }
+    } catch {}
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        isAuthed = Boolean(d && d.authenticated && d.user);
+        setGuestClass();
+      })
+      .catch(() => {
+        isAuthed = false;
+        setGuestClass();
+      });
+  };
+
+  document.addEventListener('mousedown', intercept, true);
+  document.addEventListener('click', intercept, true);
+  document.addEventListener('change', intercept, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') intercept(e);
+  }, true);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkAuth);
+  else checkAuth();
 })();

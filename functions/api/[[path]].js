@@ -37,7 +37,50 @@ async function ensureD1Schema(db) {
         regions_json TEXT NOT NULL DEFAULT '{}',
         updated_at TEXT NOT NULL
       )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT UNIQUE,
+        telegram_id TEXT UNIQUE,
+        telegram_username TEXT NOT NULL DEFAULT '',
+        display_name TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'user',
+        prefs_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        last_login_at TEXT NOT NULL
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS auth_codes (
+        id TEXT PRIMARY KEY,
+        provider TEXT NOT NULL,
+        target TEXT NOT NULL DEFAULT '',
+        code_hash TEXT NOT NULL DEFAULT '',
+        attempts INTEGER NOT NULL DEFAULT 0,
+        verified INTEGER NOT NULL DEFAULT 0,
+        tg_user_id TEXT NOT NULL DEFAULT '',
+        tg_username TEXT NOT NULL DEFAULT '',
+        tg_name TEXT NOT NULL DEFAULT '',
+        link_user_id TEXT NOT NULL DEFAULT '',
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS user_sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        user_agent TEXT NOT NULL DEFAULT ''
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS user_saved_audits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        url TEXT NOT NULL,
+        score INTEGER NOT NULL,
+        summary_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      )`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_leads_contact_verified ON leads(contact, verified)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_auth_codes_target ON auth_codes(provider, target, created_at)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_saved_audits_user ON user_saved_audits(user_id, created_at)`),
     ]);
     await db.prepare("ALTER TABLE threats_daily ADD COLUMN by_oblast_json TEXT NOT NULL DEFAULT '{}'").run().catch(() => {});
     d1SchemaReady = true;
@@ -3476,19 +3519,66 @@ function deduplicateAddressResults(items) {
   }
 
   if (pathname === '/api/shorten' && request.method === 'POST') {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch {
+      body = {};
+    }
+
+    const prov = body.provider === 'tinyurl' ? 'tinyurl' : 'local';
+    if (prov === 'tinyurl') {
+      let isAuthedShort = false;
+      if (d1Db) {
+        try {
+          await ensureD1Schema(d1Db);
+          const rawCookie = request.headers.get('cookie') || '';
+          let rawToken = '';
+          rawCookie.split(';').forEach((part) => {
+            const idx = part.indexOf('=');
+            if (idx > 0 && part.slice(0, idx).trim() === 'kray_session') {
+              rawToken = decodeURIComponent(part.slice(idx + 1).trim());
+            }
+          });
+          if (rawToken && rawToken.length >= 24) {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawToken));
+            const tokenHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+            const sess = await d1Db.prepare('SELECT user_id, expires_at FROM user_sessions WHERE token_hash = ?').bind(tokenHash).first().catch(() => null);
+            isAuthedShort = Boolean(sess && Number(sess.expires_at) >= Date.now());
+          }
+        } catch {
+          isAuthedShort = false;
+        }
+      }
+      if (!isAuthedShort) {
+        return new Response(JSON.stringify({ ok: false, error: 'AUTH_REQUIRED' }), { status: 401, headers: corsHeaders });
+      }
+      const extRawUrl = typeof body.url === 'string' ? body.url.trim() : '';
+      let extParsed;
+      try {
+        extParsed = new URL(extRawUrl);
+        if (extParsed.protocol !== 'http:' && extParsed.protocol !== 'https:') throw new Error('scheme');
+      } catch {
+        return new Response(JSON.stringify({ ok: false, error: 'INVALID_URL' }), { status: 400, headers: corsHeaders });
+      }
+      try {
+        const r = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(extParsed.toString())}`, { signal: AbortSignal.timeout(8000) });
+        const text = (await r.text()).trim();
+        if (!r.ok || !/^https?:\/\//i.test(text)) {
+          return new Response(JSON.stringify({ ok: false, error: 'EXTERNAL_FAILED' }), { status: 502, headers: corsHeaders });
+        }
+        return new Response(JSON.stringify({ ok: true, provider: 'tinyurl', shortUrl: text, code: text, url: extParsed.toString(), clicks: null }), { headers: corsHeaders });
+      } catch {
+        return new Response(JSON.stringify({ ok: false, error: 'EXTERNAL_FAILED' }), { status: 502, headers: corsHeaders });
+      }
+    }
+
     const kv = env && env.SHORT_LINKS;
     if (!kv) {
       return new Response(JSON.stringify({ ok: false, error: 'STORAGE_NOT_CONFIGURED' }), {
         status: 503,
         headers: corsHeaders
       });
-    }
-
-    let body = {};
-    try {
-      body = await request.json();
-    } catch {
-      body = {};
     }
 
     const rawUrl = typeof body.url === 'string' ? body.url.trim() : '';
@@ -3817,6 +3907,22 @@ function deduplicateAddressResults(items) {
             });
             continue;
           }
+          if (text.startsWith('/start login_') && d1Db) {
+            await ensureD1Schema(d1Db);
+            const targetSid = text.replace('/start login_', '').trim();
+            const row = await d1Db.prepare('SELECT id, expires_at FROM auth_codes WHERE id = ? AND provider = ?').bind(targetSid, 'telegram').first().catch(() => null);
+            if (!row || Number(row.expires_at) < Date.now()) {
+              await tgApiCF('sendMessage', { chat_id: chatId, text: '⏳ Термін дії посилання минув. Поверніться на сайт і спробуйте увійти ще раз.' });
+              continue;
+            }
+            const tgUid = String(msg.from?.id || chatId);
+            const uname = msg.from?.username ? `@${msg.from.username}` : '';
+            const fullName = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').trim().slice(0, 60);
+            await d1Db.prepare('UPDATE auth_codes SET verified = 1, tg_user_id = ?, tg_username = ?, tg_name = ? WHERE id = ?')
+              .bind(tgUid, uname, fullName, targetSid).run().catch(() => {});
+            await tgApiCF('sendMessage', { chat_id: chatId, text: '✅ Вхід у кабінет KRAY DIGITAL підтверджено!\nПоверніться у браузер — сесія відкриється автоматично.' });
+            continue;
+          }
           if (text.startsWith('/start verify_')) {
             const targetSid = text.replace('/start verify_', '').trim();
             const targetSess = globalThis.__cfVerifySessions.get(targetSid);
@@ -4068,14 +4174,71 @@ function deduplicateAddressResults(items) {
       .replace(/&gt;/gi, '>')
       .replace(/&nbsp;/gi, ' ');
 
+    const isSiteAuditAuthedCF = async () => {
+      if (!d1Db) return false;
+      try {
+        await ensureD1Schema(d1Db);
+        const rawCookie = request.headers.get('cookie') || '';
+        let rawToken = '';
+        rawCookie.split(';').forEach((part) => {
+          const idx = part.indexOf('=');
+          if (idx > 0 && part.slice(0, idx).trim() === 'kray_session') {
+            rawToken = decodeURIComponent(part.slice(idx + 1).trim());
+          }
+        });
+        if (!rawToken || rawToken.length < 24) return false;
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawToken));
+        const tokenHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        const sess = await d1Db.prepare('SELECT user_id, expires_at FROM user_sessions WHERE token_hash = ?').bind(tokenHash).first().catch(() => null);
+        return Boolean(sess && Number(sess.expires_at) >= Date.now());
+      } catch {
+        return false;
+      }
+    };
+
+    const buildSiteAuditTeaserCF = (full) => {
+      const allChecks = [];
+      if (Array.isArray(full?.categories)) {
+        for (const cat of full.categories) {
+          if (!Array.isArray(cat?.checks)) continue;
+          for (const c of cat.checks) {
+            allChecks.push({ id: c.id, catId: cat.id, status: c.status, value: c.value ?? '' });
+          }
+        }
+      }
+      const passed = allChecks.filter((c) => c.status === 'pass');
+      const issues = allChecks.filter((c) => c.status !== 'pass');
+      const previewItems = [];
+      if (passed.length) previewItems.push(passed[0]);
+      if (issues.length) previewItems.push(issues[0]);
+      for (const c of allChecks) {
+        if (previewItems.length >= 2) break;
+        if (!previewItems.some((p) => p.id === c.id)) previewItems.push(c);
+      }
+      return {
+        success: true,
+        gated: true,
+        url: full.url,
+        finalUrl: full.finalUrl || full.url,
+        statusCode: full.statusCode,
+        totalChecks: allChecks.length,
+        issuesCount: issues.length,
+        previewItems: previewItems.slice(0, 2),
+      };
+    };
+
     const edgeAuditKey = `https://internal.kray-digital.cache/site-audit-v1?u=${encodeURIComponent(target.toString())}`;
     if (!forceScan && typeof caches !== 'undefined' && caches.default) {
       try {
         const cachedResp = await caches.default.match(edgeAuditKey);
         if (cachedResp) {
           const cachedData = await cachedResp.json();
+          const authed = await isSiteAuditAuthedCF();
+          if (!authed) {
+            return new Response(JSON.stringify(buildSiteAuditTeaserCF(cachedData)), { headers: { ...corsHeaders, 'Cache-Control': 'no-store' } });
+          }
           const ageSec = cachedData?.analyzedAt ? Math.max(1, Math.round((Date.now() - Date.parse(cachedData.analyzedAt)) / 1000)) : 1;
-          return new Response(JSON.stringify({ ...cachedData, fromCache: true, cacheAgeSec: ageSec }), { headers: corsHeaders });
+          return new Response(JSON.stringify({ ...cachedData, fromCache: true, cacheAgeSec: ageSec }), { headers: { ...corsHeaders, 'Cache-Control': 'no-store' } });
         }
       } catch {}
     }
@@ -4215,7 +4378,79 @@ function deduplicateAddressResults(items) {
       };
       const hostLower = finalParsed.hostname.toLowerCase();
       const apex = getApexCF(hostLower);
-      const [robotsOk, sitemapOk, aRec, aaaaRec, nsRec, mxRec, txtRec, dmarcRec] = await Promise.all([
+      const fetchReputationCF = async (apexDom) => {
+        const cleanApex = String(apexDom || '').toLowerCase().trim();
+        const checkAhrefsUrl = `https://ahrefs.com/website-authority-checker/?input=${encodeURIComponent(cleanApex)}`;
+        const ahrefsKey = String((env && env.AHREFS_API_KEY) || '').trim();
+        const oprKey = String((env && env.OPENPAGERANK_API_KEY) || '').trim();
+        const cacheKey = `${cleanApex}|${ahrefsKey ? 1 : 0}|${oprKey ? 1 : 0}`;
+        if (!globalThis.__domainRepCache) globalThis.__domainRepCache = new Map();
+        const cachedRep = globalThis.__domainRepCache.get(cacheKey);
+        if (cachedRep && Date.now() - cachedRep.ts < 21600000) return cachedRep.data;
+        let ahrefsDr = null, ahrefsRank = null, openPageRank = null, oprRank = null, trancoRank = null, trancoDate = '';
+        const tasks = [];
+        if (ahrefsKey && cleanApex) {
+          tasks.push((async () => {
+            try {
+              const today = new Date().toISOString().slice(0, 10);
+              const r = await fetch(`https://api.ahrefs.com/v3/site-explorer/domain-rating?target=${encodeURIComponent(cleanApex)}&date=${today}`, {
+                headers: { Authorization: `Bearer ${ahrefsKey}`, Accept: 'application/json' },
+                signal: AbortSignal.timeout(3500),
+              });
+              if (!r.ok) return;
+              const j = await r.json().catch(() => null);
+              const drObj = j && j.domain_rating;
+              if (drObj && Number.isFinite(Number(drObj.domain_rating))) {
+                ahrefsDr = Math.round(Number(drObj.domain_rating));
+                ahrefsRank = drObj.ahrefs_rank != null && Number.isFinite(Number(drObj.ahrefs_rank)) ? Number(drObj.ahrefs_rank) : null;
+              }
+            } catch {}
+          })());
+        }
+        if (oprKey && cleanApex) {
+          tasks.push((async () => {
+            try {
+              const r = await fetch(`https://openpagerank.com/api/v1.0/getPageRank?domains%5B0%5D=${encodeURIComponent(cleanApex)}`, {
+                headers: { 'API-OPR': oprKey, Accept: 'application/json' },
+                signal: AbortSignal.timeout(3500),
+              });
+              if (!r.ok) return;
+              const j = await r.json().catch(() => null);
+              const row = j && Array.isArray(j.response) ? j.response[0] : null;
+              if (row && Number.isFinite(Number(row.page_rank_decimal))) {
+                openPageRank = Number(Number(row.page_rank_decimal).toFixed(2));
+                oprRank = row.rank != null && Number.isFinite(Number(row.rank)) ? Number(row.rank) : null;
+              }
+            } catch {}
+          })());
+        }
+        if (cleanApex) {
+          tasks.push((async () => {
+            try {
+              const r = await fetch(`https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(cleanApex)}`, {
+                headers: { Accept: 'application/json' },
+                signal: AbortSignal.timeout(3000),
+              });
+              if (!r.ok) return;
+              const j = await r.json().catch(() => null);
+              const latest = j && Array.isArray(j.ranks) && j.ranks.length ? j.ranks[0] : null;
+              if (latest && Number.isFinite(Number(latest.rank))) {
+                trancoRank = Number(latest.rank);
+                trancoDate = String(latest.date || '');
+              }
+            } catch {}
+          })());
+        }
+        await Promise.all(tasks);
+        const repData = { domain: cleanApex, ahrefsDr, ahrefsRank, ahrefsConfigured: Boolean(ahrefsKey), openPageRank, oprRank, oprConfigured: Boolean(oprKey), trancoRank, trancoDate, checkAhrefsUrl };
+        if (globalThis.__domainRepCache.size > 200) {
+          const fk = globalThis.__domainRepCache.keys().next().value;
+          if (fk) globalThis.__domainRepCache.delete(fk);
+        }
+        globalThis.__domainRepCache.set(cacheKey, { ts: Date.now(), data: repData });
+        return repData;
+      };
+      const [robotsOk, sitemapOk, aRec, aaaaRec, nsRec, mxRec, txtRec, dmarcRec, reputation] = await Promise.all([
         checkSmallCF(`${origin}/robots.txt`),
         checkSmallCF(`${origin}/sitemap.xml`),
         dohCF(hostLower, 'A'),
@@ -4224,6 +4459,7 @@ function deduplicateAddressResults(items) {
         dohCF(apex, 'MX'),
         dohCF(apex, 'TXT'),
         dohCF(`_dmarc.${apex}`, 'TXT'),
+        fetchReputationCF(apex),
       ]);
       const ipInfo = aRec[0] ? await ipInfoCF(aRec[0]) : null;
       const mxClean = mxRec.map((r) => r.replace(/^\d+\s+/, '').replace(/\.$/, '')).filter(Boolean);
@@ -4397,9 +4633,22 @@ function deduplicateAddressResults(items) {
       }
       const anchorTags = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
       let unsafeBlankLinks = 0, emptyControls = 0;
+      let internalLinksCount = 0, externalLinksCount = 0;
+      const pageHostNorm = finalParsed.hostname.toLowerCase().replace(/^www\./, '');
       for (const block of anchorTags) {
         const openMatch = /^<a\b[^>]*>/i.exec(block);
         const open = openMatch ? openMatch[0] : '';
+        const rawHref = getAttrCF(open, 'href').trim();
+        if (rawHref && !rawHref.startsWith('#') && !/^(javascript|mailto|tel|data|sms|viber|tg):/i.test(rawHref)) {
+          try {
+            const resolved = new URL(rawHref, finalUrl);
+            if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+              const hNorm = resolved.hostname.toLowerCase().replace(/^www\./, '');
+              if (pageHostNorm && hNorm === pageHostNorm) internalLinksCount += 1;
+              else externalLinksCount += 1;
+            }
+          } catch {}
+        }
         if (getAttrCF(open, 'target').toLowerCase() === '_blank') {
           const rel = getAttrCF(open, 'rel').toLowerCase();
           if (!rel.includes('noopener') && !rel.includes('noreferrer')) unsafeBlankLinks += 1;
@@ -4506,6 +4755,8 @@ function deduplicateAddressResults(items) {
         sitemapOk,
         wordCount,
         imgCount: imgTags.length,
+        internalLinksCount,
+        externalLinksCount,
         scriptCount: allExternalScripts,
         styleCount,
         hasJsonLd,
@@ -4517,6 +4768,7 @@ function deduplicateAddressResults(items) {
         securityHeaders: { hsts: Boolean(hsts), csp: Boolean(csp), xContentType: Boolean(/nosniff/i.test(xContentType)), xFrame: hasFrameProtection, referrerPolicy: Boolean(referrerPolicy) },
         dns,
         tech,
+        reputation,
         fromCache: false,
         cacheAgeSec: 0,
         analyzedAt: new Date().toISOString(),
@@ -4531,12 +4783,512 @@ function deduplicateAddressResults(items) {
           );
         } catch {}
       }
-      return new Response(payloadStr, { headers: corsHeaders });
+      const authed = await isSiteAuditAuthedCF();
+      if (!authed) {
+        return new Response(JSON.stringify(buildSiteAuditTeaserCF(JSON.parse(payloadStr))), { headers: { ...corsHeaders, 'Cache-Control': 'no-store' } });
+      }
+      return new Response(payloadStr, { headers: { ...corsHeaders, 'Cache-Control': 'no-store' } });
     } catch (err) {
       clearTimeout(timer);
       const isAbort = err?.name === 'AbortError';
       return new Response(JSON.stringify({ success: false, errorCode: isAbort ? 'TIMEOUT' : 'FETCH_FAILED', error: err?.message || 'Failed to reach site' }), { status: isAbort ? 504 : 502, headers: corsHeaders });
     }
+  }
+
+  // === Personal Cabinet & Passwordless Auth (/api/auth/*, /api/cabinet/*) ===
+  if (pathname.startsWith('/api/auth/') || pathname.startsWith('/api/cabinet/')) {
+    const adminEmailEnv = String((env && env.ADMIN_EMAIL) || '').trim().toLowerCase();
+    const adminTgIdEnv = String((env && env.TELEGRAM_ADMIN_CHAT_ID) || '').trim();
+    const isHttpsReq = url.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https';
+    const CABINET_COOKIE = 'kray_session';
+    const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+    const CODE_TTL_MS = 10 * 60 * 1000;
+
+    const jsonRes = (data, status = 200, extraHeaders = {}) =>
+      new Response(JSON.stringify(data), {
+        status,
+        headers: { ...corsHeaders, 'Cache-Control': 'no-store', ...extraHeaders },
+      });
+
+    const sha256HexCF = async (input) => {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(input)));
+      return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    };
+
+    const randomHexCF = (byteLen) => {
+      const arr = new Uint8Array(byteLen);
+      crypto.getRandomValues(arr);
+      return Array.from(arr).map((b) => b.toString(16).padStart(2, '0')).join('');
+    };
+
+    const randomOtp6CF = () => {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    };
+
+    const parseCookieHeader = (hdr) => {
+      const out = {};
+      String(hdr || '').split(';').forEach((part) => {
+        const idx = part.indexOf('=');
+        if (idx > 0) {
+          const k = part.slice(0, idx).trim();
+          const v = part.slice(idx + 1).trim();
+          if (k) out[k] = decodeURIComponent(v);
+        }
+      });
+      return out;
+    };
+
+    const makeSessionCookie = (token, maxAgeSec) => {
+      const parts = [
+        `${CABINET_COOKIE}=${encodeURIComponent(token)}`,
+        'Path=/',
+        'HttpOnly',
+        'SameSite=Lax',
+        `Max-Age=${maxAgeSec}`,
+      ];
+      if (isHttpsReq) parts.push('Secure');
+      return parts.join('; ');
+    };
+
+    const safeParseJson = (raw, fallback) => {
+      try {
+        const v = JSON.parse(String(raw || ''));
+        return v && typeof v === 'object' ? v : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+
+    const sanitizePrefs = (input, existing) => {
+      const allowed = ['pinnedRegion', 'nightMap', 'svitloProvider', 'svitloGroup', 'svitloCity', 'svitloStreet', 'svitloBuilding', 'lang'];
+      const merged = { ...(existing && typeof existing === 'object' ? existing : {}) };
+      if (input && typeof input === 'object') {
+        for (const k of allowed) {
+          if (Object.prototype.hasOwnProperty.call(input, k)) {
+            const val = input[k];
+            if (typeof val === 'boolean') merged[k] = val;
+            else if (typeof val === 'string') merged[k] = val.trim().slice(0, 120);
+            else if (val === null) delete merged[k];
+          }
+        }
+      }
+      return merged;
+    };
+
+    const formatUserCF = (row) => {
+      if (!row) return null;
+      return {
+        id: row.id,
+        email: row.email || '',
+        telegramId: row.telegram_id || '',
+        telegramUsername: row.telegram_username || '',
+        displayName: row.display_name || '',
+        role: row.role || 'user',
+        prefs: safeParseJson(row.prefs_json, {}),
+        createdAt: row.created_at || '',
+        lastLoginAt: row.last_login_at || '',
+      };
+    };
+
+    const getAuthUserCF = async () => {
+      if (!d1Db) return null;
+      await ensureD1Schema(d1Db);
+      const cookies = parseCookieHeader(request.headers.get('cookie'));
+      const rawToken = cookies[CABINET_COOKIE];
+      if (!rawToken || rawToken.length < 24) return null;
+      const tokenHash = await sha256HexCF(rawToken);
+      const sess = await d1Db.prepare('SELECT user_id, expires_at FROM user_sessions WHERE token_hash = ?').bind(tokenHash).first().catch(() => null);
+      if (!sess || Number(sess.expires_at) < Date.now()) return null;
+      const user = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(sess.user_id).first().catch(() => null);
+      if (!user) return null;
+      return { user, tokenHash };
+    };
+
+    const createSessionCookieCF = async (userId) => {
+      const token = randomHexCF(32);
+      const tokenHash = await sha256HexCF(token);
+      const nowMs = Date.now();
+      const ua = String(request.headers.get('user-agent') || '').slice(0, 200);
+      await d1Db.prepare('INSERT INTO user_sessions (token_hash, user_id, expires_at, created_at, user_agent) VALUES (?, ?, ?, ?, ?)')
+        .bind(tokenHash, userId, nowMs + SESSION_TTL_MS, nowMs, ua).run();
+      return makeSessionCookie(token, Math.floor(SESSION_TTL_MS / 1000));
+    };
+
+    const verifyTgInitDataCF = async (initDataStr) => {
+      if (!tgBotToken || !initDataStr) return null;
+      try {
+        const params = new URLSearchParams(initDataStr);
+        const hash = params.get('hash');
+        if (!hash) return null;
+        params.delete('hash');
+        const authDate = Number(params.get('auth_date') || 0);
+        if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) return null;
+        const dataCheck = Array.from(params.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([k, v]) => `${k}=${v}`)
+          .join('\n');
+        const enc = new TextEncoder();
+        const webAppKey = await crypto.subtle.importKey('raw', enc.encode('WebAppData'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const secretBytes = await crypto.subtle.sign('HMAC', webAppKey, enc.encode(tgBotToken));
+        const sigKey = await crypto.subtle.importKey('raw', secretBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const sigBytes = await crypto.subtle.sign('HMAC', sigKey, enc.encode(dataCheck));
+        const calcHex = Array.from(new Uint8Array(sigBytes)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (calcHex.length !== hash.length || calcHex !== hash.toLowerCase()) return null;
+        const userJson = JSON.parse(params.get('user') || 'null');
+        if (!userJson || !userJson.id) return null;
+        return userJson;
+      } catch {
+        return null;
+      }
+    };
+
+    if (!d1Db) {
+      return jsonRes({ success: false, error: 'db_unavailable' }, 503);
+    }
+    await ensureD1Schema(d1Db);
+
+    if (pathname.endsWith('/api/auth/me') && request.method === 'GET') {
+      const auth = await getAuthUserCF();
+      if (!auth) return jsonRes({ success: true, authenticated: false });
+      return jsonRes({ success: true, authenticated: true, user: formatUserCF(auth.user) });
+    }
+
+    if (pathname.endsWith('/api/auth/logout') && request.method === 'POST') {
+      const cookies = parseCookieHeader(request.headers.get('cookie'));
+      const rawToken = cookies[CABINET_COOKIE];
+      if (rawToken) {
+        const tokenHash = await sha256HexCF(rawToken);
+        await d1Db.prepare('DELETE FROM user_sessions WHERE token_hash = ?').bind(tokenHash).run().catch(() => {});
+      }
+      return jsonRes({ success: true }, 200, { 'Set-Cookie': makeSessionCookie('', 0) });
+    }
+
+    if (pathname.endsWith('/api/auth/email/start') && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const email = String(body?.email || '').trim().toLowerCase().slice(0, 120);
+      const name = String(body?.name || '').trim().slice(0, 60);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        return jsonRes({ success: false, error: 'invalid_email' }, 400);
+      }
+      const nowMs = Date.now();
+      await d1Db.prepare('DELETE FROM auth_codes WHERE expires_at < ?').bind(nowMs).run().catch(() => {});
+      const recent = await d1Db.prepare(
+        'SELECT created_at FROM auth_codes WHERE provider = ? AND target = ? ORDER BY created_at DESC LIMIT 1'
+      ).bind('email', email).first().catch(() => null);
+      if (recent && nowMs - Number(recent.created_at) < 45000) {
+        const waitSec = Math.max(1, Math.ceil((45000 - (nowMs - Number(recent.created_at))) / 1000));
+        return jsonRes({ success: false, error: 'cooldown', waitSec }, 429);
+      }
+      const challengeId = randomHexCF(12);
+      const code = randomOtp6CF();
+      const codeHash = await sha256HexCF(`${challengeId}:${code}`);
+      const currentAuth = await getAuthUserCF();
+      const linkUserId = currentAuth ? currentAuth.user.id : '';
+      const sheetResp = await syncToGoogleSheetsCF({
+        type: 'send_email_code',
+        email,
+        code,
+        name: name || email.split('@')[0],
+      });
+      if (!sheetResp || sheetResp.success === false) {
+        return jsonRes({ success: false, error: 'email_send_failed' }, 502);
+      }
+      await d1Db.prepare(
+        'INSERT INTO auth_codes (id, provider, target, code_hash, attempts, verified, link_user_id, expires_at, created_at) VALUES (?, ?, ?, ?, 0, 0, ?, ?, ?)'
+      ).bind(challengeId, 'email', email, codeHash, linkUserId, nowMs + CODE_TTL_MS, nowMs).run();
+      return jsonRes({ success: true, challengeId, expiresInSec: 600, cooldownSec: 45 });
+    }
+
+    if (pathname.endsWith('/api/auth/email/verify') && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const challengeId = String(body?.challengeId || '').trim();
+      const code = String(body?.code || '').replace(/\D+/g, '').trim();
+      const displayNameInput = String(body?.name || '').trim().slice(0, 60);
+      if (!challengeId || code.length !== 6) {
+        return jsonRes({ success: false, error: 'invalid_code' }, 400);
+      }
+      const row = await d1Db.prepare('SELECT * FROM auth_codes WHERE id = ? AND provider = ?').bind(challengeId, 'email').first().catch(() => null);
+      if (!row || Number(row.expires_at) < Date.now()) {
+        return jsonRes({ success: false, error: 'expired' }, 400);
+      }
+      if (Number(row.attempts) >= 5) {
+        await d1Db.prepare('DELETE FROM auth_codes WHERE id = ?').bind(challengeId).run().catch(() => {});
+        return jsonRes({ success: false, error: 'too_many_attempts' }, 429);
+      }
+      const expectedHash = await sha256HexCF(`${challengeId}:${code}`);
+      if (expectedHash !== row.code_hash) {
+        await d1Db.prepare('UPDATE auth_codes SET attempts = attempts + 1 WHERE id = ?').bind(challengeId).run().catch(() => {});
+        return jsonRes({ success: false, error: 'invalid_code' }, 400);
+      }
+      await d1Db.prepare('DELETE FROM auth_codes WHERE id = ?').bind(challengeId).run().catch(() => {});
+
+      const email = String(row.target).toLowerCase();
+      const nowIso = new Date().toISOString();
+      let userRow = await d1Db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first().catch(() => null);
+      if (row.link_user_id && !userRow) {
+        await d1Db.prepare('UPDATE users SET email = ?, last_login_at = ? WHERE id = ?').bind(email, nowIso, row.link_user_id).run().catch(() => {});
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(row.link_user_id).first().catch(() => null);
+      } else if (row.link_user_id && userRow && userRow.id !== row.link_user_id) {
+        return jsonRes({ success: false, error: 'email_already_linked' }, 409);
+      }
+      if (!userRow) {
+        const newId = randomHexCF(12);
+        const role = adminEmailEnv && email === adminEmailEnv ? 'admin' : 'user';
+        const dName = displayNameInput || email.split('@')[0];
+        await d1Db.prepare(
+          'INSERT INTO users (id, email, display_name, role, prefs_json, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        ).bind(newId, email, dName, role, '{}', nowIso, nowIso).run();
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(newId).first();
+      } else {
+        const role = adminEmailEnv && email === adminEmailEnv ? 'admin' : userRow.role;
+        await d1Db.prepare('UPDATE users SET last_login_at = ?, role = ? WHERE id = ?').bind(nowIso, role, userRow.id).run().catch(() => {});
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(userRow.id).first();
+      }
+      const cookie = await createSessionCookieCF(userRow.id);
+      return jsonRes({ success: true, user: formatUserCF(userRow) }, 200, { 'Set-Cookie': cookie });
+    }
+
+    if (pathname.endsWith('/api/auth/telegram/start') && request.method === 'POST') {
+      const nowMs = Date.now();
+      await d1Db.prepare('DELETE FROM auth_codes WHERE expires_at < ?').bind(nowMs).run().catch(() => {});
+      const challengeId = randomHexCF(10);
+      const currentAuth = await getAuthUserCF();
+      const linkUserId = currentAuth ? currentAuth.user.id : '';
+      let botUser = tgBotUsername;
+      if (!botUser && tgBotToken) {
+        const me = await tgApiCF('getMe', {});
+        if (me?.ok && me.result?.username) botUser = String(me.result.username);
+      }
+      const botConfigured = Boolean(tgBotToken && botUser);
+      if (!botConfigured) {
+        return jsonRes({ success: false, error: 'tg_not_configured' }, 503);
+      }
+      await d1Db.prepare(
+        'INSERT INTO auth_codes (id, provider, target, code_hash, attempts, verified, link_user_id, expires_at, created_at) VALUES (?, ?, ?, ?, 0, 0, ?, ?, ?)'
+      ).bind(challengeId, 'telegram', '', '', linkUserId, nowMs + CODE_TTL_MS, nowMs).run();
+      return jsonRes({
+        success: true,
+        challengeId,
+        botConfigured: true,
+        botUrl: `https://t.me/${botUser}?start=login_${challengeId}`,
+        expiresInSec: 600,
+      });
+    }
+
+    if (pathname.endsWith('/api/auth/telegram/status') && request.method === 'GET') {
+      const challengeId = String(url.searchParams.get('id') || '').trim();
+      if (!challengeId) return jsonRes({ success: false, error: 'invalid_id' }, 400);
+      const row = await d1Db.prepare('SELECT * FROM auth_codes WHERE id = ? AND provider = ?').bind(challengeId, 'telegram').first().catch(() => null);
+      if (!row || Number(row.expires_at) < Date.now()) {
+        return jsonRes({ success: false, expired: true, verified: false });
+      }
+      if (!Number(row.verified) && tgBotToken) {
+        const offset = Number(globalThis.__cfTgOffset || 0);
+        const upd = await tgApiCF('getUpdates', { offset, timeout: 0, allowed_updates: ['message'] });
+        if (upd?.ok && Array.isArray(upd.result)) {
+          for (const u of upd.result) {
+            globalThis.__cfTgOffset = Math.max(Number(globalThis.__cfTgOffset || 0), Number(u.update_id) + 1);
+            const msg = u.message;
+            if (!msg || !msg.chat?.id) continue;
+            const chatId = Number(msg.chat.id);
+            const text = String(msg.text || '').trim();
+            if (text.startsWith('/start login_')) {
+              const targetSid = text.replace('/start login_', '').trim();
+              const targetRow = await d1Db.prepare('SELECT id, expires_at FROM auth_codes WHERE id = ? AND provider = ?').bind(targetSid, 'telegram').first().catch(() => null);
+              if (!targetRow || Number(targetRow.expires_at) < Date.now()) {
+                await tgApiCF('sendMessage', { chat_id: chatId, text: '⏳ Термін дії посилання минув. Поверніться на сайт і спробуйте увійти ще раз.' });
+                continue;
+              }
+              const tgUid = String(msg.from?.id || chatId);
+              const uname = msg.from?.username ? `@${msg.from.username}` : '';
+              const fullName = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').trim().slice(0, 60);
+              await d1Db.prepare('UPDATE auth_codes SET verified = 1, tg_user_id = ?, tg_username = ?, tg_name = ? WHERE id = ?')
+                .bind(tgUid, uname, fullName, targetSid).run().catch(() => {});
+              await tgApiCF('sendMessage', { chat_id: chatId, text: '✅ Вхід у кабінет KRAY DIGITAL підтверджено!\nПоверніться у браузер — сесія відкриється автоматично.' });
+            } else if (text.startsWith('/start verify_')) {
+              const targetSid = text.replace('/start verify_', '').trim();
+              globalThis.__cfVerifySessions = globalThis.__cfVerifySessions || new Map();
+              const targetSess = globalThis.__cfVerifySessions.get(targetSid);
+              if (targetSess && targetSess.expiresAt >= Date.now() && targetSess.contactType === 'telegram') {
+                const uname = msg.from?.username ? `@${msg.from.username}` : `tg:${chatId}`;
+                targetSess.verified = true;
+                targetSess.verifiedValue = uname;
+                await tgApiCF('sendMessage', { chat_id: chatId, text: `✅ Контакт ${uname} підтверджено!\n🔐 Ваш 4-значний код: ${targetSess.code}\nМожете повернутися на сайт — форма підтвердиться автоматично.` });
+              }
+            }
+          }
+        }
+      }
+      const fresh = await d1Db.prepare('SELECT * FROM auth_codes WHERE id = ? AND provider = ?').bind(challengeId, 'telegram').first().catch(() => null);
+      if (!fresh || !Number(fresh.verified) || !fresh.tg_user_id) {
+        return jsonRes({ success: true, verified: false });
+      }
+      await d1Db.prepare('DELETE FROM auth_codes WHERE id = ?').bind(challengeId).run().catch(() => {});
+      const tgUid = String(fresh.tg_user_id);
+      const tgUname = String(fresh.tg_username || '');
+      const tgName = String(fresh.tg_name || '');
+      const nowIso = new Date().toISOString();
+      let userRow = await d1Db.prepare('SELECT * FROM users WHERE telegram_id = ?').bind(tgUid).first().catch(() => null);
+      if (fresh.link_user_id && !userRow) {
+        await d1Db.prepare('UPDATE users SET telegram_id = ?, telegram_username = ?, last_login_at = ? WHERE id = ?')
+          .bind(tgUid, tgUname, nowIso, fresh.link_user_id).run().catch(() => {});
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(fresh.link_user_id).first().catch(() => null);
+      } else if (fresh.link_user_id && userRow && userRow.id !== fresh.link_user_id) {
+        return jsonRes({ success: false, error: 'telegram_already_linked' }, 409);
+      }
+      if (!userRow) {
+        const newId = randomHexCF(12);
+        const role = adminTgIdEnv && tgUid === adminTgIdEnv ? 'admin' : 'user';
+        const dName = tgName || tgUname || `User ${tgUid.slice(-4)}`;
+        await d1Db.prepare(
+          'INSERT INTO users (id, telegram_id, telegram_username, display_name, role, prefs_json, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(newId, tgUid, tgUname, dName, role, '{}', nowIso, nowIso).run();
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(newId).first();
+      } else {
+        const role = adminTgIdEnv && tgUid === adminTgIdEnv ? 'admin' : userRow.role;
+        await d1Db.prepare('UPDATE users SET telegram_username = ?, last_login_at = ?, role = ? WHERE id = ?')
+          .bind(tgUname || userRow.telegram_username, nowIso, role, userRow.id).run().catch(() => {});
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(userRow.id).first();
+      }
+      const cookie = await createSessionCookieCF(userRow.id);
+      return jsonRes({ success: true, verified: true, user: formatUserCF(userRow) }, 200, { 'Set-Cookie': cookie });
+    }
+
+    if (pathname.endsWith('/api/auth/telegram/webapp') && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const tgUser = await verifyTgInitDataCF(String(body?.initData || ''));
+      if (!tgUser) return jsonRes({ success: false, error: 'invalid_init_data' }, 401);
+      const tgUid = String(tgUser.id);
+      const tgUname = tgUser.username ? `@${tgUser.username}` : '';
+      const tgName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim().slice(0, 60);
+      const nowIso = new Date().toISOString();
+      let userRow = await d1Db.prepare('SELECT * FROM users WHERE telegram_id = ?').bind(tgUid).first().catch(() => null);
+      if (!userRow) {
+        const newId = randomHexCF(12);
+        const role = adminTgIdEnv && tgUid === adminTgIdEnv ? 'admin' : 'user';
+        await d1Db.prepare(
+          'INSERT INTO users (id, telegram_id, telegram_username, display_name, role, prefs_json, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(newId, tgUid, tgUname, tgName || tgUname || `User ${tgUid.slice(-4)}`, role, '{}', nowIso, nowIso).run();
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(newId).first();
+      } else {
+        await d1Db.prepare('UPDATE users SET telegram_username = ?, last_login_at = ? WHERE id = ?')
+          .bind(tgUname || userRow.telegram_username, nowIso, userRow.id).run().catch(() => {});
+        userRow = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(userRow.id).first();
+      }
+      const cookie = await createSessionCookieCF(userRow.id);
+      return jsonRes({ success: true, user: formatUserCF(userRow) }, 200, { 'Set-Cookie': cookie });
+    }
+
+    // Protected /api/cabinet/* routes
+    const auth = await getAuthUserCF();
+    if (!auth) return jsonRes({ success: false, error: 'unauthorized' }, 401);
+    const uid = auth.user.id;
+
+    if (pathname.endsWith('/api/cabinet/profile') && request.method === 'PUT') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const displayName = String(body?.displayName || '').trim().slice(0, 60);
+      if (!displayName) return jsonRes({ success: false, error: 'invalid_name' }, 400);
+      await d1Db.prepare('UPDATE users SET display_name = ? WHERE id = ?').bind(displayName, uid).run();
+      const updated = await d1Db.prepare('SELECT * FROM users WHERE id = ?').bind(uid).first();
+      return jsonRes({ success: true, user: formatUserCF(updated) });
+    }
+
+    if (pathname.endsWith('/api/cabinet/prefs') && request.method === 'PUT') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const currentPrefs = safeParseJson(auth.user.prefs_json, {});
+      const merged = sanitizePrefs(body?.prefs, currentPrefs);
+      await d1Db.prepare('UPDATE users SET prefs_json = ? WHERE id = ?').bind(JSON.stringify(merged), uid).run();
+      return jsonRes({ success: true, prefs: merged });
+    }
+
+    if (pathname.endsWith('/api/cabinet/audits') && request.method === 'GET') {
+      const resRows = await d1Db.prepare(
+        'SELECT id, url, score, summary_json, created_at FROM user_saved_audits WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 50'
+      ).bind(uid).all().catch(() => ({ results: [] }));
+      const audits = (resRows.results || []).map((r) => ({
+        id: r.id,
+        url: r.url,
+        score: Number(r.score) || 0,
+        summary: safeParseJson(r.summary_json, {}),
+        createdAt: r.created_at,
+      }));
+      return jsonRes({ success: true, audits });
+    }
+
+    if (pathname.endsWith('/api/cabinet/audits') && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const targetUrl = String(body?.url || '').trim().slice(0, 300);
+      const score = Math.max(0, Math.min(100, Math.round(Number(body?.score) || 0)));
+      if (!/^https?:\/\//i.test(targetUrl)) return jsonRes({ success: false, error: 'invalid_url' }, 400);
+      const summary = body?.summary && typeof body.summary === 'object' ? body.summary : {};
+      const compactSummary = {
+        grade: String(summary.grade || '').slice(0, 8),
+        ttfbMs: Number(summary.ttfbMs) || 0,
+        cms: String(summary.cms || '').slice(0, 60),
+        hosting: String(summary.hosting || '').slice(0, 60),
+        categories: Array.isArray(summary.categories) ? summary.categories.slice(0, 6).map((c) => ({
+          id: String(c.id || '').slice(0, 24),
+          score: Number(c.score) || 0,
+          max: Number(c.max) || 0,
+        })) : [],
+      };
+      const prev = await d1Db.prepare(
+        'SELECT id, url, score, created_at FROM user_saved_audits WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1'
+      ).bind(uid).first().catch(() => null);
+      if (prev && prev.url === targetUrl && Number(prev.score) === score && (Date.now() - Date.parse(prev.created_at)) < 60000) {
+        return jsonRes({ success: true, deduplicated: true, id: prev.id });
+      }
+      const nowIso = new Date().toISOString();
+      const ins = await d1Db.prepare(
+        'INSERT INTO user_saved_audits (user_id, url, score, summary_json, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).bind(uid, targetUrl, score, JSON.stringify(compactSummary), nowIso).run();
+      await d1Db.prepare(
+        'DELETE FROM user_saved_audits WHERE user_id = ? AND id NOT IN (SELECT id FROM user_saved_audits WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 100)'
+      ).bind(uid, uid).run().catch(() => {});
+      return jsonRes({ success: true, id: ins?.meta?.last_row_id || 0, createdAt: nowIso });
+    }
+
+    const delAuditMatch = pathname.match(/\/api\/cabinet\/audits\/(\d+)$/);
+    if (delAuditMatch && request.method === 'DELETE') {
+      const aid = Number(delAuditMatch[1]);
+      await d1Db.prepare('DELETE FROM user_saved_audits WHERE id = ? AND user_id = ?').bind(aid, uid).run();
+      return jsonRes({ success: true });
+    }
+
+    if (pathname.endsWith('/api/cabinet/leads') && request.method === 'GET') {
+      if (auth.user.role === 'admin') {
+        const rows = await d1Db.prepare(
+          'SELECT id, created_at, name, contact, contact_type, verified, service, attachment_name FROM leads ORDER BY id DESC LIMIT 50'
+        ).all().catch(() => ({ results: [] }));
+        return jsonRes({ success: true, isAdmin: true, leads: rows.results || [] });
+      }
+      const contacts = [auth.user.email, auth.user.telegram_username].filter(Boolean).map((c) => String(c).toLowerCase());
+      if (!contacts.length) return jsonRes({ success: true, isAdmin: false, leads: [] });
+      const placeholders = contacts.map(() => '?').join(',');
+      const rows = await d1Db.prepare(
+        `SELECT id, created_at, name, contact, contact_type, verified, service, attachment_name FROM leads WHERE lower(contact) IN (${placeholders}) AND verified = 1 ORDER BY id DESC LIMIT 50`
+      ).bind(...contacts).all().catch(() => ({ results: [] }));
+      return jsonRes({ success: true, isAdmin: false, leads: rows.results || [] });
+    }
+
+    if (pathname.endsWith('/api/cabinet/account') && request.method === 'DELETE') {
+      await d1Db.batch([
+        d1Db.prepare('DELETE FROM user_sessions WHERE user_id = ?').bind(uid),
+        d1Db.prepare('DELETE FROM user_saved_audits WHERE user_id = ?').bind(uid),
+        d1Db.prepare('DELETE FROM users WHERE id = ?').bind(uid),
+      ]);
+      return jsonRes({ success: true }, 200, { 'Set-Cookie': makeSessionCookie('', 0) });
+    }
+
+    return jsonRes({ success: false, error: 'not_found' }, 404);
   }
 
   return new Response(JSON.stringify({ error: 'Endpoint not found' }), { status: 404, headers: corsHeaders });

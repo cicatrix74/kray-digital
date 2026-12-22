@@ -317,6 +317,8 @@
   const qualitySlider = document.getElementById('qualitySlider');
   const qualityValueBadge = document.getElementById('qualityValueBadge');
   const losslessCheck = document.getElementById('losslessCheck');
+  const compressionArea = document.getElementById('compressionArea');
+  const studioSizeFooter = document.getElementById('studioSizeFooter');
 
   const gearStage = dropZone;
   const genGearWrap = document.getElementById('genGearWrap');
@@ -614,6 +616,8 @@
 
   function updateProgressVisuals() {
     if (sourceItems.length === 0) {
+      if (compressionArea) compressionArea.hidden = true;
+      if (studioSizeFooter) studioSizeFooter.hidden = true;
       genPercentBadge.style.display = 'none';
       genPercentBadge.textContent = '';
       ringProgressCircle.style.strokeDashoffset = RING_CIRCUMFERENCE;
@@ -624,6 +628,9 @@
       studioSizeValues.textContent = dict.sizeEmpty;
       return;
     }
+
+    if (compressionArea) compressionArea.hidden = false;
+    if (studioSizeFooter) studioSizeFooter.hidden = false;
 
     const total = sourceItems.length;
     const finishedCount = sourceItems.filter(i => i.status === 'done' || i.status === 'error').length;
@@ -884,7 +891,106 @@
   btnClearAll.addEventListener('click', () => {
     sourceItems = [];
     renderResults();
+    updateProgressVisuals();
   });
+
+  // Auth gate for changing compression slider / Lossless checkbox
+  let isAuthed = false;
+  let gateModalEl = null;
+  const detectGateTexts = () => {
+    const p = (location.pathname || '').toLowerCase();
+    if (p === '/en' || p.startsWith('/en/')) {
+      return {
+        prefix: '/en',
+        title: 'Compression controls after sign-in',
+        desc: 'Sign in for free via Email code or Telegram to adjust compression quality and Lossless mode.',
+        btn: 'Sign in / Register free',
+        close: 'Close',
+        hint: 'Passwordless · Basic conversion works right away',
+      };
+    }
+    if (p === '/ru' || p.startsWith('/ru/')) {
+      return {
+        prefix: '/ru',
+        title: 'Настройка сжатия доступна после входа',
+        desc: 'Войдите бесплатно по коду на Email или через Telegram, чтобы изменять уровень сжатия и режим Lossless.',
+        btn: 'Войти / Зарегистрироваться бесплатно',
+        close: 'Закрыть',
+        hint: 'Без паролей · Базовая конвертация доступна сразу',
+      };
+    }
+    return {
+      prefix: '',
+      title: 'Налаштування стиснення доступне після входу',
+      desc: 'Увійдіть безкоштовно за кодом на Email або через Telegram, щоб змінювати рівень стиснення та режим Lossless.',
+      btn: 'Увійти / Зареєструватися безкоштовно',
+      close: 'Закрити',
+      hint: 'Без паролів · Базова конвертація доступна одразу',
+    };
+  };
+  const openGateModal = () => {
+    const t = detectGateTexts();
+    if (!gateModalEl) {
+      const wrap = document.createElement('div');
+      wrap.id = 'krayAuthGateModal';
+      wrap.className = 'kray-gate-backdrop';
+      wrap.hidden = true;
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.innerHTML = `
+        <div class="kray-gate-card">
+          <button type="button" class="kray-gate-close" aria-label="${t.close}">✕</button>
+          <div class="kray-gate-icon" aria-hidden="true">🔒</div>
+          <h3>${t.title}</h3>
+          <p>${t.desc}</p>
+          <a class="kray-gate-cta" href="${t.prefix}/cabinet/?next=${encodeURIComponent(location.pathname + location.search)}">
+            <span>${t.btn}</span>
+            <svg class="kray-gate-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <small>${t.hint}</small>
+        </div>
+      `;
+      const closeFn = () => { wrap.hidden = true; };
+      wrap.querySelector('.kray-gate-close').addEventListener('click', closeFn);
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) closeFn(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wrap.hidden) closeFn(); });
+      document.body.appendChild(wrap);
+      gateModalEl = wrap;
+    }
+    gateModalEl.hidden = false;
+  };
+  const interceptCompression = (e) => {
+    if (isAuthed) return;
+    const hit = e.target && e.target.closest ? e.target.closest('#qualitySlider, #losslessCheck, .lossless-toggle') : null;
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    if (qualitySlider) qualitySlider.value = String(quality);
+    if (losslessCheck) losslessCheck.checked = Boolean(isLossless);
+    openGateModal();
+  };
+  document.addEventListener('mousedown', interceptCompression, true);
+  document.addEventListener('touchstart', interceptCompression, true);
+  document.addEventListener('click', interceptCompression, true);
+  document.addEventListener('input', interceptCompression, true);
+  document.addEventListener('change', interceptCompression, true);
+  document.body.classList.add('kray-guest-locked');
+  try {
+    const cached = JSON.parse(sessionStorage.getItem('kray_auth_me_cache_v1') || 'null');
+    if (cached && Date.now() - Number(cached.ts || 0) < 60000 && cached.user) {
+      isAuthed = true;
+      document.body.classList.remove('kray-guest-locked');
+    } else {
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          isAuthed = Boolean(d && d.authenticated && d.user);
+          document.body.classList.toggle('kray-guest-locked', !isAuthed);
+        })
+        .catch(() => {});
+    }
+  } catch {}
 })();
 
 (function initMobileMenu() {

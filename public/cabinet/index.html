@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Особистий кабінет | KRAY DIGITAL</title>
+  <meta name="description" content="Особистий кабінет KRAY DIGITAL: синхронізація регіону карти тривог, черги світла, історія аудитів сайтів та статус ваших заявок. Безпечний вхід без пароля — за кодом на Email або через Telegram.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#080d18">
+  <link rel="canonical" href="https://kray-digital.pp.ua/cabinet/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
+  <link rel="stylesheet" href="./style.css?v=1.2">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg?v=2" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge" id="i18nBadge">ACCOUNT • PERSONAL CABINET</span>
+          </div>
+        </a>
+      </div>
+      <div class="header-right-area" id="headerNav"></div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Loading state -->
+      <section class="cab-loading" id="cabLoading" aria-live="polite">
+        <div class="cab-spinner"></div>
+        <span id="i18nLoading">Завантаження кабінету…</span>
+      </section>
+
+      <!-- Unauthenticated Sign-In View -->
+      <section class="cab-auth-wrap" id="authView" hidden>
+        <div class="cab-auth-intro">
+          <span class="cab-pill" id="i18nAuthPill">Без паролів • 1-клік вхід</span>
+          <h1 id="i18nAuthTitle">Особистий кабінет KRAY DIGITAL</h1>
+          <p id="i18nAuthSub">Зберігайте обраний регіон карти тривог, чергу відключень світла, історію аудитів сайтів та відстежуйте статус заявок на всіх пристроях.</p>
+        </div>
+
+        <div class="cab-card cab-auth-card">
+          <!-- Step 1: Email input -->
+          <form id="emailStartForm" class="cab-form" novalidate>
+            <div class="cab-field">
+              <label for="emailInput" id="i18nEmailLabel">Email адреса</label>
+              <input type="email" id="emailInput" class="cab-input" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+            <button type="submit" id="btnEmailStart" class="cab-btn cab-btn-primary">
+              <span id="i18nBtnSendCode">Отримати код на пошту</span>
+            </button>
+          </form>
+
+          <!-- Step 2: 6-digit OTP verification -->
+          <form id="emailVerifyForm" class="cab-form" hidden novalidate>
+            <p class="cab-otp-hint">
+              <span id="i18nOtpSentTo">Код надіслано на</span>
+              <strong id="otpEmailTarget"></strong>
+            </p>
+            <div class="cab-field">
+              <label for="otpInput" id="i18nOtpLabel">6-значний код із листа</label>
+              <input type="text" id="otpInput" class="cab-input cab-otp-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+            </div>
+            <button type="submit" id="btnEmailVerify" class="cab-btn cab-btn-primary">
+              <span id="i18nBtnVerify">Підтвердити та увійти</span>
+            </button>
+            <div class="cab-otp-actions">
+              <button type="button" id="btnChangeEmail" class="cab-link-btn">← Інший email</button>
+              <button type="button" id="btnResendCode" class="cab-link-btn" disabled>Повторити</button>
+            </div>
+          </form>
+
+          <div class="cab-divider"><span id="i18nOr">або</span></div>
+
+          <!-- Telegram 1-click login -->
+          <button type="button" id="btnTgLogin" class="cab-btn cab-btn-tg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/></svg>
+            <span id="i18nBtnTg">Увійти через Telegram</span>
+          </button>
+
+          <div class="cab-tg-wait" id="tgWaitBox" hidden>
+            <div class="cab-tg-wait-top">
+              <div class="cab-spinner cab-spinner-sm"></div>
+              <div class="cab-tg-wait-body">
+                <p id="i18nTgWaitText">Натисніть <strong>Start</strong> у боті Telegram — вхід виконається автоматично.</p>
+                <div class="cab-tg-wait-links">
+                  <a href="#" id="tgWaitLink" target="_blank" rel="noopener noreferrer">Відкрити бота →</a>
+                  <a href="#" id="tgWaitAppLink">Відкрити в додатку</a>
+                  <button type="button" id="btnCancelTg" class="cab-link-btn">Скасувати</button>
+                </div>
+              </div>
+            </div>
+            <div class="cab-tg-fallback">
+              <div class="cab-tg-qr-wrap" id="tgQrWrap" hidden>
+                <canvas id="tgWaitQr" width="128" height="128" aria-label="Telegram login QR"></canvas>
+              </div>
+              <div class="cab-tg-cmd-wrap">
+                <small id="i18nTgPcHint">На ПК не спрацьовує кнопка START BOT? Відскануйте QR телефоном або надішліть команду боту вручну:</small>
+                <div class="cab-tg-cmd-row">
+                  <code id="tgStartCmd"></code>
+                  <button type="button" id="btnCopyTgCmd" class="cab-link-btn">Копіювати</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cab-alert cab-alert-error" id="authError" hidden></div>
+          <p class="cab-auth-note" id="i18nAuthNote">Без паролів у базі: сесія зберігається у захищеній HttpOnly-cookie на 30 днів.</p>
+        </div>
+
+        <div class="cab-benefits">
+          <div class="cab-benefit"><span>🗺️</span><div><strong id="i18nBen1T">Карта тривог</strong><small id="i18nBen1D">Обрана область і нічний OLED-режим на всіх пристроях</small></div></div>
+          <div class="cab-benefit"><span>⚡</span><div><strong id="i18nBen2T">Графіки світла</strong><small id="i18nBen2D">Збережена черга та адреса відключень</small></div></div>
+          <div class="cab-benefit"><span>🔍</span><div><strong id="i18nBen3T">Історія аудитів</strong><small id="i18nBen3D">Збережені звіти сайтів 1–100 і порівняння змін</small></div></div>
+          <div class="cab-benefit"><span>📩</span><div><strong id="i18nBen4T">Заявки</strong><small id="i18nBen4D">Усі ваші підтверджені звернення в одному місці</small></div></div>
+        </div>
+      </section>
+
+      <!-- Authenticated Dashboard View -->
+      <section class="cab-dash" id="dashboardView" hidden>
+        <div class="cab-card cab-user-bar">
+          <div class="cab-user-info">
+            <div class="cab-avatar" id="userAvatar">KD</div>
+            <div>
+              <div class="cab-user-name-row">
+                <h1 id="userDisplayName">Користувач</h1>
+                <span class="cab-role-badge" id="userRoleBadge" hidden>ADMIN</span>
+              </div>
+              <div class="cab-user-badges" id="userBadges"></div>
+            </div>
+          </div>
+          <button type="button" id="btnLogout" class="cab-btn cab-btn-ghost">
+            <span id="i18nBtnLogout">Вийти</span>
+          </button>
+        </div>
+
+        <nav class="cab-tabs" id="cabTabs" role="tablist" aria-label="Розділи кабінету">
+          <button type="button" class="cab-tab is-active" data-tab="overview" role="tab" aria-selected="true">📊 <span id="i18nTabOverview">Огляд</span></button>
+          <button type="button" class="cab-tab" data-tab="prefs" role="tab" aria-selected="false">⚙️ <span id="i18nTabPrefs">Сервіси</span></button>
+          <button type="button" class="cab-tab" data-tab="audits" role="tab" aria-selected="false">🔍 <span id="i18nTabAudits">Аудити</span></button>
+          <button type="button" class="cab-tab" data-tab="leads" role="tab" aria-selected="false">📩 <span id="i18nTabLeads">Заявки</span></button>
+          <button type="button" class="cab-tab" data-tab="profile" role="tab" aria-selected="false">👤 <span id="i18nTabProfile">Профіль</span></button>
+        </nav>
+
+        <!-- Tab: Overview -->
+        <div class="cab-panel" data-panel="overview">
+          <div class="cab-stats-grid">
+            <div class="cab-card cab-stat"><span class="cab-stat-label" id="i18nStatAudits">Збережених аудитів</span><strong class="cab-stat-num" id="statAuditsCount">0</strong></div>
+            <div class="cab-card cab-stat"><span class="cab-stat-label" id="i18nStatRegion">Регіон тривог</span><strong class="cab-stat-text" id="statRegionVal">—</strong></div>
+            <div class="cab-card cab-stat"><span class="cab-stat-label" id="i18nStatQueue">Черга світла</span><strong class="cab-stat-text" id="statQueueVal">—</strong></div>
+            <div class="cab-card cab-stat"><span class="cab-stat-label" id="i18nStatLeads">Заявок</span><strong class="cab-stat-num" id="statLeadsCount">0</strong></div>
+          </div>
+
+          <div class="cab-quick-grid">
+            <a class="cab-card cab-quick" href="/karta-trevog/" data-cab-link="/karta-trevog/"><span>🚨</span><div><strong id="i18nQMapT">Карта тривог</strong><small id="i18nQMapD">Відкрити живу карту</small></div></a>
+            <a class="cab-card cab-quick" href="/svitlo-dnipro/" data-cab-link="/svitlo-dnipro/"><span>⚡</span><div><strong id="i18nQLightT">Графік світла</strong><small id="i18nQLightD">ДТЕК Дніпро та область</small></div></a>
+            <a class="cab-card cab-quick" href="/site-audit/" data-cab-link="/site-audit/"><span>🔍</span><div><strong id="i18nQAuditT">Аналіз сайту</strong><small id="i18nQAuditD">Перевірити сайт 1–100</small></div></a>
+          </div>
+
+          <div class="cab-card">
+            <div class="cab-card-head">
+              <h2 id="i18nRecentAuditsTitle">Останні перевірені сайти</h2>
+              <button type="button" class="cab-link-btn" data-goto-tab="audits" id="i18nSeeAllAudits">Усі →</button>
+            </div>
+            <div id="overviewAuditsList" class="cab-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Prefs -->
+        <div class="cab-panel" data-panel="prefs" hidden>
+          <form id="prefsForm" class="cab-card cab-form-wide">
+            <h2 id="i18nPrefsTitle">Синхронізація налаштувань сервісів</h2>
+            <p class="cab-muted" id="i18nPrefsSub">Налаштування зберігаються в базі та автоматично застосовуються на вашому телефоні та комп’ютері.</p>
+
+            <div class="cab-section-box">
+              <h3>🚨 <span id="i18nPrefsMapH">Карта тривог</span></h3>
+              <div class="cab-form-grid">
+                <div class="cab-field">
+                  <label for="prefRegion" id="i18nPrefRegionLbl">Мій регіон (закріплений)</label>
+                  <select id="prefRegion" class="cab-input"></select>
+                </div>
+                <label class="cab-toggle-row">
+                  <input type="checkbox" id="prefNightMap">
+                  <span id="i18nPrefNightLbl">Нічний OLED-режим карти за замовчуванням</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="cab-section-box">
+              <h3>⚡ <span id="i18nPrefsLightH">Графіки світла (Дніпро)</span></h3>
+              <div class="cab-form-grid">
+                <div class="cab-field">
+                  <label for="prefProvider" id="i18nPrefProviderLbl">Провайдер</label>
+                  <select id="prefProvider" class="cab-input">
+                    <option value="dtek_dnipro">ДТЕК Дніпровські електромережі</option>
+                    <option value="cek_dnipro">ЦЕК</option>
+                  </select>
+                </div>
+                <div class="cab-field">
+                  <label for="prefGroup" id="i18nPrefGroupLbl">Черга / підчерга</label>
+                  <select id="prefGroup" class="cab-input">
+                    <option value="">—</option>
+                    <option value="1.1">1.1</option><option value="1.2">1.2</option>
+                    <option value="2.1">2.1</option><option value="2.2">2.2</option>
+                    <option value="3.1">3.1</option><option value="3.2">3.2</option>
+                    <option value="4.1">4.1</option><option value="4.2">4.2</option>
+                    <option value="5.1">5.1</option><option value="5.2">5.2</option>
+                    <option value="6.1">6.1</option><option value="6.2">6.2</option>
+                  </select>
+                </div>
+                <div class="cab-field">
+                  <label for="prefStreet" id="i18nPrefStreetLbl">Вулиця (необов’язково)</label>
+                  <input type="text" id="prefStreet" class="cab-input" maxlength="100" placeholder="просп. Дмитра Яворницького">
+                </div>
+                <div class="cab-field">
+                  <label for="prefBuilding" id="i18nPrefBuildingLbl">Будинок</label>
+                  <input type="text" id="prefBuilding" class="cab-input" maxlength="20" placeholder="50">
+                </div>
+              </div>
+            </div>
+
+            <div class="cab-actions-row">
+              <button type="submit" id="btnSavePrefs" class="cab-btn cab-btn-primary">
+                <span id="i18nBtnSavePrefs">Зберегти налаштування</span>
+              </button>
+              <span class="cab-save-msg" id="prefsSaveMsg" hidden></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab: Audits -->
+        <div class="cab-panel" data-panel="audits" hidden>
+          <div class="cab-card">
+            <div class="cab-card-head">
+              <h2 id="i18nAuditsTitle">Історія аудитів сайтів</h2>
+              <a href="/site-audit/" data-cab-link="/site-audit/" class="cab-btn cab-btn-primary cab-btn-sm" id="i18nBtnNewAudit">+ Новий аудит</a>
+            </div>
+            <p class="cab-muted" id="i18nAuditsSub">Коли ви авторизовані, кожна перевірка на сторінці «Аналіз сайту» автоматично зберігається тут для відстеження прогресу.</p>
+            <div id="auditsList" class="cab-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Leads -->
+        <div class="cab-panel" data-panel="leads" hidden>
+          <div class="cab-card">
+            <div class="cab-card-head">
+              <h2 id="i18nLeadsTitle">Мої заявки</h2>
+              <a href="/" data-cab-link="/" class="cab-btn cab-btn-ghost cab-btn-sm" id="i18nBtnOrderSite">Замовити проєкт →</a>
+            </div>
+            <p class="cab-muted" id="i18nLeadsSub">Тут показуються підтверджені звернення, надіслані з вашого Email або Telegram.</p>
+            <div id="leadsList" class="cab-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Profile -->
+        <div class="cab-panel" data-panel="profile" hidden>
+          <div class="cab-card cab-form-wide">
+            <h2 id="i18nProfileTitle">Профіль і безпека</h2>
+            <form id="profileForm" class="cab-profile-form">
+              <div class="cab-field">
+                <label for="profileNameInput" id="i18nNameLbl">Відображуване ім’я</label>
+                <div class="cab-inline-row">
+                  <input type="text" id="profileNameInput" class="cab-input" maxlength="60" required>
+                  <button type="submit" class="cab-btn cab-btn-primary" id="i18nBtnSaveName">Зберегти</button>
+                </div>
+              </div>
+              <span class="cab-save-msg" id="profileSaveMsg" hidden></span>
+            </form>
+
+            <div class="cab-section-box">
+              <h3 id="i18nLinkedTitle">Підключені способи входу</h3>
+              <div class="cab-linked-row">
+                <div>
+                  <strong>Email</strong>
+                  <span id="linkedEmailVal" class="cab-muted">—</span>
+                </div>
+                <button type="button" id="btnLinkEmail" class="cab-btn cab-btn-ghost cab-btn-sm" hidden>Прив’язати</button>
+              </div>
+              <form id="linkEmailForm" class="cab-link-inline" hidden>
+                <input type="email" id="linkEmailInput" class="cab-input" placeholder="you@example.com" required>
+                <button type="submit" class="cab-btn cab-btn-primary cab-btn-sm" id="btnSendLinkCode">Надіслати код</button>
+                <input type="text" id="linkOtpInput" class="cab-input cab-otp-mini" placeholder="000000" maxlength="6" inputmode="numeric" hidden>
+                <button type="button" id="btnConfirmLinkCode" class="cab-btn cab-btn-primary cab-btn-sm" hidden>OK</button>
+              </form>
+
+              <div class="cab-linked-row">
+                <div>
+                  <strong>Telegram</strong>
+                  <span id="linkedTgVal" class="cab-muted">—</span>
+                </div>
+                <button type="button" id="btnLinkTg" class="cab-btn cab-btn-tg cab-btn-sm" hidden>Прив’язати Telegram</button>
+              </div>
+              <div class="cab-alert cab-alert-error" id="profileError" hidden></div>
+              <div class="cab-save-msg" id="linkMsg" hidden></div>
+            </div>
+
+            <div class="cab-section-box cab-danger-zone">
+              <h3 id="i18nDangerTitle">Видалення акаунту</h3>
+              <p class="cab-muted" id="i18nDangerSub">Видалить профіль, усі активні сесії та збережені аудити без можливості відновлення.</p>
+              <button type="button" id="btnDeleteAccount" class="cab-btn cab-btn-danger">
+                <span id="i18nBtnDeleteAcc">Видалити мій кабінет</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2026 KRAY DIGITAL • <a href="/">kray-digital.pp.ua</a></p>
+    </div>
+  </footer>
+
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="/qr-generator/vendor/qrcode.min.js"></script>
+  <script defer src="./app.js?v=1.1"></script>
+  <script defer src="/shared/site-footer.js"></script>
+  <script defer src="/shared/tools-menu.js?v=1.7"></script>
+</body>
+</html>

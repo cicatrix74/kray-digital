@@ -823,6 +823,28 @@ if (TELEGRAM_BOT_TOKEN) {
             continue;
           }
 
+          if (text.startsWith('/start login_')) {
+            const sid = text.replace('/start login_', '').trim();
+            const row = cabinetDb.authCodes[sid];
+            if (!row || row.provider !== 'telegram' || row.expiresAt < Date.now()) {
+              await tgApi('sendMessage', {
+                chat_id: chatId,
+                text: '⏳ Термін дії посилання минув. Поверніться на сайт і спробуйте увійти ще раз.',
+              });
+              continue;
+            }
+            row.verified = true;
+            row.tgUserId = String(msg.from?.id || chatId);
+            row.tgUsername = msg.from?.username ? `@${msg.from.username}` : '';
+            row.tgName = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').trim().slice(0, 60);
+            saveCabinetDb();
+            await tgApi('sendMessage', {
+              chat_id: chatId,
+              text: '✅ Вхід у кабінет KRAY DIGITAL підтверджено!\nПоверніться у браузер — сесія відкриється автоматично.',
+            });
+            continue;
+          }
+
           if (text.startsWith('/start verify_')) {
             const sid = text.replace('/start verify_', '').trim();
             const sess = verifySessions.get(sid);
@@ -4084,13 +4106,39 @@ for (const [slug, relDir] of TOOL_ROUTE_DIRS) {
   registerMultilingualTool(slug, path.resolve(process.cwd(), relDir));
 }
 
-app.post('/api/shorten', express.json(), (req, res) => {
-  const { url, alias } = req.body || {};
+app.post('/api/shorten', express.json(), async (req, res) => {
+  const { url, alias, provider } = req.body || {};
+  const prov = provider === 'tinyurl' ? 'tinyurl' : 'local';
+
+  if (prov === 'tinyurl') {
+    if (!getCabinetAuth(req)) {
+      return res.status(401).json({ ok: false, error: 'AUTH_REQUIRED' });
+    }
+    const rawUrl = typeof url === 'string' ? url.trim() : '';
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(rawUrl);
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') throw new Error('scheme');
+    } catch {
+      return res.status(400).json({ ok: false, error: 'INVALID_URL' });
+    }
+    try {
+      const r = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(parsedUrl.toString())}`, { signal: AbortSignal.timeout(8000) });
+      const text = (await r.text()).trim();
+      if (!r.ok || !/^https?:\/\//i.test(text)) {
+        return res.status(502).json({ ok: false, error: 'EXTERNAL_FAILED' });
+      }
+      return res.json({ ok: true, provider: 'tinyurl', shortUrl: text, code: text, url: parsedUrl.toString(), clicks: null });
+    } catch {
+      return res.status(502).json({ ok: false, error: 'EXTERNAL_FAILED' });
+    }
+  }
+
   const result = createShortLink(url, alias);
   if (result.ok === false) {
     return res.status(400).json({ ok: false, error: result.error });
   }
-  return res.json({ ok: true, ...result.record });
+  return res.json({ ok: true, provider: 'local', ...result.record });
 });
 
 app.get('/api/shorten/:code', (req, res) => {
@@ -4430,9 +4478,26 @@ function analyzeHtmlSiteAudit(
   const anchorTags = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
   let unsafeBlankLinks = 0;
   let emptyControls = 0;
+  let internalLinksCount = 0;
+  let externalLinksCount = 0;
+  let pageHostNorm = '';
+  try {
+    pageHostNorm = new URL(finalUrl).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {}
   for (const block of anchorTags) {
     const openMatch = /^<a\b[^>]*>/i.exec(block);
     const open = openMatch ? openMatch[0] : '';
+    const rawHref = getAttr(open, 'href').trim();
+    if (rawHref && !rawHref.startsWith('#') && !/^(javascript|mailto|tel|data|sms|viber|tg):/i.test(rawHref)) {
+      try {
+        const resolved = new URL(rawHref, finalUrl);
+        if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+          const hNorm = resolved.hostname.toLowerCase().replace(/^www\./, '');
+          if (pageHostNorm && hNorm === pageHostNorm) internalLinksCount += 1;
+          else externalLinksCount += 1;
+        }
+      } catch {}
+    }
     if (getAttr(open, 'target').toLowerCase() === '_blank') {
       const rel = getAttr(open, 'rel').toLowerCase();
       if (!rel.includes('noopener') && !rel.includes('noreferrer')) unsafeBlankLinks += 1;
@@ -4576,6 +4641,8 @@ function analyzeHtmlSiteAudit(
     sitemapOk,
     wordCount,
     imgCount: imgTags.length,
+    internalLinksCount,
+    externalLinksCount,
     scriptCount: allExternalScripts,
     styleCount,
     hasJsonLd,
@@ -4855,6 +4922,105 @@ async function fetchSiteDnsInfo(hostname: string) {
 }
 
 const SITE_AUDIT_CACHE_TTL_MS = 5 * 60 * 1000;
+const DOMAIN_REP_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const domainRepCache = new Map<string, { ts: number; data: any }>();
+
+async function fetchDomainReputation(apexDomain: string) {
+  const apex = String(apexDomain || '').toLowerCase().trim();
+  const checkAhrefsUrl = `https://ahrefs.com/website-authority-checker/?input=${encodeURIComponent(apex)}`;
+  const ahrefsKey = String(process.env.AHREFS_API_KEY || '').trim();
+  const oprKey = String(process.env.OPENPAGERANK_API_KEY || '').trim();
+  const cacheKey = `${apex}|${ahrefsKey ? 1 : 0}|${oprKey ? 1 : 0}`;
+  const cached = domainRepCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < DOMAIN_REP_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  let ahrefsDr: number | null = null;
+  let ahrefsRank: number | null = null;
+  let openPageRank: number | null = null;
+  let oprRank: number | null = null;
+  let trancoRank: number | null = null;
+  let trancoDate = '';
+
+  const tasks: Promise<void>[] = [];
+
+  if (ahrefsKey && apex) {
+    tasks.push((async () => {
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const r = await fetch(
+          `https://api.ahrefs.com/v3/site-explorer/domain-rating?target=${encodeURIComponent(apex)}&date=${today}`,
+          { headers: { Authorization: `Bearer ${ahrefsKey}`, Accept: 'application/json' }, signal: AbortSignal.timeout(3500) },
+        );
+        if (!r.ok) return;
+        const j: any = await r.json().catch(() => null);
+        const drObj = j?.domain_rating;
+        if (drObj && Number.isFinite(Number(drObj.domain_rating))) {
+          ahrefsDr = Math.round(Number(drObj.domain_rating));
+          ahrefsRank = drObj.ahrefs_rank != null && Number.isFinite(Number(drObj.ahrefs_rank)) ? Number(drObj.ahrefs_rank) : null;
+        }
+      } catch {}
+    })());
+  }
+
+  if (oprKey && apex) {
+    tasks.push((async () => {
+      try {
+        const r = await fetch(
+          `https://openpagerank.com/api/v1.0/getPageRank?domains%5B0%5D=${encodeURIComponent(apex)}`,
+          { headers: { 'API-OPR': oprKey, Accept: 'application/json' }, signal: AbortSignal.timeout(3500) },
+        );
+        if (!r.ok) return;
+        const j: any = await r.json().catch(() => null);
+        const row = Array.isArray(j?.response) ? j.response[0] : null;
+        if (row && Number.isFinite(Number(row.page_rank_decimal))) {
+          openPageRank = Number(Number(row.page_rank_decimal).toFixed(2));
+          oprRank = row.rank != null && Number.isFinite(Number(row.rank)) ? Number(row.rank) : null;
+        }
+      } catch {}
+    })());
+  }
+
+  if (apex) {
+    tasks.push((async () => {
+      try {
+        const r = await fetch(
+          `https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(apex)}`,
+          { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(3000) },
+        );
+        if (!r.ok) return;
+        const j: any = await r.json().catch(() => null);
+        const latest = Array.isArray(j?.ranks) && j.ranks.length ? j.ranks[0] : null;
+        if (latest && Number.isFinite(Number(latest.rank))) {
+          trancoRank = Number(latest.rank);
+          trancoDate = String(latest.date || '');
+        }
+      } catch {}
+    })());
+  }
+
+  await Promise.all(tasks);
+
+  const data = {
+    domain: apex,
+    ahrefsDr,
+    ahrefsRank,
+    ahrefsConfigured: Boolean(ahrefsKey),
+    openPageRank,
+    oprRank,
+    oprConfigured: Boolean(oprKey),
+    trancoRank,
+    trancoDate,
+    checkAhrefsUrl,
+  };
+  if (domainRepCache.size > 200) {
+    const firstKey = domainRepCache.keys().next().value;
+    if (firstKey) domainRepCache.delete(firstKey);
+  }
+  domainRepCache.set(cacheKey, { ts: Date.now(), data });
+  return data;
+}
 
 async function runSiteAudit(rawUrl: string, force = false) {
   const target = normalizeAuditUrl(rawUrl);
@@ -4935,10 +5101,11 @@ async function runSiteAudit(rawUrl: string, force = false) {
       }
       return false;
     };
-    const [robotsOk, sitemapOk, dnsInfo] = await Promise.all([
+    const [robotsOk, sitemapOk, dnsInfo, reputation] = await Promise.all([
       checkSmall(`${origin}/robots.txt`),
       checkSmall(`${origin}/sitemap.xml`),
       fetchSiteDnsInfo(finalParsed.hostname),
+      fetchDomainReputation(getApexDomain(finalParsed.hostname.toLowerCase())),
     ]);
     const tech = detectTechStack(html, resp.headers);
 
@@ -4956,6 +5123,7 @@ async function runSiteAudit(rawUrl: string, force = false) {
       ),
       dns: dnsInfo,
       tech,
+      reputation,
       fromCache: false,
       cacheAgeSec: 0,
     };
@@ -4975,16 +5143,575 @@ async function runSiteAudit(rawUrl: string, force = false) {
   }
 }
 
+function buildSiteAuditTeaser(full: any) {
+  const allChecks: any[] = [];
+  if (Array.isArray(full?.categories)) {
+    for (const cat of full.categories) {
+      if (!Array.isArray(cat?.checks)) continue;
+      for (const c of cat.checks) {
+        allChecks.push({
+          id: c.id,
+          catId: cat.id,
+          status: c.status,
+          value: c.value ?? '',
+        });
+      }
+    }
+  }
+  const passed = allChecks.filter((c) => c.status === 'pass');
+  const issues = allChecks.filter((c) => c.status !== 'pass');
+  const previewItems: any[] = [];
+  if (passed.length) previewItems.push(passed[0]);
+  if (issues.length) previewItems.push(issues[0]);
+  for (const c of allChecks) {
+    if (previewItems.length >= 2) break;
+    if (!previewItems.some((p) => p.id === c.id)) previewItems.push(c);
+  }
+  return {
+    success: true,
+    gated: true,
+    url: full.url,
+    finalUrl: full.finalUrl || full.url,
+    statusCode: full.statusCode,
+    totalChecks: allChecks.length,
+    issuesCount: issues.length,
+    previewItems: previewItems.slice(0, 2),
+  };
+}
+
 app.get('/api/site-audit', async (req, res) => {
   const force = req.query.force === '1' || req.query.force === 'true';
   const { status, payload } = await runSiteAudit(String(req.query.url || ''), force);
+  if (status === 200 && payload?.success && !getCabinetAuth(req)) {
+    return res.status(200).json(buildSiteAuditTeaser(payload));
+  }
   res.status(status).json(payload);
 });
 
 app.post('/api/site-audit', async (req, res) => {
   const force = Boolean(req.body?.force);
   const { status, payload } = await runSiteAudit(String(req.body?.url || ''), force);
+  if (status === 200 && payload?.success && !getCabinetAuth(req)) {
+    return res.status(200).json(buildSiteAuditTeaser(payload));
+  }
   res.status(status).json(payload);
+});
+
+// === Personal Cabinet & Passwordless Auth (Local JSON persistence in .cache/cabinet-db.json) ===
+const CABINET_DB_FILE = path.resolve(process.cwd(), '.cache', 'cabinet-db.json');
+interface CabinetUser {
+  id: string;
+  email: string;
+  telegramId: string;
+  telegramUsername: string;
+  displayName: string;
+  role: 'user' | 'admin';
+  prefs: Record<string, any>;
+  createdAt: string;
+  lastLoginAt: string;
+}
+interface CabinetAuthCode {
+  id: string;
+  provider: 'email' | 'telegram';
+  target: string;
+  codeHash: string;
+  attempts: number;
+  verified: boolean;
+  tgUserId: string;
+  tgUsername: string;
+  tgName: string;
+  linkUserId: string;
+  expiresAt: number;
+  createdAt: number;
+}
+interface CabinetSession {
+  tokenHash: string;
+  userId: string;
+  expiresAt: number;
+  createdAt: number;
+  userAgent: string;
+}
+interface CabinetAudit {
+  id: number;
+  userId: string;
+  url: string;
+  score: number;
+  summary: Record<string, any>;
+  createdAt: string;
+}
+interface CabinetDbState {
+  users: Record<string, CabinetUser>;
+  authCodes: Record<string, CabinetAuthCode>;
+  sessions: Record<string, CabinetSession>;
+  audits: CabinetAudit[];
+  nextAuditId: number;
+}
+
+const cabinetDb: CabinetDbState = { users: {}, authCodes: {}, sessions: {}, audits: [], nextAuditId: 1 };
+try {
+  if (fs.existsSync(CABINET_DB_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(CABINET_DB_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object') {
+      cabinetDb.users = parsed.users || {};
+      cabinetDb.authCodes = parsed.authCodes || {};
+      cabinetDb.sessions = parsed.sessions || {};
+      cabinetDb.audits = Array.isArray(parsed.audits) ? parsed.audits : [];
+      cabinetDb.nextAuditId = Number(parsed.nextAuditId) || (cabinetDb.audits.length + 1);
+    }
+  }
+} catch {}
+
+const saveCabinetDb = () => {
+  try {
+    const dir = path.dirname(CABINET_DB_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(CABINET_DB_FILE, JSON.stringify(cabinetDb, null, 2), 'utf8');
+  } catch {}
+};
+
+const CABINET_COOKIE = 'kray_session';
+const CABINET_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const CABINET_CODE_TTL_MS = 10 * 60 * 1000;
+const ADMIN_EMAIL_ENV = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+
+const sha256Hex = (input: string) => crypto.createHash('sha256').update(String(input)).digest('hex');
+const parseCookies = (hdr?: string) => {
+  const out: Record<string, string> = {};
+  String(hdr || '').split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      if (k) out[k] = decodeURIComponent(v);
+    }
+  });
+  return out;
+};
+const setCabinetCookie = (req: express.Request, res: express.Response, token: string, maxAgeSec: number) => {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const parts = [
+    `${CABINET_COOKIE}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isHttps) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+};
+const sanitizeCabinetPrefs = (input: any, existing: Record<string, any>) => {
+  const allowed = ['pinnedRegion', 'nightMap', 'svitloProvider', 'svitloGroup', 'svitloCity', 'svitloStreet', 'svitloBuilding', 'lang'];
+  const merged: Record<string, any> = { ...(existing || {}) };
+  if (input && typeof input === 'object') {
+    for (const k of allowed) {
+      if (Object.prototype.hasOwnProperty.call(input, k)) {
+        const val = input[k];
+        if (typeof val === 'boolean') merged[k] = val;
+        else if (typeof val === 'string') merged[k] = val.trim().slice(0, 120);
+        else if (val === null) delete merged[k];
+      }
+    }
+  }
+  return merged;
+};
+const getCabinetAuth = (req: express.Request): { user: CabinetUser; tokenHash: string } | null => {
+  const cookies = parseCookies(req.headers.cookie);
+  const rawToken = cookies[CABINET_COOKIE];
+  if (!rawToken || rawToken.length < 24) return null;
+  const tokenHash = sha256Hex(rawToken);
+  const sess = cabinetDb.sessions[tokenHash];
+  if (!sess || sess.expiresAt < Date.now()) return null;
+  const user = cabinetDb.users[sess.userId];
+  if (!user) return null;
+  return { user, tokenHash };
+};
+const issueCabinetSession = (req: express.Request, res: express.Response, userId: string) => {
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = sha256Hex(token);
+  const nowMs = Date.now();
+  cabinetDb.sessions[tokenHash] = {
+    tokenHash,
+    userId,
+    expiresAt: nowMs + CABINET_SESSION_TTL_MS,
+    createdAt: nowMs,
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 200),
+  };
+  saveCabinetDb();
+  setCabinetCookie(req, res, token, Math.floor(CABINET_SESSION_TTL_MS / 1000));
+};
+const verifyTgInitDataNode = (initDataStr: string): any | null => {
+  if (!TELEGRAM_BOT_TOKEN || !initDataStr) return null;
+  try {
+    const params = new URLSearchParams(initDataStr);
+    const hash = params.get('hash');
+    if (!hash) return null;
+    params.delete('hash');
+    const authDate = Number(params.get('auth_date') || 0);
+    if (!authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) return null;
+    const dataCheck = Array.from(params.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => `${k}=${v}`).join('\n');
+    const secret = crypto.createHmac('sha256', 'WebAppData').update(TELEGRAM_BOT_TOKEN).digest();
+    const calcHex = crypto.createHmac('sha256', secret).update(dataCheck).digest('hex');
+    const a = Buffer.from(calcHex, 'hex');
+    const b = Buffer.from(hash, 'hex');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const u = JSON.parse(params.get('user') || 'null');
+    return u && u.id ? u : null;
+  } catch {
+    return null;
+  }
+};
+const findUserByEmail = (email: string) => Object.values(cabinetDb.users).find((u) => u.email && u.email.toLowerCase() === email.toLowerCase()) || null;
+const findUserByTgId = (tgId: string) => Object.values(cabinetDb.users).find((u) => u.telegramId && u.telegramId === tgId) || null;
+const pruneCabinetCodes = () => {
+  const nowMs = Date.now();
+  for (const [k, v] of Object.entries(cabinetDb.authCodes)) {
+    if (v.expiresAt < nowMs) delete cabinetDb.authCodes[k];
+  }
+};
+
+app.get('/api/auth/me', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.json({ success: true, authenticated: false });
+  return res.json({ success: true, authenticated: true, user: auth.user });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const cookies = parseCookies(req.headers.cookie);
+  const rawToken = cookies[CABINET_COOKIE];
+  if (rawToken) {
+    delete cabinetDb.sessions[sha256Hex(rawToken)];
+    saveCabinetDb();
+  }
+  setCabinetCookie(req, res, '', 0);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ success: true });
+});
+
+app.post('/api/auth/email/start', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  pruneCabinetCodes();
+  const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 120);
+  const name = String(req.body?.name || '').trim().slice(0, 60);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return res.status(400).json({ success: false, error: 'invalid_email' });
+  }
+  const emailCheck = await checkEmailDomainDeliverable(email);
+  if (!emailCheck.ok) {
+    return res.status(400).json({ success: false, error: 'invalid_email_domain', reason: emailCheck.reason });
+  }
+  const nowMs = Date.now();
+  const recent = Object.values(cabinetDb.authCodes)
+    .filter((c) => c.provider === 'email' && c.target === email)
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (recent && nowMs - recent.createdAt < 45000) {
+    return res.status(429).json({ success: false, error: 'cooldown', waitSec: Math.max(1, Math.ceil((45000 - (nowMs - recent.createdAt)) / 1000)) });
+  }
+  const challengeId = crypto.randomBytes(12).toString('hex');
+  const code = String(crypto.randomInt(100000, 1000000));
+  const currentAuth = getCabinetAuth(req);
+  const sheetResp = await syncToGoogleSheets({
+    type: 'send_email_code',
+    email,
+    code,
+    name: name || email.split('@')[0],
+  });
+  if (!sheetResp || sheetResp.success === false) {
+    return res.status(502).json({ success: false, error: 'email_send_failed' });
+  }
+  cabinetDb.authCodes[challengeId] = {
+    id: challengeId,
+    provider: 'email',
+    target: email,
+    codeHash: sha256Hex(`${challengeId}:${code}`),
+    attempts: 0,
+    verified: false,
+    tgUserId: '',
+    tgUsername: '',
+    tgName: '',
+    linkUserId: currentAuth ? currentAuth.user.id : '',
+    expiresAt: nowMs + CABINET_CODE_TTL_MS,
+    createdAt: nowMs,
+  };
+  saveCabinetDb();
+  return res.json({ success: true, challengeId, expiresInSec: 600, cooldownSec: 45 });
+});
+
+app.post('/api/auth/email/verify', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const challengeId = String(req.body?.challengeId || '').trim();
+  const code = String(req.body?.code || '').replace(/\D+/g, '').trim();
+  const displayNameInput = String(req.body?.name || '').trim().slice(0, 60);
+  if (!challengeId || code.length !== 6) {
+    return res.status(400).json({ success: false, error: 'invalid_code' });
+  }
+  const row = cabinetDb.authCodes[challengeId];
+  if (!row || row.provider !== 'email' || row.expiresAt < Date.now()) {
+    return res.status(400).json({ success: false, error: 'expired' });
+  }
+  if (row.attempts >= 5) {
+    delete cabinetDb.authCodes[challengeId];
+    saveCabinetDb();
+    return res.status(429).json({ success: false, error: 'too_many_attempts' });
+  }
+  const expected = Buffer.from(row.codeHash, 'hex');
+  const actual = Buffer.from(sha256Hex(`${challengeId}:${code}`), 'hex');
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+    row.attempts += 1;
+    saveCabinetDb();
+    return res.status(400).json({ success: false, error: 'invalid_code' });
+  }
+  delete cabinetDb.authCodes[challengeId];
+  const email = row.target.toLowerCase();
+  const nowIso = new Date().toISOString();
+  let user = findUserByEmail(email);
+  if (row.linkUserId && !user && cabinetDb.users[row.linkUserId]) {
+    user = cabinetDb.users[row.linkUserId];
+    user.email = email;
+    user.lastLoginAt = nowIso;
+  } else if (row.linkUserId && user && user.id !== row.linkUserId) {
+    return res.status(409).json({ success: false, error: 'email_already_linked' });
+  }
+  if (!user) {
+    const newId = crypto.randomBytes(12).toString('hex');
+    user = {
+      id: newId,
+      email,
+      telegramId: '',
+      telegramUsername: '',
+      displayName: displayNameInput || email.split('@')[0],
+      role: ADMIN_EMAIL_ENV && email === ADMIN_EMAIL_ENV ? 'admin' : 'user',
+      prefs: {},
+      createdAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+    cabinetDb.users[newId] = user;
+  } else {
+    if (ADMIN_EMAIL_ENV && email === ADMIN_EMAIL_ENV) user.role = 'admin';
+    user.lastLoginAt = nowIso;
+  }
+  saveCabinetDb();
+  issueCabinetSession(req, res, user.id);
+  return res.json({ success: true, user });
+});
+
+app.post('/api/auth/telegram/start', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  pruneCabinetCodes();
+  let botUser = telegramBotUsername;
+  if (!botUser && TELEGRAM_BOT_TOKEN) {
+    const me = await tgApi('getMe', {});
+    if (me?.ok && me.result?.username) {
+      botUser = String(me.result.username);
+      telegramBotUsername = botUser;
+    }
+  }
+  if (!TELEGRAM_BOT_TOKEN || !botUser) {
+    return res.status(503).json({ success: false, error: 'tg_not_configured' });
+  }
+  const nowMs = Date.now();
+  const challengeId = crypto.randomBytes(10).toString('hex');
+  const currentAuth = getCabinetAuth(req);
+  cabinetDb.authCodes[challengeId] = {
+    id: challengeId,
+    provider: 'telegram',
+    target: '',
+    codeHash: '',
+    attempts: 0,
+    verified: false,
+    tgUserId: '',
+    tgUsername: '',
+    tgName: '',
+    linkUserId: currentAuth ? currentAuth.user.id : '',
+    expiresAt: nowMs + CABINET_CODE_TTL_MS,
+    createdAt: nowMs,
+  };
+  saveCabinetDb();
+  return res.json({
+    success: true,
+    challengeId,
+    botConfigured: true,
+    botUrl: `https://t.me/${botUser}?start=login_${challengeId}`,
+    expiresInSec: 600,
+  });
+});
+
+app.get('/api/auth/telegram/status', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const challengeId = String(req.query.id || '').trim();
+  const row = cabinetDb.authCodes[challengeId];
+  if (!row || row.provider !== 'telegram' || row.expiresAt < Date.now()) {
+    return res.json({ success: false, expired: true, verified: false });
+  }
+  if (!row.verified || !row.tgUserId) {
+    return res.json({ success: true, verified: false });
+  }
+  delete cabinetDb.authCodes[challengeId];
+  const nowIso = new Date().toISOString();
+  let user = findUserByTgId(row.tgUserId);
+  if (row.linkUserId && !user && cabinetDb.users[row.linkUserId]) {
+    user = cabinetDb.users[row.linkUserId];
+    user.telegramId = row.tgUserId;
+    user.telegramUsername = row.tgUsername;
+    user.lastLoginAt = nowIso;
+  } else if (row.linkUserId && user && user.id !== row.linkUserId) {
+    return res.status(409).json({ success: false, error: 'telegram_already_linked' });
+  }
+  if (!user) {
+    const newId = crypto.randomBytes(12).toString('hex');
+    user = {
+      id: newId,
+      email: '',
+      telegramId: row.tgUserId,
+      telegramUsername: row.tgUsername,
+      displayName: row.tgName || row.tgUsername || `User ${row.tgUserId.slice(-4)}`,
+      role: TELEGRAM_ADMIN_CHAT_ID && row.tgUserId === TELEGRAM_ADMIN_CHAT_ID ? 'admin' : 'user',
+      prefs: {},
+      createdAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+    cabinetDb.users[newId] = user;
+  } else {
+    if (row.tgUsername) user.telegramUsername = row.tgUsername;
+    if (TELEGRAM_ADMIN_CHAT_ID && row.tgUserId === TELEGRAM_ADMIN_CHAT_ID) user.role = 'admin';
+    user.lastLoginAt = nowIso;
+  }
+  saveCabinetDb();
+  issueCabinetSession(req, res, user.id);
+  return res.json({ success: true, verified: true, user });
+});
+
+app.post('/api/auth/telegram/webapp', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const tgUser = verifyTgInitDataNode(String(req.body?.initData || ''));
+  if (!tgUser) return res.status(401).json({ success: false, error: 'invalid_init_data' });
+  const tgUid = String(tgUser.id);
+  const tgUname = tgUser.username ? `@${tgUser.username}` : '';
+  const tgName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim().slice(0, 60);
+  const nowIso = new Date().toISOString();
+  let user = findUserByTgId(tgUid);
+  if (!user) {
+    const newId = crypto.randomBytes(12).toString('hex');
+    user = {
+      id: newId,
+      email: '',
+      telegramId: tgUid,
+      telegramUsername: tgUname,
+      displayName: tgName || tgUname || `User ${tgUid.slice(-4)}`,
+      role: TELEGRAM_ADMIN_CHAT_ID && tgUid === TELEGRAM_ADMIN_CHAT_ID ? 'admin' : 'user',
+      prefs: {},
+      createdAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+    cabinetDb.users[newId] = user;
+  } else {
+    if (tgUname) user.telegramUsername = tgUname;
+    user.lastLoginAt = nowIso;
+  }
+  saveCabinetDb();
+  issueCabinetSession(req, res, user.id);
+  return res.json({ success: true, user });
+});
+
+app.put('/api/cabinet/profile', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  const displayName = String(req.body?.displayName || '').trim().slice(0, 60);
+  if (!displayName) return res.status(400).json({ success: false, error: 'invalid_name' });
+  auth.user.displayName = displayName;
+  saveCabinetDb();
+  return res.json({ success: true, user: auth.user });
+});
+
+app.put('/api/cabinet/prefs', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  auth.user.prefs = sanitizeCabinetPrefs(req.body?.prefs, auth.user.prefs);
+  saveCabinetDb();
+  return res.json({ success: true, prefs: auth.user.prefs });
+});
+
+app.get('/api/cabinet/audits', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  const audits = cabinetDb.audits
+    .filter((a) => a.userId === auth.user.id)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, 50);
+  return res.json({ success: true, audits });
+});
+
+app.post('/api/cabinet/audits', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  const targetUrl = String(req.body?.url || '').trim().slice(0, 300);
+  const score = Math.max(0, Math.min(100, Math.round(Number(req.body?.score) || 0)));
+  if (!/^https?:\/\//i.test(targetUrl)) return res.status(400).json({ success: false, error: 'invalid_url' });
+  const summary = req.body?.summary && typeof req.body.summary === 'object' ? req.body.summary : {};
+  const compactSummary = {
+    grade: String(summary.grade || '').slice(0, 8),
+    ttfbMs: Number(summary.ttfbMs) || 0,
+    cms: String(summary.cms || '').slice(0, 60),
+    hosting: String(summary.hosting || '').slice(0, 60),
+    categories: Array.isArray(summary.categories) ? summary.categories.slice(0, 6).map((c: any) => ({
+      id: String(c.id || '').slice(0, 24),
+      score: Number(c.score) || 0,
+      max: Number(c.max) || 0,
+    })) : [],
+  };
+  const mine = cabinetDb.audits.filter((a) => a.userId === auth.user.id);
+  const latest = mine.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+  if (latest && latest.url === targetUrl && latest.score === score && Date.now() - Date.parse(latest.createdAt) < 60000) {
+    return res.json({ success: true, deduplicated: true, id: latest.id });
+  }
+  const nowIso = new Date().toISOString();
+  const id = cabinetDb.nextAuditId++;
+  cabinetDb.audits.push({ id, userId: auth.user.id, url: targetUrl, score, summary: compactSummary, createdAt: nowIso });
+  // Keep latest 100 per user
+  const userRows = cabinetDb.audits.filter((a) => a.userId === auth.user.id).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  if (userRows.length > 100) {
+    const dropIds = new Set(userRows.slice(100).map((r) => r.id));
+    cabinetDb.audits = cabinetDb.audits.filter((a) => !dropIds.has(a.id));
+  }
+  saveCabinetDb();
+  return res.json({ success: true, id, createdAt: nowIso });
+});
+
+app.delete('/api/cabinet/audits/:id', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  const aid = Number(req.params.id);
+  cabinetDb.audits = cabinetDb.audits.filter((a) => !(a.id === aid && a.userId === auth.user.id));
+  saveCabinetDb();
+  return res.json({ success: true });
+});
+
+app.get('/api/cabinet/leads', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  // Local dev doesn't store historical leads in D1; returns empty list cleanly
+  return res.json({ success: true, isAdmin: auth.user.role === 'admin', leads: [] });
+});
+
+app.delete('/api/cabinet/account', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  const uid = auth.user.id;
+  for (const [k, s] of Object.entries(cabinetDb.sessions)) {
+    if (s.userId === uid) delete cabinetDb.sessions[k];
+  }
+  cabinetDb.audits = cabinetDb.audits.filter((a) => a.userId !== uid);
+  delete cabinetDb.users[uid];
+  saveCabinetDb();
+  setCabinetCookie(req, res, '', 0);
+  return res.json({ success: true });
 });
 
 // Start Express server with Vite middleware in dev mode

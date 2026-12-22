@@ -443,6 +443,23 @@ const TOOL_PAGES: ToolSeoEntry[] = [
       },
     },
   },
+  {
+    slug: 'cabinet',
+    meta: {
+      uk: {
+        title: 'Особистий кабінет | KRAY DIGITAL',
+        description: 'Особистий кабінет KRAY DIGITAL: синхронізація регіону карти тривог, черги світла, історія аудитів сайтів та статус ваших заявок.',
+      },
+      ru: {
+        title: 'Личный кабинет | KRAY DIGITAL',
+        description: 'Личный кабинет KRAY DIGITAL: синхронизация региона карты тревог, очереди света, история аудитов сайтов и статус ваших заявок.',
+      },
+      en: {
+        title: 'Personal Account | KRAY DIGITAL',
+        description: 'KRAY DIGITAL personal account: sync alert map region, power outage queue, website audit history, and project requests.',
+      },
+    },
+  },
 ];
 
 for (const tool of TOOL_PAGES) {

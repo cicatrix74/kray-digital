@@ -182,6 +182,38 @@
         color: #06101a;
         background: #22d3ee;
       }
+      .kray-account-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 40px;
+        min-width: 40px;
+        padding: 0 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(59, 73, 75, 0.6);
+        background: rgba(25, 35, 59, 0.85);
+        color: #e2e8f0;
+        text-decoration: none;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 800;
+        transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+      }
+      .kray-account-btn:hover {
+        border-color: #22d3ee;
+        color: #22d3ee;
+      }
+      .kray-account-btn.is-signed-in {
+        border-color: rgba(34, 211, 238, 0.65);
+        background: rgba(34, 211, 238, 0.16);
+        color: #22d3ee;
+      }
+      @media (max-width: 640px) {
+        .kray-menu-wrap { gap: 6px; flex-shrink: 0; }
+        .kray-lang-link { padding: 5px 6px; font-size: 10.5px; }
+        .kray-account-btn { height: 34px; min-width: 34px; padding: 0 7px; border-radius: 9px; }
+        .kray-hamburger-btn { height: 34px; padding: 0 9px; border-radius: 9px; }
+      }
       .kray-hamburger-btn {
         display: inline-flex !important;
         align-items: center;
@@ -594,6 +626,13 @@
     homeLink.innerHTML = `<span>🏠</span><span>${L.home}</span>`;
     inner.appendChild(homeLink);
 
+    const accLabel = lang === 'en' ? 'Personal account' : (lang === 'ru' ? 'Личный кабинет' : 'Особистий кабінет');
+    const accMenuLink = document.createElement('a');
+    accMenuLink.href = `${langPrefix}/cabinet/`;
+    accMenuLink.className = 'kray-tool-item' + (basePath === '/cabinet/' ? ' is-active' : '');
+    accMenuLink.innerHTML = `<span>👤</span><span>${accLabel}</span>`;
+    inner.appendChild(accMenuLink);
+
     const cta = document.createElement('a');
     cta.href = `${langPrefix}/`;
     cta.className = 'kray-dropdown-cta';
@@ -602,9 +641,62 @@
 
     dropdown.appendChild(inner);
 
-    wrap.append(langSwitch, btn);
+    const accBtn = document.createElement('a');
+    accBtn.href = `${langPrefix}/cabinet/`;
+    accBtn.className = 'kray-account-btn' + (basePath === '/cabinet/' ? ' is-signed-in' : '');
+    accBtn.title = accLabel;
+    accBtn.setAttribute('aria-label', accLabel);
+    accBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+
+    wrap.append(langSwitch, accBtn, btn);
     headerContainer.appendChild(wrap);
     document.body.appendChild(dropdown);
+
+    // Hydrate signed-in avatar initials & sync cross-device tool prefs silently
+    (function hydrateAccountBtn() {
+      const CACHE_KEY = 'kray_auth_me_cache_v1';
+      const applyUser = (u) => {
+        if (!u) return;
+        const src = String(u.displayName || u.email || u.telegramUsername || 'KD').trim();
+        const parts = src.split(/\s+/).filter(Boolean);
+        const initials = parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : src.slice(0, 2).toUpperCase();
+        accBtn.textContent = initials;
+        accBtn.classList.add('is-signed-in');
+        accBtn.title = `${accLabel} (${src})`;
+        try {
+          const prefs = u.prefs;
+          if (prefs && typeof prefs === 'object') {
+            if (Object.prototype.hasOwnProperty.call(prefs, 'pinnedRegion')) {
+              if (prefs.pinnedRegion) localStorage.setItem('kray_karta_pinned_region', prefs.pinnedRegion);
+              else localStorage.removeItem('kray_karta_pinned_region');
+            }
+            if (typeof prefs.nightMap === 'boolean') localStorage.setItem('kray_karta_night_map_v1', prefs.nightMap ? '1' : '0');
+            if (prefs.svitloProvider) localStorage.setItem('kray_light_provider', prefs.svitloProvider);
+            if (prefs.svitloGroup) localStorage.setItem('kray_light_group', prefs.svitloGroup);
+            if (typeof prefs.svitloStreet === 'string') localStorage.setItem('kray_light_street', prefs.svitloStreet);
+            if (typeof prefs.svitloBuilding === 'string') localStorage.setItem('kray_light_building', prefs.svitloBuilding);
+          }
+        } catch {}
+      };
+      try {
+        const cachedRaw = sessionStorage.getItem(CACHE_KEY);
+        if (cachedRaw) {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed && Date.now() - Number(parsed.ts || 0) < 60000) {
+            if (parsed.user) applyUser(parsed.user);
+            return;
+          }
+        }
+      } catch {}
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const u = d && d.authenticated && d.user ? d.user : null;
+          try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), user: u })); } catch {}
+          if (u) applyUser(u);
+        })
+        .catch(() => {});
+    })();
 
     // Floating Scroll-to-Top button (matching homepage)
     if (!document.getElementById('krayScrollTopBtn') && !document.getElementById('scrollToTopBtn')) {
@@ -650,7 +742,8 @@
     }
 
     // Bottom mascot holding "Order Website" sign (desktop only, excluded on home/outages/alerts)
-    const isExcludedPage = currentPath === '/' || currentPath.includes('grafiki-vidkluchen') || currentPath.includes('karta-trevog');
+    const lowerPath = String(basePath || currentPath || '').toLowerCase();
+    const isExcludedPage = lowerPath === '/' || lowerPath.includes('grafiki-vidkluchen') || lowerPath.includes('svitlo-dnipro') || lowerPath.includes('karta-trevog');
     if (!isExcludedPage && window.innerWidth > 768) {
       const mascot = document.createElement('div');
       mascot.className = 'kray-mascot-widget';

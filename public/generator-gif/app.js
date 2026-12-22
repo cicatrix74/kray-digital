@@ -509,3 +509,106 @@
     bind();
   }
 })();
+
+// Auth gate for 8/15/20 FPS and 320/640/800 px width (12 FPS and 480 px stay open)
+(function initGifAuthGate() {
+  const GATED_SELECTOR = '[data-fps="8"], [data-fps="15"], [data-fps="20"], [data-w="320"], [data-w="640"], [data-w="800"]';
+  let isAuthed = false;
+  let modalEl = null;
+
+  const detectTexts = () => {
+    const p = (location.pathname || '').toLowerCase();
+    if (p === '/en' || p.startsWith('/en/')) {
+      return {
+        prefix: '/en',
+        title: 'Custom FPS & size after sign-in',
+        desc: 'Sign in for free via Email code or Telegram to unlock 8/15/20 FPS and 320/640/800 px widths. 12 FPS & 480 px are available right away.',
+        btn: 'Sign in / Register free',
+        close: 'Close',
+        hint: 'Passwordless · Runs 100% in your browser',
+      };
+    }
+    if (p === '/ru' || p.startsWith('/ru/')) {
+      return {
+        prefix: '/ru',
+        title: 'Выбор FPS и размера доступен после входа',
+        desc: 'Войдите бесплатно по коду на Email или через Telegram, чтобы открыть 8 / 15 / 20 FPS и ширину 320 / 640 / 800 px. Режим 12 FPS и 480 px доступен сразу.',
+        btn: 'Войти / Зарегистрироваться бесплатно',
+        close: 'Закрыть',
+        hint: 'Без паролей · Обработка полностью в браузере',
+      };
+    }
+    return {
+      prefix: '',
+      title: 'Вибір FPS і розміру доступний після входу',
+      desc: 'Увійдіть безкоштовно за кодом на Email або через Telegram, щоб відкрити 8 / 15 / 20 FPS і ширину 320 / 640 / 800 px. Режим 12 FPS і 480 px доступний одразу.',
+      btn: 'Увійти / Зареєструватися безкоштовно',
+      close: 'Закрити',
+      hint: 'Без паролів · Обробка повністю у браузері',
+    };
+  };
+
+  const openModal = () => {
+    if (!modalEl) {
+      const t = detectTexts();
+      const wrap = document.createElement('div');
+      wrap.id = 'krayAuthGateModal';
+      wrap.className = 'kray-gate-backdrop';
+      wrap.hidden = true;
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.innerHTML = `
+        <div class="kray-gate-card">
+          <button type="button" class="kray-gate-close" aria-label="${t.close}">✕</button>
+          <div class="kray-gate-icon" aria-hidden="true">🔒</div>
+          <h3>${t.title}</h3>
+          <p>${t.desc}</p>
+          <a class="kray-gate-cta" href="${t.prefix}/cabinet/?next=${encodeURIComponent(location.pathname + location.search)}">
+            <span>${t.btn}</span>
+            <svg class="kray-gate-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <small>${t.hint}</small>
+        </div>
+      `;
+      const closeFn = () => { wrap.hidden = true; };
+      wrap.querySelector('.kray-gate-close').addEventListener('click', closeFn);
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) closeFn(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wrap.hidden) closeFn(); });
+      document.body.appendChild(wrap);
+      modalEl = wrap;
+    }
+    modalEl.hidden = false;
+  };
+
+  const intercept = (e) => {
+    if (isAuthed) return;
+    const hit = e.target && e.target.closest ? e.target.closest(GATED_SELECTOR) : null;
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    openModal();
+  };
+
+  document.addEventListener('click', intercept, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') intercept(e);
+  }, true);
+  document.body.classList.add('kray-guest-locked');
+
+  try {
+    const cached = JSON.parse(sessionStorage.getItem('kray_auth_me_cache_v1') || 'null');
+    if (cached && Date.now() - Number(cached.ts || 0) < 60000 && cached.user) {
+      isAuthed = true;
+      document.body.classList.remove('kray-guest-locked');
+    } else {
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          isAuthed = Boolean(d && d.authenticated && d.user);
+          document.body.classList.toggle('kray-guest-locked', !isAuthed);
+        })
+        .catch(() => {});
+    }
+  } catch {}
+})();
