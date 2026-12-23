@@ -981,6 +981,13 @@
       }
       // Ensure tiny KD badge inside the cross-origin iframe stays intact
       const kdUrl = `https://kray-digital.pp.ua/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
+      let observedBar = null;
+      let barObserver = null;
+      const setImp = (elNode, prop, val) => {
+        if (elNode.style.getPropertyValue(prop) !== val || elNode.style.getPropertyPriority(prop) !== 'important') {
+          elNode.style.setProperty(prop, val, 'important');
+        }
+      };
       const ensureKdBadge = () => {
         const host = document.querySelector('.main-content .container');
         if (!host) return;
@@ -991,6 +998,8 @@
           bar.className = 'embed-brand-bar';
           host.appendChild(bar);
         }
+        if (bar.hidden) bar.hidden = false;
+        if (bar.className !== 'embed-brand-bar') bar.className = 'embed-brand-bar';
         let a = bar.querySelector('a#embedBrandLink');
         if (!a) {
           a = document.createElement('a');
@@ -1003,25 +1012,37 @@
           bar.innerHTML = '';
           bar.appendChild(a);
         }
+        if (a.hidden) a.hidden = false;
         if (a.getAttribute('href') !== kdUrl) a.setAttribute('href', kdUrl);
-        if (!a.querySelector('img')) {
-          const img = document.createElement('img');
+        if (a.style.getPropertyValue('opacity')) a.style.removeProperty('opacity');
+        let img = a.querySelector('img');
+        if (!img) {
+          img = document.createElement('img');
           img.src = '/favicon.svg';
           img.alt = 'KD';
           img.width = 16;
           img.height = 16;
           a.appendChild(img);
         }
-        const setImp = (elNode, prop, val) => {
-          if (elNode.style.getPropertyValue(prop) !== val || elNode.style.getPropertyPriority(prop) !== 'important') {
-            elNode.style.setProperty(prop, val, 'important');
-          }
-        };
+        if (img.hidden) img.hidden = false;
+        if (img.getAttribute('src') !== '/favicon.svg') img.setAttribute('src', '/favicon.svg');
         setImp(bar, 'display', 'flex');
         setImp(bar, 'visibility', 'visible');
         setImp(bar, 'opacity', '1');
+        setImp(a, 'display', 'inline-flex');
+        setImp(a, 'visibility', 'visible');
+        setImp(a, 'pointer-events', 'auto');
+        setImp(img, 'display', 'block');
+        setImp(img, 'visibility', 'visible');
+        setImp(img, 'opacity', '1');
+        setImp(img, 'width', '16px');
+        setImp(img, 'height', '16px');
+        if (barObserver && observedBar !== bar) {
+          barObserver.disconnect();
+          barObserver.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'href', 'src'] });
+          observedBar = bar;
+        }
       };
-      ensureKdBadge();
       if (typeof MutationObserver !== 'undefined') {
         const mainHost = document.querySelector('.main-content .container');
         if (mainHost) {
@@ -1030,13 +1051,14 @@
             if (kdLock) return;
             kdLock = true;
             ensureKdBadge();
+            barObserver?.takeRecords();
             kdLock = false;
           };
+          barObserver = new MutationObserver(runGuard);
           new MutationObserver(runGuard).observe(mainHost, { childList: true });
-          const barEl = el('embedBrandBar');
-          if (barEl) new MutationObserver(runGuard).observe(barEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'href', 'src'] });
         }
       }
+      ensureKdBadge();
     }
 
     const embedModal = el('embedModal');
