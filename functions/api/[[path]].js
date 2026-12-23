@@ -2402,6 +2402,16 @@ function deduplicateAddressResults(items) {
         return true;
       });
 
+      // Exclude border-reference mentions like "уздовж кордону з Білоруссю" so they don't become origin/destination
+      const borderRefs = filteredMatched.filter((m) => {
+        const pre = lower.slice(Math.max(0, m.idx - 24), m.idx);
+        return /(?:кордон(?:у|ом|і|а|ів|ах)?|меж(?:і|ею))\s+(?:з|із|зі|у\s+бік|до)\s*$/i.test(pre);
+      });
+      if (borderRefs.length > 0 && borderRefs.length < filteredMatched.length) {
+        const borderSet = new Set(borderRefs.map((b) => b.idx));
+        filteredMatched = filteredMatched.filter((m) => !borderSet.has(m.idx));
+      }
+
       const dirSuffix = '(?!\\s+(?:област|[а-яіїєґ\']+щин|запоріжжя|волині|буковини|закарпаття|криму))';
       const explicitWest = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+захід(?:$|[^а-яіїєґ])|на\\s+захід${dirSuffix}(?:$|[^а-яіїєґ])|західн(?:им|ім)\\s+(?:курсом|напрям)|(?:зі|з)\\s+сходу(?:$|[^а-яіїєґ])|(?:зі|з)\\s+східного\\s+(?:боку|напрям))`, 'i').test(lower);
       const explicitEast = new RegExp(`(?:(?:курс(?:ом)?\\s+на|рух\\s+на|в\\s+бік)\\s+схід(?:$|[^а-яіїєґ])|на\\s+схід${dirSuffix}(?:$|[^а-яіїєґ])|східн(?:им|ім)\\s+(?:курсом|напрям)|(?:із|з)\\s+заходу(?:$|[^а-яіїєґ])|(?:із|з)\\s+західного\\s+(?:боку|напрям))`, 'i').test(lower);
@@ -2458,7 +2468,13 @@ function deduplicateAddressResults(items) {
       if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
       if (!skipAlertFilter && !isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion)) return;
 
-      if (!targetLoc.raion) {
+      const inNorth = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+півночі(?:$|[^а-яіїєґ])/i.test(lower);
+      const inSouth = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+півдні(?:$|[^а-яіїєґ])/i.test(lower);
+      const inEast = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+сході(?:$|[^а-яіїєґ])/i.test(lower);
+      const inWest = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+заході(?:$|[^а-яіїєґ])/i.test(lower);
+      const hasRegionalSide = inNorth || inSouth || inEast || inWest;
+      const isGenericOblastLabel = /(?:щина|область)$/i.test(targetLoc.label);
+      if (!targetLoc.raion && isGenericOblastLabel && !hasRegionalSide) {
         const yellowSub = findActiveYellowTargetCF(alertsData, targetLoc.oblast);
         if (yellowSub) {
           targetLoc = { ...targetLoc, label: yellowSub.label, coords: yellowSub.coords };
@@ -2495,7 +2511,17 @@ function deduplicateAddressResults(items) {
           Number((from[1] + (vLng / vLen) * 0.85).toFixed(3))
         ];
       } else {
-        to = targetLoc.coords;
+        let pt = targetLoc.coords;
+        if (!targetLoc.raion && isGenericOblastLabel && hasRegionalSide) {
+          let oLat = 0;
+          let oLng = 0;
+          if (inNorth) oLat = targetLoc.oblast === 'Київська область' ? 0.78 : 0.55;
+          else if (inSouth) oLat = -0.5;
+          if (inEast) oLng = 0.55;
+          else if (inWest) oLng = -0.55;
+          if (oLat || oLng) pt = [Number((pt[0] + oLat).toFixed(3)), Number((pt[1] + oLng).toFixed(3))];
+        }
+        to = pt;
         labelText = targetLoc.label;
         const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
         const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
@@ -4388,6 +4414,15 @@ function deduplicateAddressResults(items) {
         const cachedRep = globalThis.__domainRepCache.get(cacheKey);
         if (cachedRep && Date.now() - cachedRep.ts < 21600000) return cachedRep.data;
         let ahrefsDr = null, ahrefsRank = null, openPageRank = null, oprRank = null, trancoRank = null, trancoDate = '';
+        let registeredAt = '', expiresAt = '', domainAgeYears = null, dnssec = false;
+        const resolveRdapUrl = (dom) => {
+          if (!dom || dom.endsWith('.pp.ua')) return '';
+          if (dom.endsWith('.ua')) return `https://rdap.hostmaster.ua/domain/${encodeURIComponent(dom)}`;
+          if (dom.endsWith('.com')) return `https://rdap.verisign.com/com/v1/domain/${encodeURIComponent(dom)}`;
+          if (dom.endsWith('.net')) return `https://rdap.verisign.com/net/v1/domain/${encodeURIComponent(dom)}`;
+          if (dom.endsWith('.org')) return `https://rdap.publicinterestregistry.org/rdap/domain/${encodeURIComponent(dom)}`;
+          return `https://rdap.org/domain/${encodeURIComponent(dom)}`;
+        };
         const tasks = [];
         if (ahrefsKey && cleanApex) {
           tasks.push((async () => {
@@ -4425,6 +4460,39 @@ function deduplicateAddressResults(items) {
           })());
         }
         if (cleanApex) {
+          const rdapUrl = resolveRdapUrl(cleanApex);
+          if (rdapUrl) {
+            tasks.push((async () => {
+              try {
+                const r = await fetch(rdapUrl, {
+                  headers: { 'User-Agent': 'KrayDigitalAudit/1.0', Accept: 'application/json' },
+                  signal: AbortSignal.timeout(3500),
+                });
+                if (!r.ok) return;
+                const j = await r.json().catch(() => null);
+                const events = j && Array.isArray(j.events) ? j.events : [];
+                const reg = events.find((e) => e && e.eventAction === 'registration');
+                const exp = events.find((e) => e && e.eventAction === 'expiration');
+                if (reg && reg.eventDate) {
+                  registeredAt = String(reg.eventDate);
+                  const ms = Date.now() - Date.parse(registeredAt);
+                  if (Number.isFinite(ms) && ms > 0) domainAgeYears = Math.round((ms / (365.25 * 24 * 3600 * 1000)) * 10) / 10;
+                }
+                if (exp && exp.eventDate) expiresAt = String(exp.eventDate);
+              } catch {}
+            })());
+          }
+          tasks.push((async () => {
+            try {
+              const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(cleanApex)}&type=NS&do=1`, {
+                headers: { Accept: 'application/dns-json' },
+                signal: AbortSignal.timeout(2500),
+              });
+              if (!r.ok) return;
+              const j = await r.json().catch(() => null);
+              dnssec = Boolean(j && j.AD === true);
+            } catch {}
+          })());
           tasks.push((async () => {
             try {
               const r = await fetch(`https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(cleanApex)}`, {
@@ -4442,7 +4510,7 @@ function deduplicateAddressResults(items) {
           })());
         }
         await Promise.all(tasks);
-        const repData = { domain: cleanApex, ahrefsDr, ahrefsRank, ahrefsConfigured: Boolean(ahrefsKey), openPageRank, oprRank, oprConfigured: Boolean(oprKey), trancoRank, trancoDate, checkAhrefsUrl };
+        const repData = { domain: cleanApex, ahrefsDr, ahrefsRank, ahrefsConfigured: Boolean(ahrefsKey), openPageRank, oprRank, oprConfigured: Boolean(oprKey), trancoRank, trancoDate, registeredAt, expiresAt, domainAgeYears, dnssec, checkAhrefsUrl };
         if (globalThis.__domainRepCache.size > 200) {
           const fk = globalThis.__domainRepCache.keys().next().value;
           if (fk) globalThis.__domainRepCache.delete(fk);
@@ -4741,6 +4809,163 @@ function deduplicateAddressResults(items) {
       const score = Math.max(1, Math.min(100, Math.round(rawTotal)));
       const grade = score >= 90 ? 'excellent' : (score >= 70 ? 'good' : (score >= 45 ? 'needs_work' : 'critical'));
 
+      const inspectCodeCF = (rawHtml) => {
+        const src = String(rawHtml || '');
+        const srcLines = src.split(/\r?\n/);
+        const lineStarts = [0];
+        for (let i = 0; i < src.length; i++) if (src.charCodeAt(i) === 10) lineStarts.push(i + 1);
+        const posOf = (idx) => {
+          let lo = 0, hi = lineStarts.length - 1;
+          while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lineStarts[mid] <= idx) lo = mid; else hi = mid - 1; }
+          return { line: lo + 1, col: Math.max(0, idx - lineStarts[lo]) };
+        };
+        const issues = [];
+        const push = (it) => { if (issues.length < 30) issues.push(it); };
+        const maskNl = (s) => s.replace(/[^\n]/g, ' ');
+        if (!/^\uFEFF?\s*<!doctype\s+html\b/i.test(src.slice(0, 400))) {
+          push({ severity: 'error', code: 'missing_doctype', line: 1, col: 0, matchLen: 16, snippet: src.slice(0, 40).replace(/\s+/g, ' ').trim() || '(empty)' });
+        }
+        const openCmtIdx = src.lastIndexOf('<!--');
+        if (openCmtIdx !== -1 && src.indexOf('-->', openCmtIdx + 4) === -1) {
+          const p = posOf(openCmtIdx);
+          push({ severity: 'error', code: 'unclosed_comment', line: p.line, col: p.col, matchLen: 4, snippet: '<!-- ...' });
+        }
+        let clean = src.replace(/<!--[\s\S]*?(?:-->|$)/g, maskNl);
+        clean = clean.replace(/<(script|style|textarea|template|noscript|xmp)\b[^>]*>[\s\S]*?<\/\1>/gi, maskNl);
+        const cleanNoSvg = clean.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, maskNl);
+        const tracked = new Set(['div', 'section', 'main', 'header', 'footer', 'nav', 'article', 'aside', 'form', 'table', 'ul', 'ol', 'a', 'button', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'select', 'head', 'body']);
+        const landmarks = new Set(['main', 'article', 'section', 'header', 'footer', 'nav', 'aside', 'form', 'table', 'body', 'head']);
+        const deprecated = new Set(['font', 'center', 'marquee', 'blink', 'big', 'strike', 'frameset', 'frame', 'acronym']);
+        const stack = [];
+        const onStack = new Map();
+        const remOpen = new Map();
+        const remClose = new Map();
+        const idMap = new Map();
+        let titleCount = 0, titlePos = { line: 1, col: 0 }, mainCount = 0, mainPos = { line: 1, col: 0 };
+        const tokens = [];
+        const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
+        let m;
+        while ((m = tagRe.exec(cleanNoSvg)) !== null) {
+          const isClose = m[1] === '/';
+          const tag = m[2].toLowerCase();
+          const attrs = m[3] || '';
+          const attrsStart = m.index + 1 + m[1].length + m[2].length;
+          const isSelf = /\/\s*$/.test(attrs);
+          const p = posOf(m.index);
+          const snip = m[0].replace(/\s+/g, ' ').slice(0, 72);
+          const mLen = Math.min(m[0].length, 80);
+          tokens.push({ isClose, tag, attrs, attrsStart, isSelf, line: p.line, col: p.col, snip, mLen });
+          if (tracked.has(tag)) {
+            if (isClose) remClose.set(tag, (remClose.get(tag) || 0) + 1);
+            else if (!isSelf) remOpen.set(tag, (remOpen.get(tag) || 0) + 1);
+          }
+        }
+        const incStack = (t) => onStack.set(t, (onStack.get(t) || 0) + 1);
+        const decStack = (t) => onStack.set(t, Math.max(0, (onStack.get(t) || 0) - 1));
+        const isMissingClose = (t) => (remClose.get(t) || 0) < (onStack.get(t) || 0) + (remOpen.get(t) || 0);
+        const popTop = () => { const top = stack.pop(); if (top) decStack(top.tag); return top; };
+        for (const tk of tokens) {
+          const { isClose, tag, attrs, isSelf, snip, mLen } = tk;
+          const p = { line: tk.line, col: tk.col };
+          if (tracked.has(tag)) {
+            if (isClose) remClose.set(tag, Math.max(0, (remClose.get(tag) || 0) - 1));
+            else if (!isSelf) remOpen.set(tag, Math.max(0, (remOpen.get(tag) || 0) - 1));
+          }
+          if (!isClose) {
+            if (deprecated.has(tag)) push({ severity: 'warn', code: 'deprecated_tag', line: p.line, col: p.col, matchLen: mLen, snippet: `<${tag}>`, detail: tag });
+            if (tag === 'title') { titleCount += 1; if (titleCount === 2) titlePos = p; }
+            if (tag === 'main' && !/\bhidden\b/i.test(attrs)) { mainCount += 1; if (mainCount === 2) mainPos = p; }
+            const idM = /\bid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))/i.exec(attrs);
+            const idV = (idM ? (idM[1] || idM[2] || idM[3] || '') : '').trim();
+            if (idV && idM) { const ap = posOf(tk.attrsStart + idM.index); const arr = idMap.get(idV) || []; arr.push({ line: ap.line, col: ap.col, len: Math.min(idM[0].length, 80) }); idMap.set(idV, arr); }
+            if (tag === 'img' || tag === 'iframe') {
+              const srcM = /\bsrc\s*=\s*(?:""|'')/i.exec(attrs);
+              if (srcM) { const ap = posOf(tk.attrsStart + srcM.index); push({ severity: 'warn', code: 'empty_attr', line: ap.line, col: ap.col, matchLen: srcM[0].length, snippet: snip, detail: 'src=""' }); }
+            }
+            if (tag === 'a') {
+              const hrefEmptyM = /\bhref\s*=\s*(?:""|'')/i.exec(attrs);
+              const hrefJsM = /\bhref\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/i.exec(attrs);
+              if (hrefEmptyM) { const ap = posOf(tk.attrsStart + hrefEmptyM.index); push({ severity: 'warn', code: 'empty_attr', line: ap.line, col: ap.col, matchLen: hrefEmptyM[0].length, snippet: snip, detail: 'href=""' }); }
+              else if (hrefJsM) { const ap = posOf(tk.attrsStart + hrefJsM.index); push({ severity: 'warn', code: 'js_void_href', line: ap.line, col: ap.col, matchLen: Math.min(hrefJsM[0].length, 80), snippet: snip }); }
+            }
+            if (!isSelf && tracked.has(tag)) {
+              if ((tag === 'a' || tag === 'button') && stack.some((s) => s.tag === 'a' || s.tag === 'button')) {
+                push({ severity: 'error', code: 'nested_interactive', line: p.line, col: p.col, matchLen: mLen, snippet: snip, detail: `<${tag}>` });
+              }
+              stack.push({ tag, line: p.line, col: p.col, len: mLen, snippet: snip });
+              incStack(tag);
+            }
+          } else if (tracked.has(tag)) {
+            if (stack.length && stack[stack.length - 1].tag === tag) {
+              popTop();
+            } else {
+              const foundIdx = stack.map((s) => s.tag).lastIndexOf(tag);
+              if (foundIdx === -1) push({ severity: 'error', code: 'unexpected_close', line: p.line, col: p.col, matchLen: mLen, snippet: `</${tag}>`, detail: `</${tag}>` });
+              else {
+                const missedPeek = stack.slice(foundIdx + 1);
+                const hasExcessClose = (remClose.get(tag) || 0) + 1 > (onStack.get(tag) || 0) + (remOpen.get(tag) || 0);
+                const blocksBalancedLandmark = missedPeek.some((s) => landmarks.has(s.tag) && !isMissingClose(s.tag));
+                const top = stack[stack.length - 1];
+                if (hasExcessClose || blocksBalancedLandmark) {
+                  if (top && isMissingClose(top.tag)) {
+                    popTop();
+                    push({ severity: 'error', code: 'unclosed_tag', line: top.line, col: top.col, matchLen: top.len, snippet: top.snippet, detail: `<${top.tag}>`, closedBy: `</${tag}>` });
+                  } else {
+                    push({ severity: 'error', code: 'unexpected_close', line: p.line, col: p.col, matchLen: mLen, snippet: `</${tag}>`, detail: `</${tag}>` });
+                  }
+                } else {
+                  const missed = stack.splice(foundIdx + 1);
+                  for (const s of missed) decStack(s.tag);
+                  popTop();
+                  for (const un of missed.slice(-2)) push({ severity: 'error', code: 'unclosed_tag', line: un.line, col: un.col, matchLen: un.len, snippet: un.snippet, detail: `<${un.tag}>`, closedBy: `</${tag}>` });
+                }
+              }
+            }
+          }
+        }
+        for (const un of stack.slice(0, 4)) push({ severity: 'error', code: 'unclosed_tag', line: un.line, col: un.col, matchLen: un.len, snippet: un.snippet, detail: `<${un.tag}>` });
+        if (titleCount > 1) push({ severity: 'error', code: 'multiple_title', line: titlePos.line, col: titlePos.col, matchLen: 7, snippet: `<title> (${titleCount})`, count: titleCount });
+        if (mainCount > 1) push({ severity: 'warn', code: 'multiple_main', line: mainPos.line, col: mainPos.col, matchLen: 5, snippet: `<main> (${mainCount})`, count: mainCount });
+        const wpMenuDupes = [];
+        for (const [idV, locs] of idMap.entries()) {
+          if (locs.length > 1) {
+            if (/^menu-item-/i.test(idV)) wpMenuDupes.push({ idVal: idV, line: locs[1].line, col: locs[1].col, len: locs[1].len });
+            else push({ severity: 'error', code: 'duplicate_id', line: locs[1].line, col: locs[1].col, matchLen: locs[1].len, snippet: `id="${idV}"`, count: locs.length, detail: locs.slice(0, 4).map((x) => x.line).join(', ') });
+          }
+        }
+        if (wpMenuDupes.length > 0) {
+          const first = wpMenuDupes[0];
+          const sample = wpMenuDupes.slice(0, 5).map((d) => d.idVal).join(', ') + (wpMenuDupes.length > 5 ? ', …' : '');
+          issues.push({ severity: 'warn', code: 'duplicate_wp_menu_ids', line: first.line, col: first.col, matchLen: first.len, snippet: `id="menu-item-*" (${wpMenuDupes.length})`, count: wpMenuDupes.length, detail: sample });
+        }
+        const issuesWithContext = issues.map((it) => {
+          const startLn = Math.max(1, it.line - 2);
+          const endLn = Math.min(srcLines.length, it.line + 2);
+          const context = [];
+          for (let ln = startLn; ln <= endLn; ln++) {
+            const rawLine = srcLines[ln - 1] ?? '';
+            if (ln === it.line) {
+              if (rawLine.length <= 220) {
+                context.push({ ln, text: rawLine, hit: true, hlStart: it.col, hlEnd: Math.min(rawLine.length, it.col + (it.matchLen || 4)) });
+              } else {
+                const wStart = Math.max(0, it.col - 70);
+                const wEnd = Math.min(rawLine.length, wStart + 220);
+                const pre = wStart > 0 ? '…' : '';
+                const suf = wEnd < rawLine.length ? '…' : '';
+                const relStart = pre.length + (it.col - wStart);
+                const relEnd = Math.min(pre.length + (wEnd - wStart), relStart + (it.matchLen || 4));
+                context.push({ ln, text: `${pre}${rawLine.slice(wStart, wEnd)}${suf}`, hit: true, hlStart: relStart, hlEnd: relEnd });
+              }
+            } else {
+              context.push({ ln, text: rawLine.length > 180 ? `${rawLine.slice(0, 179)}…` : rawLine, hit: false });
+            }
+          }
+          return { ...it, col: it.col + 1, context };
+        });
+        return { errorCount: issues.filter((i) => i.severity === 'error').length, warnCount: issues.filter((i) => i.severity === 'warn').length, issues: issuesWithContext };
+      };
+      const codeIssues = inspectCodeCF(html);
+
       const payloadStr = JSON.stringify({
         success: true,
         url: target.toString(),
@@ -4761,6 +4986,7 @@ function deduplicateAddressResults(items) {
         styleCount,
         hasJsonLd,
         hasHreflang,
+        codeIssues,
         score,
         grade,
         categories,

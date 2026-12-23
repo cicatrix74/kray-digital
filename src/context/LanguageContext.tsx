@@ -172,11 +172,11 @@ const TRANSLATIONS: Record<Language, TranslationSchema> = {
       getEstimate: 'Отримати розрахунок'
     },
     hero: {
-      badge: '⚡ Додам динаміки вашому сайту',
-      title_prefix: 'Ваш бізнес заслуговує на найкращу ',
-      title_highlight: 'digital-присутність',
-      title_suffix: '.',
-      description: 'Додам динаміки вашому сайту: роблю сайти, які приводять клієнтів, та виводжу їх у топ Google. Особиста відповідальність на всіх етапах — від першого макета до реклами.',
+      badge: '⚡ Без передоплати • Оплата після здачі робіт',
+      title_prefix: 'Замовити сайт',
+      title_highlight: 'під ключ',
+      title_suffix: ', який приводить клієнтів',
+      description: 'Швидкі лендінги, сайти для бізнесу та магазини від 6 500 ₴ за 3–14 днів. Адаптив, SEO та Google реклама — оплата лише після здачі результату.',
       discuss: 'Дивитися ціни',
       cases: 'Дивитися кейси'
     },
@@ -343,11 +343,11 @@ const TRANSLATIONS: Record<Language, TranslationSchema> = {
       getEstimate: 'Получить расчет'
     },
     hero: {
-      badge: '⚡ Добавлю динамики вашему сайту',
-      title_prefix: 'Ваш бизнес заслуживает лучшего ',
-      title_highlight: 'digital-присутствия',
-      title_suffix: '.',
-      description: 'Добавлю динамики вашему сайту: делаю сайты, которые приводят клиентов, и вывожу их в топ Google. Личная ответственность на каждом этапе — от макета до рекламы.',
+      badge: '⚡ Без предоплаты • Оплата после сдачи работ',
+      title_prefix: 'Заказать сайт',
+      title_highlight: 'под ключ',
+      title_suffix: ', который приносит заявки',
+      description: 'Быстрые лендинги, сайты для бизнеса и магазины от 6 500 ₴ за 3–14 дней. Адаптив, SEO и Google реклама — оплата только после сдачи результата.',
       discuss: 'Смотреть цены',
       cases: 'Смотреть кейсы'
     },
@@ -514,11 +514,11 @@ const TRANSLATIONS: Record<Language, TranslationSchema> = {
       getEstimate: 'Get estimate'
     },
     hero: {
-      badge: '⚡ Bringing Dynamics to Your Website',
-      title_prefix: 'Your business deserves the best ',
-      title_highlight: 'digital presence',
-      title_suffix: '.',
-      description: 'Bringing dynamics to your website: I build high-converting interfaces and rank them #1 on Google. Direct communication and full accountability.',
+      badge: '⚡ Zero Prepayment • Pay Upon Delivery',
+      title_prefix: 'Order a',
+      title_highlight: 'custom website',
+      title_suffix: ' built to bring leads',
+      description: 'Fast landing pages, business sites & online stores in 3–14 days. Mobile-first, SEO-ready & paired with Google Ads — pay only upon delivery.',
       discuss: 'View Pricing',
       cases: 'View Case Studies'
     },
@@ -746,21 +746,21 @@ function getInitialLanguage(initialLanguage?: Language): Language {
 
 const SEO_META: Record<Language, { title: string; description: string; notFoundTitle: string }> = {
   uk: {
-    title: 'Kray Digital — Приватний веб-розробник та SEO/PPC-спеціаліст',
+    title: 'Замовити сайт під ключ — без передоплати, SEO та реклама',
     description:
-      'Приватний веб-розробник та SEO/PPC-спеціаліст (Kray Digital). Розробка швидких веб-сайтів від 5 000 ₴, SEO-оптимізація та Google реклама. Без передоплати — оплата виключно за фактом робіт.',
+      'Замовити сайт під ключ від 6 500 ₴ за 3–14 днів. Лендінги, сайти для бізнесу, інтернет-магазини, SEO та Google реклама. Оплата лише після здачі результату.',
     notFoundTitle: '404 — Сторінку не знайдено | Kray Digital',
   },
   ru: {
-    title: 'Kray Digital — Частный веб-разработчик и SEO/PPC-специалист',
+    title: 'Заказать сайт под ключ — без предоплаты, SEO и реклама',
     description:
-      'Частный веб-разработчик и SEO/PPC-специалист (Kray Digital). Разработка быстрых веб-сайтов от 5 000 ₴, SEO-оптимизация и Google реклама. Без предоплаты — оплата исключительно по факту работ.',
+      'Заказать сайт под ключ от 6 500 ₴ за 3–14 дней. Лендинги, сайты для бизнеса, интернет-магазины, SEO и Google реклама. Оплата только после сдачи результата.',
     notFoundTitle: '404 — Страница не найдена | Kray Digital',
   },
   en: {
-    title: 'Kray Digital — Independent Web Developer & Digital Marketer',
+    title: 'Order a Custom Website — SEO, Google Ads & Pay on Delivery',
     description:
-      'Independent web developer & SEO/PPC specialist (Kray Digital). Fast website development, SEO optimization and Google Ads. Pay-on-delivery model with guaranteed KPIs.',
+      'Order a custom website built for leads and sales in 3–14 days. Landing pages, business sites, e-commerce, SEO & Google Ads. Pay only upon delivery.',
     notFoundTitle: '404 — Page Not Found | Kray Digital',
   },
 };

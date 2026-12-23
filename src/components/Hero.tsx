@@ -153,7 +153,7 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
   };
 
   return (
-    <section className="relative min-h-[calc(100vh-80px)] flex items-center overflow-hidden py-12 lg:py-20" id="hero-section">
+    <section className="relative min-h-[calc(100vh-80px)] flex items-center overflow-hidden py-10 lg:py-12" id="hero-section">
       {/* Decorative Gradient Blobs (Desktop only to prevent mobile GPU compositing delays) */}
       <div className="hidden sm:block absolute top-1/4 -right-1/4 w-1/2 h-1/2 bg-cyan-500/10 blur-[140px] rounded-full pointer-events-none" />
       <div className="hidden sm:block absolute -bottom-1/4 -left-1/4 w-1/2 h-1/2 bg-indigo-500/10 blur-[140px] rounded-full pointer-events-none" />
@@ -165,7 +165,7 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
           <div className="lg:col-span-7">
             {/* Animated Badge */}
             <div
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-primary-container/10 border border-brand-primary-container/20 mb-8 text-brand-primary-container text-xs font-semibold uppercase tracking-wider"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-primary-container/10 border border-brand-primary-container/20 mb-5 text-brand-primary-container text-xs font-semibold uppercase tracking-wider"
               id="hero-badge"
             >
               <span className="w-2.5 h-2.5 rounded-full bg-brand-primary-container animate-pulse shadow-glow"></span>
@@ -174,11 +174,11 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
 
             {/* Heading - Instant 100% opacity for sub-second LCP */}
             <h1
-              className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold text-brand-on-surface mb-6 leading-tight tracking-tight"
+              className="font-display text-4xl sm:text-5xl lg:text-[50px] font-extrabold text-brand-on-surface mb-5 leading-[1.12] tracking-tight"
               id="hero-title"
             >
               {t.hero.title_prefix}{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-primary-container via-cyan-300 to-brand-secondary-container">
+              <span className="whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-brand-primary-container via-cyan-300 to-brand-secondary-container">
                 {t.hero.title_highlight}
               </span>
               {t.hero.title_suffix}
@@ -186,7 +186,7 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
 
             {/* Description */}
             <p
-              className="text-base sm:text-lg md:text-xl text-brand-on-surface-variant mb-8 max-w-2xl leading-relaxed font-sans"
+              className="text-base sm:text-lg text-brand-on-surface-variant mb-6 max-w-2xl leading-relaxed font-sans"
               id="hero-description"
             >
               {t.hero.description}

@@ -69,7 +69,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=1.6">
+  <link rel="stylesheet" href="./style.css?v=2.2">
 </head>
 <body>
   <header class="site-header">
@@ -246,6 +246,17 @@
           </div>
         </section>
 
+        <section class="panel-card" id="codeIssuesCard" hidden>
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="i18nCodeIssuesTitle">🧩 Перевірка HTML-коду на помилки</h2>
+              <div class="details-hint" id="i18nCodeIssuesHint">Незакриті та зайві теги, дублі id, застарілі теги, порожні src/href і вкладені посилання</div>
+            </div>
+            <div class="code-issues-pills" id="codeIssuesPills"></div>
+          </div>
+          <div id="codeIssuesList" class="code-issues-list"></div>
+        </section>
+
         <section class="panel-card" id="detailsSection">
           <div class="section-head">
             <div>
@@ -417,6 +428,6 @@
 
   <script defer src="/shared/tools-menu.js?v=1.7"></script>
   <script defer src="/shared/site-footer.js"></script>
-  <script defer src="./app.js?v=1.8"></script>
+  <script defer src="./app.js?v=2.4"></script>
 </body>
 </html>

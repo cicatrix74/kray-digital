@@ -1,7 +1,7 @@
 (function () {
   const I18N = {
     ua: {
-      pageTitle: 'Карта повітряних тривог України онлайн зараз (Live) — Червона, жовта, зелена зони | KRAY DIGITAL',
+      pageTitle: 'Карта повітряних тривог України онлайн зараз — по районах',
       badge: 'УКРАЇНА • МОНІТОРИНГ ТРИВОГ LIVE',
       linkOutages: '⚡ Графік світла (Дніпро)',
       orderText: 'Замовити сайт',
@@ -36,7 +36,7 @@
       seoLinkOutages: 'Графік відключень світла Дніпро та область (ДТЕК / ЦЕК / YASNO)'
     },
     ru: {
-      pageTitle: 'Карта воздушных тревог Украины онлайн сейчас (Live) — Красная, жёлтая, зелёная зоны | KRAY DIGITAL',
+      pageTitle: 'Карта воздушных тревог Украины онлайн сейчас — по районам',
       badge: 'УКРАИНА • МОНИТОРИНГ ТРЕВОГ LIVE',
       linkOutages: '⚡ График света (Днепр)',
       orderText: 'Заказать сайт',
@@ -71,7 +71,7 @@
       seoLinkOutages: 'График отключений света Днепр и область (ДТЭК / ЦЭК / YASNO)'
     },
     en: {
-      pageTitle: 'Ukraine Air Raid Alerts Map Live — KRAY DIGITAL',
+      pageTitle: 'Ukraine Air Raid Alerts Map Online — Live District Status',
       badge: 'UKRAINE • LIVE AIR ALERTS',
       linkOutages: '⚡ Power Outages (Dnipro)',
       orderText: 'Order Website',
@@ -118,7 +118,6 @@
   const dict = I18N[lang] || I18N.ua;
 
   function applyI18n() {
-    document.title = dict.pageTitle;
     document.documentElement.lang = lang === 'ua' ? 'uk' : lang;
     const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
@@ -419,7 +418,6 @@
   } catch {}
   const prevMapRegionStatuses = new Map();
   const baseDocTitle = document.title;
-  let lastFaviconKey = '';
   let toastTimer = null;
   let pendingRegionParamApplied = false;
   let urlRegionParam = '';
@@ -604,37 +602,6 @@
     return badges.map((b) => `<span class="alert-type-chip is-${b.key}">${b.icon} ${escapeHtml(b.label)}</span>`).join('');
   }
 
-  function updateDynamicTabMeta() {
-    const reg = getMonitoredRegion();
-    const info = (latestAlerts && latestAlerts.regions) ? latestAlerts.regions[reg] : null;
-    if (!info) return;
-    const st = info.status || 'green';
-    const shortName = getShortRegionLabel(reg);
-    const dur = st !== 'green' ? formatCompactDuration(info.enabledAt) : '';
-    const dot = st === 'red' ? '🔴' : (st === 'yellow' ? '🟡' : '🟢');
-    if (st === 'red') {
-      document.title = `${dot} ${shortName}${dur ? ` · ${dur}` : ''} — ${lang === 'en' ? 'Alert' : (lang === 'ru' ? 'Тревога' : 'Тривога')}`;
-    } else if (st === 'yellow') {
-      document.title = `${dot} ${shortName}${dur ? ` · ${dur}` : ''} — ${lang === 'en' ? 'Yellow level' : (lang === 'ru' ? 'Жёлтый уровень' : 'Жовтий рівень')}`;
-    } else {
-      document.title = pinnedRegion
-        ? `${dot} ${shortName} — ${lang === 'en' ? 'Clear' : (lang === 'ru' ? 'Спокойно' : 'Спокійно')}`
-        : baseDocTitle;
-    }
-
-    const favKey = `${st}`;
-    if (favKey !== lastFaviconKey) {
-      lastFaviconKey = favKey;
-      const favEl = document.getElementById('dynamicFavicon');
-      if (favEl) {
-        const fill = st === 'red' ? '#ef4444' : (st === 'yellow' ? '#f59e0b' : '#10b981');
-        const ring = st === 'red' ? '#fca5a5' : (st === 'yellow' ? '#fde68a' : '#6ee7b7');
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0c111d"/><circle cx="16" cy="16" r="9" fill="${fill}" stroke="${ring}" stroke-width="2.5"/></svg>`;
-        favEl.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(svg)}`);
-      }
-    }
-  }
-
   function maybeSendBrowserNotification(region, prevSt, currSt, info) {
     if (!browserNotifEnabled || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     if (region !== getMonitoredRegion()) return;
@@ -730,7 +697,7 @@
     const base = `${window.location.origin}${window.location.pathname}`;
     const url = `${base}?region=${encodeURIComponent(slug)}`;
     if (navigator.share) {
-      navigator.share({ title: document.title, url }).catch(() => {});
+      navigator.share({ title: baseDocTitle, url }).catch(() => {});
       return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -785,7 +752,6 @@
     if (badgesEl) {
       badgesEl.innerHTML = info ? renderTypeBadgesHtml(getRegionAlertBadges(reg, info)) : '';
     }
-    updateDynamicTabMeta();
   }
 
   async function loadAlertsTimeline() {
@@ -1789,7 +1755,6 @@
         if (iso) el.textContent = formatAlertDuration(iso);
       });
       if (nightModeOpen) updateNightModeUI();
-      updateDynamicTabMeta();
     }, 1000);
   }
 

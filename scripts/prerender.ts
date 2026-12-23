@@ -77,19 +77,19 @@ const hreflangLinks = [
 
 const homeSeo: Record<Lang, { title: string; description: string }> = {
   uk: {
-    title: 'Kray Digital — Розробка сайтів та digital-маркетинг',
+    title: 'Замовити сайт під ключ — без передоплати, SEO та реклама',
     description:
-      'Digital-агентство Kray Digital. Розробка швидких веб-сайтів під ключ, SEO-оптимізація та Google реклама. Без передоплати — оплата виключно за фактом робіт.',
+      'Замовити сайт під ключ від 6 500 ₴ за 3–14 днів. Лендінги, сайти для бізнесу, інтернет-магазини, SEO та Google реклама. Оплата лише після здачі результату.',
   },
   ru: {
-    title: 'Kray Digital — Разработка сайтов и digital-маркетинг',
+    title: 'Заказать сайт под ключ — без предоплаты, SEO и реклама',
     description:
-      'Digital-агентство Kray Digital. Разработка быстрых веб-сайтов под ключ, SEO-оптимизация и Google реклама. Без предоплаты — оплата исключительно по факту работ.',
+      'Заказать сайт под ключ от 6 500 ₴ за 3–14 дней. Лендинги, сайты для бизнеса, интернет-магазины, SEO и Google реклама. Оплата только после сдачи результата.',
   },
   en: {
-    title: 'Kray Digital — Web Development & Digital Marketing',
+    title: 'Order a Custom Website — SEO, Google Ads & Pay on Delivery',
     description:
-      'Kray Digital agency. Fast custom website development, SEO optimization and Google Ads. Pay-on-delivery model with guaranteed KPIs.',
+      'Order a custom website built for leads and sales in 3–14 days. Landing pages, business sites, e-commerce, SEO & Google Ads. Pay only upon delivery.',
   },
 };
 
@@ -192,15 +192,15 @@ const TOOL_PAGES: ToolSeoEntry[] = [
     slug: 'karta-trevog',
     meta: {
       uk: {
-        title: 'Карта повітряних тривог України онлайн зараз (Live) — Червона, жовтий рівень, зелена зони | KRAY DIGITAL',
+        title: 'Карта повітряних тривог України онлайн зараз — по районах',
         description: 'Онлайн карта повітряних тривог України зараз: порайонні статуси, цілі зі шлейфом і пусками РФ, DeepStateMap, лінійка дальності, OLED нічний режим, міні-карта (PiP), хронологія за 4 год та статистика тривалості тривог.',
       },
       ru: {
-        title: 'Карта воздушных тревог Украины онлайн сейчас (Live) — Красная, жёлтый уровень, зелёная зоны | KRAY DIGITAL',
+        title: 'Карта воздушных тревог Украины онлайн сейчас — по районам',
         description: 'Онлайн карта воздушных тревог Украины сейчас: порайонные статусы, цели со шлейфом и пусками РФ, DeepStateMap, линейка дальности, OLED ночной режим, мини-карта (PiP), хронология за 4 ч и статистика длительности тревог.',
       },
       en: {
-        title: 'Ukraine Air Raid Alerts Map Live — Real-Time Monitoring | KRAY DIGITAL',
+        title: 'Ukraine Air Raid Alerts Map Online — Live District Status',
         description: 'Live Ukraine air raid alerts map: district-level zones, targets with contrails & RF launch sites, DeepStateMap frontline, range ruler, OLED night mode, draggable PiP mini-map, 4h timeline & alert duration analytics.',
       },
     },

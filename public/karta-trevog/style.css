@@ -5076,8 +5076,8 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
   transform: translate(-50%, -50%);
   z-index: 995;
   padding: 18px 22px 16px;
-  border-radius: 18px;
-  background: rgba(8, 12, 22, 0.56);
+  border-radius: 0;
+  background: rgba(8, 12, 22, 0.46);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border: 1px solid rgba(251, 191, 36, 0.36);
@@ -5093,7 +5093,7 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
 }
 .truce-timer-card.is-active-truce {
   border-color: rgba(16, 185, 129, 0.45);
-  background: rgba(6, 28, 24, 0.57);
+  background: rgba(6, 28, 24, 0.47);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 24px rgba(16, 185, 129, 0.16);
 }
 .truce-timer-head {
@@ -5344,6 +5344,11 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
 }
 
 /* === Auth Gate Badges & Modal (selected controls for guests) === */
+.kray-lock-wrap {
+  display: inline-flex;
+  position: relative;
+  max-width: 100%;
+}
 body.kray-guest-locked #btnAlertSirenToggle,
 body.kray-guest-locked #btnBrowserNotif,
 body.kray-guest-locked #btnMapRuler,
@@ -5358,18 +5363,23 @@ body.kray-guest-locked #btnAlertSirenToggle::after,
 body.kray-guest-locked #btnBrowserNotif::after,
 body.kray-guest-locked #btnMapRuler::after,
 body.kray-guest-locked #btnNightMode::after,
-body.kray-guest-locked #btnMapFullscreen::after {
+body.kray-guest-locked #btnMapFullscreen::after,
+body.kray-guest-locked #threatDateMenuBtn::after,
+body.kray-guest-locked [data-dur-period="week"]::after,
+body.kray-guest-locked [data-dur-period="month"]::after,
+body.kray-guest-locked .kray-lock-wrap::after {
   content: '🔒';
   position: absolute;
-  top: -5px;
+  top: -6px;
   right: -5px;
   font-size: 9px;
   line-height: 1;
   padding: 2px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(15, 23, 42, 0.94);
   border: 1px solid rgba(251, 191, 36, 0.45);
   pointer-events: none;
+  z-index: 3;
 }
 body.kray-guest-locked #threatRegionFilter,
 body.kray-guest-locked #threatDateMenuBtn,
@@ -5378,7 +5388,12 @@ body.kray-guest-locked #durDatePicker,
 body.kray-guest-locked [data-dur-period="week"],
 body.kray-guest-locked [data-dur-period="month"] {
   cursor: pointer;
-  opacity: 0.88;
+  opacity: 0.92;
+}
+@media (max-width: 640px) {
+  .kray-lock-wrap { width: 100%; }
+  .kray-lock-wrap > select,
+  .kray-lock-wrap > input { width: 100%; }
 }
 
 .kray-gate-backdrop {
