@@ -255,7 +255,8 @@
     'photoeditor': { uk: 'Онлайн фоторедактор', ru: 'Онлайн фоторедактор', en: 'Online Photo Editor', isTool: true },
     'timer-generator': { uk: 'Генератор таймерів', ru: 'Генератор таймеров', en: 'Countdown Timer Generator', isTool: true },
     'url-shortener': { uk: 'Скорочувач посилань', ru: 'Сокращатель ссылок', en: 'URL Shortener', isTool: true },
-    'text-cleaner': { uk: 'Очищувач тексту після ШІ', ru: 'Очиститель текста после ИИ', en: 'AI Text Cleaner', isTool: true }
+    'text-cleaner': { uk: 'Очищувач тексту після ШІ', ru: 'Очиститель текста после ИИ', en: 'AI Text Cleaner', isTool: true },
+    'metal-calculator': { uk: 'Калькулятор металопрокату', ru: 'Калькулятор металлопроката', en: 'Metal Weight Calculator', isTool: true }
   };
 
   function mountBreadcrumbs(lang) {

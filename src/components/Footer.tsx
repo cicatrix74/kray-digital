@@ -133,6 +133,14 @@ export default function Footer(_props: FooterProps) {
         : language === 'en'
           ? '🧹 AI Text Cleaner'
           : '🧹 Очищувач тексту після ШІ'
+    },
+    {
+      href: '/metal-calculator/',
+      label: language === 'ru'
+        ? '📐 Калькулятор металлопроката'
+        : language === 'en'
+          ? '📐 Metal Weight Calculator'
+          : '📐 Калькулятор металопрокату'
     }
   ];
 

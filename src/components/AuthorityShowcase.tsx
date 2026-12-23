@@ -24,6 +24,7 @@ import {
   Link2,
   Eraser,
   Search,
+  Ruler,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -72,7 +73,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ще 12 готових онлайн-інструментів:',
+    moreTitle: 'Ще 13 готових онлайн-інструментів:',
     moreServices: [
       { slug: 'turkey-hotels', title: 'Мапа готелів Туреччини', icon: MapPin },
       { slug: 'pdf-to-jpg', title: 'PDF у JPG', icon: FileText },
@@ -86,6 +87,7 @@ const COPY = {
       { slug: 'url-shortener', title: 'Скорочувач посилань', icon: Link2 },
       { slug: 'text-cleaner', title: 'Очищувач тексту', icon: Eraser },
       { slug: 'site-audit', title: 'Аналіз сайту', icon: Search },
+      { slug: 'metal-calculator', title: 'Калькулятор металопрокату', icon: Ruler },
     ],
     stepsBadge: 'Прозорий процес',
     stepsTitle: '3 кроки до запуску вашого сайту',
@@ -160,7 +162,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ещё 12 готовых онлайн-инструментов:',
+    moreTitle: 'Ещё 13 готовых онлайн-инструментов:',
     moreServices: [
       { slug: 'turkey-hotels', title: 'Карта отелей Турции', icon: MapPin },
       { slug: 'pdf-to-jpg', title: 'PDF в JPG', icon: FileText },
@@ -174,6 +176,7 @@ const COPY = {
       { slug: 'url-shortener', title: 'Сокращатель ссылок', icon: Link2 },
       { slug: 'text-cleaner', title: 'Очиститель текста', icon: Eraser },
       { slug: 'site-audit', title: 'Анализ сайта', icon: Search },
+      { slug: 'metal-calculator', title: 'Калькулятор металлопроката', icon: Ruler },
     ],
     stepsBadge: 'Прозрачный процесс',
     stepsTitle: '3 шага до запуска вашего сайта',
@@ -248,7 +251,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: '12 more live online tools:',
+    moreTitle: '13 more live online tools:',
     moreServices: [
       { slug: 'turkey-hotels', title: 'Turkey Hotels Map', icon: MapPin },
       { slug: 'pdf-to-jpg', title: 'PDF to JPG', icon: FileText },
@@ -262,6 +265,7 @@ const COPY = {
       { slug: 'url-shortener', title: 'URL Shortener', icon: Link2 },
       { slug: 'text-cleaner', title: 'Text Cleaner', icon: Eraser },
       { slug: 'site-audit', title: 'Website Audit', icon: Search },
+      { slug: 'metal-calculator', title: 'Metal Weight Calculator', icon: Ruler },
     ],
     stepsBadge: 'Transparent workflow',
     stepsTitle: '3 Steps to Launch Your Website',

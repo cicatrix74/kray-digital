@@ -112,6 +112,13 @@
       uk: 'Аналіз сайту (оцінка 1–100)',
       ru: 'Анализ сайта (оценка 1–100)',
       en: 'Website Audit (1–100 Score)'
+    },
+    {
+      href: '/metal-calculator/',
+      icon: '📐',
+      uk: 'Калькулятор металопрокату',
+      ru: 'Калькулятор металлопроката',
+      en: 'Metal Weight Calculator'
     }
   ];
 

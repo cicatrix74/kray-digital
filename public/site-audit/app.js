@@ -25,6 +25,25 @@
       charsUnit: 'симв.',
       codeIssuesTitle: '🧩 Перевірка HTML-коду на помилки',
       codeIssuesHint: 'Натисніть на будь-яку помилку, щоб побачити код навколо рядка та як її виправити',
+      elinksTitle: '🌐 Зовнішні посилання (на інші сайти)',
+      elinksHint: (t, d, c) => `Унікальних зовнішніх посилань: ${t} (доменів: ${d}, перевірено HTTP: ${c})`,
+      elinksDofollowPill: (n) => `dofollow: ${n}`,
+      elinksNofollowPill: (n) => `nofollow: ${n}`,
+      elinksOkPill: (n) => `✅ OK: ${n}`,
+      elinksRedirPill: (n) => `↪️ 301/302: ${n}`,
+      elinksBrokenPill: (n) => `❌ Битих: ${n}`,
+      elinksFilterAll: 'Усі',
+      elinksFilterDofollow: 'dofollow',
+      elinksFilterNofollow: 'nofollow',
+      elinksFilterBroken: 'Биті',
+      elinksFilterRedir: 'Редиректи',
+      elinksFilterOk: 'OK',
+      elinksEmpty: 'Посилань за цим фільтром не знайдено.',
+      elinksNoLinks: 'На сторінці немає вихідних посилань на інші сайти ✅',
+      elinksNoAnchor: '(без тексту)',
+      elinksBlocked: 'захист сайту',
+      elinksUnchecked: 'не перевір.',
+      elinksErrTimeout: 'Таймаут / помилка',
       codeWhyLabel: 'Чому це проблема:',
       codeFixLabel: 'Як виправити:',
       codeCtxLabel: 'Фрагмент коду',
@@ -122,7 +141,7 @@
       leadContactPh: '+380..., @username або email',
       leadCommentLbl: "Коментар (необов'язково)",
       leadCommentPh: 'Наприклад: хочу виправити SEO, швидкість і заголовки безпеки...',
-      leadSubmit: '🚀 Надіслати заявку',
+      leadSubmit: 'Надіслати заявку',
       leadSending: 'Надсилаємо...',
       leadErrName: "Вкажіть ваше ім'я (мінімум 2 символи)",
       leadErrContact: 'Вкажіть телефон (від +...), @telegram або коректний email',
@@ -233,6 +252,25 @@
       charsUnit: 'симв.',
       codeIssuesTitle: '🧩 Проверка HTML-кода на ошибки',
       codeIssuesHint: 'Нажмите на любую ошибку, чтобы увидеть код вокруг строки и как её исправить',
+      elinksTitle: '🌐 Внешние ссылки (на другие сайты)',
+      elinksHint: (t, d, c) => `Уникальных внешних ссылок: ${t} (доменов: ${d}, проверено HTTP: ${c})`,
+      elinksDofollowPill: (n) => `dofollow: ${n}`,
+      elinksNofollowPill: (n) => `nofollow: ${n}`,
+      elinksOkPill: (n) => `✅ OK: ${n}`,
+      elinksRedirPill: (n) => `↪️ 301/302: ${n}`,
+      elinksBrokenPill: (n) => `❌ Битых: ${n}`,
+      elinksFilterAll: 'Все',
+      elinksFilterDofollow: 'dofollow',
+      elinksFilterNofollow: 'nofollow',
+      elinksFilterBroken: 'Битые',
+      elinksFilterRedir: 'Редиректы',
+      elinksFilterOk: 'OK',
+      elinksEmpty: 'Ссылок по этому фильтру не найдено.',
+      elinksNoLinks: 'На странице нет исходящих ссылок на другие сайты ✅',
+      elinksNoAnchor: '(без текста)',
+      elinksBlocked: 'защита сайта',
+      elinksUnchecked: 'не провер.',
+      elinksErrTimeout: 'Таймаут / ошибка',
       codeWhyLabel: 'Почему это проблема:',
       codeFixLabel: 'Как исправить:',
       codeCtxLabel: 'Фрагмент кода',
@@ -330,7 +368,7 @@
       leadContactPh: '+380..., @username или email',
       leadCommentLbl: 'Комментарий (необязательно)',
       leadCommentPh: 'Например: хочу исправить SEO, скорость и заголовки безопасности...',
-      leadSubmit: '🚀 Отправить заявку',
+      leadSubmit: 'Отправить заявку',
       leadSending: 'Отправляем...',
       leadErrName: 'Укажите ваше имя (минимум 2 символа)',
       leadErrContact: 'Укажите телефон (с +...), @telegram или корректный email',
@@ -441,6 +479,25 @@
       charsUnit: 'chars',
       codeIssuesTitle: '🧩 HTML Code Error Check',
       codeIssuesHint: 'Click any issue to inspect surrounding code and learn how to fix it',
+      elinksTitle: '🌐 External Links (Outbound)',
+      elinksHint: (t, d, c) => `Unique external links: ${t} (domains: ${d}, HTTP checked: ${c})`,
+      elinksDofollowPill: (n) => `dofollow: ${n}`,
+      elinksNofollowPill: (n) => `nofollow: ${n}`,
+      elinksOkPill: (n) => `✅ OK: ${n}`,
+      elinksRedirPill: (n) => `↪️ 301/302: ${n}`,
+      elinksBrokenPill: (n) => `❌ Broken: ${n}`,
+      elinksFilterAll: 'All',
+      elinksFilterDofollow: 'dofollow',
+      elinksFilterNofollow: 'nofollow',
+      elinksFilterBroken: 'Broken',
+      elinksFilterRedir: 'Redirects',
+      elinksFilterOk: 'OK',
+      elinksEmpty: 'No links match this filter.',
+      elinksNoLinks: 'No outbound links to external domains found on this page ✅',
+      elinksNoAnchor: '(no text)',
+      elinksBlocked: 'bot block',
+      elinksUnchecked: 'unchecked',
+      elinksErrTimeout: 'Timeout / error',
       codeWhyLabel: 'Why it matters:',
       codeFixLabel: 'How to fix:',
       codeCtxLabel: 'Code context',
@@ -538,7 +595,7 @@
       leadContactPh: '+380..., @username or email',
       leadCommentLbl: 'Comment (optional)',
       leadCommentPh: 'E.g. improve SEO, speed, and security headers...',
-      leadSubmit: '🚀 Send Request',
+      leadSubmit: 'Send Request',
       leadSending: 'Sending...',
       leadErrName: 'Please enter your name (at least 2 characters)',
       leadErrContact: 'Enter a phone (+...), @telegram, or valid email',
@@ -775,6 +832,13 @@
     setText('i18nDetailsHint', dict.detailsHint);
     setText('i18nCodeIssuesTitle', dict.codeIssuesTitle);
     setText('i18nCodeIssuesHint', dict.codeIssuesHint);
+    setText('i18nElinksTitle', dict.elinksTitle);
+    setText('i18nElinksAll', dict.elinksFilterAll);
+    setText('i18nElinksDofollow', dict.elinksFilterDofollow);
+    setText('i18nElinksNofollow', dict.elinksFilterNofollow);
+    setText('i18nElinksBroken', dict.elinksFilterBroken);
+    setText('i18nElinksRedir', dict.elinksFilterRedir);
+    setText('i18nElinksOk', dict.elinksFilterOk);
     setText('i18nRepTitle', dict.repTitle);
     setText('i18nRepCheckBtn', dict.repCheckBtn);
     setText('i18nFilterAll', dict.filterAll);
@@ -1472,6 +1536,89 @@
       codeCard.hidden = false;
     }
 
+    // External Links Check card
+    const elCard = document.getElementById('externalLinksCard');
+    const elHint = document.getElementById('i18nElinksHint');
+    const elPills = document.getElementById('externalLinksPills');
+    const elList = document.getElementById('externalLinksList');
+    const elFilters = document.getElementById('externalLinksFilters');
+    if (elCard && elList && elPills) {
+      const elc = data.externalLinksCheck;
+      if (elc && Array.isArray(elc.items)) {
+        const items = elc.items;
+        const hostCount = Array.isArray(elc.uniqueHosts) ? elc.uniqueHosts.length : 0;
+        const dfN = Number(elc.dofollowCount) || 0;
+        const nfN = Number(elc.nofollowCount) || 0;
+        const brokenN = Number(elc.brokenCount) || 0;
+        const redirN = Number(elc.redirectCount) || 0;
+        const okN = Number(elc.okCount) || 0;
+        if (elHint) elHint.textContent = dict.elinksHint(Number(elc.totalFound) || 0, hostCount, Number(elc.checkedCount) || 0);
+        elPills.innerHTML = `
+          ${brokenN ? `<span class="stat-pill pill-fail">${escapeHtml(dict.elinksBrokenPill(brokenN))}</span>` : ''}
+          ${redirN ? `<span class="stat-pill pill-warn">${escapeHtml(dict.elinksRedirPill(redirN))}</span>` : ''}
+          <span class="stat-pill pill-pass">${escapeHtml(dict.elinksOkPill(okN))}</span>
+          <span class="stat-pill">${escapeHtml(dict.elinksDofollowPill(dfN))}</span>
+          <span class="stat-pill">${escapeHtml(dict.elinksNofollowPill(nfN))}</span>
+        `;
+        const renderElinks = (mode) => {
+          if (!items.length) {
+            elList.innerHTML = `<div class="all-good-box">${escapeHtml(dict.elinksNoLinks)}</div>`;
+            return;
+          }
+          const isNf = (x) => Boolean(x.nofollow || x.sponsored || x.ugc);
+          const filtered = mode === 'all' ? items
+            : mode === 'dofollow' ? items.filter((x) => !isNf(x))
+            : mode === 'nofollow' ? items.filter((x) => isNf(x))
+            : items.filter((x) => x.state === mode);
+          if (!filtered.length) {
+            elList.innerHTML = `<div class="details-hint">${escapeHtml(dict.elinksEmpty)}</div>`;
+            return;
+          }
+          elList.innerHTML = filtered.map((it) => {
+            const stCls = it.state === 'broken' ? 'is-broken' : (it.state === 'redirect' ? 'is-redirect' : (it.state === 'blocked' ? 'is-blocked' : (it.state === 'ok' ? 'is-ok' : 'is-unchecked')));
+            const stTxt = it.state === 'unchecked' ? '—' : (it.status > 0 ? String(it.status) : 'ERR');
+            const shortUrl = String(it.url || '').replace(/^https?:\/\//i, '');
+            const anchorTxt = it.anchor ? it.anchor : dict.elinksNoAnchor;
+            const tags = [
+              `<span class="ilink-tag">${escapeHtml(it.host || '')}</span>`,
+              isNf(it)
+                ? `<span class="ilink-tag is-nofollow">${escapeHtml([it.nofollow ? 'nofollow' : '', it.sponsored ? 'sponsored' : '', it.ugc ? 'ugc' : ''].filter(Boolean).join(', '))}</span>`
+                : `<span class="ilink-tag is-dofollow">dofollow</span>`,
+              it.occurrences > 1 ? `<span class="ilink-tag">×${Number(it.occurrences)}</span>` : '',
+              it.unsafeBlank ? `<span class="ilink-tag is-warn">no noopener</span>` : '',
+            ].filter(Boolean).join('');
+            const redirTxt = it.redirectTo ? `<span class="ilink-redir">→ ${escapeHtml(String(it.redirectTo).replace(/^https?:\/\//i, ''))}</span>` : '';
+            const msTxt = it.state === 'unchecked' ? dict.elinksUnchecked
+              : it.state === 'blocked' ? dict.elinksBlocked
+              : (it.status > 0 && Number.isFinite(it.ms) ? `${it.ms} ms` : dict.elinksErrTimeout);
+            return `
+              <div class="ilink-row ${stCls}">
+                <span class="ilink-status">${escapeHtml(stTxt)}</span>
+                <div class="ilink-body">
+                  <a class="ilink-url" href="${escapeHtml(it.url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(shortUrl)}</a>
+                  <div class="ilink-meta">${tags}<span>${escapeHtml(anchorTxt)}</span>${redirTxt}</div>
+                </div>
+                <span class="ilink-ms">${escapeHtml(msTxt)}</span>
+              </div>
+            `;
+          }).join('');
+        };
+        elFilters?.querySelectorAll('[data-elink-filter]').forEach((b) => {
+          b.classList.toggle('is-active', b.getAttribute('data-elink-filter') === 'all');
+          b.onclick = () => {
+            const mode = b.getAttribute('data-elink-filter') || 'all';
+            elFilters.querySelectorAll('[data-elink-filter]').forEach((x) => x.classList.toggle('is-active', x === b));
+            renderElinks(mode);
+          };
+        });
+        if (elFilters) elFilters.hidden = !items.length;
+        renderElinks('all');
+        elCard.hidden = false;
+      } else {
+        elCard.hidden = true;
+      }
+    }
+
     renderDetails();
     resultsEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1490,6 +1637,7 @@
       ...(lastReport.reputation?.ahrefsDr != null ? [`Ahrefs DR: ${lastReport.reputation.ahrefsDr}/100`] : []),
       ...(lastReport.reputation?.trancoRank != null ? [`Tranco Rank: #${lastReport.reputation.trancoRank}`] : []),
       `Links: ${Number(lastReport.internalLinksCount) || 0} internal / ${Number(lastReport.externalLinksCount) || 0} external`,
+      ...(lastReport.externalLinksCheck ? [`External Links: ${lastReport.externalLinksCheck.totalFound} unique (${lastReport.externalLinksCheck.dofollowCount} dofollow, ${lastReport.externalLinksCheck.nofollowCount} nofollow; checked ${lastReport.externalLinksCheck.checkedCount}: OK ${lastReport.externalLinksCheck.okCount}, Redirect ${lastReport.externalLinksCheck.redirectCount}, Broken ${lastReport.externalLinksCheck.brokenCount})`] : []),
       ...(lastReport.codeIssues ? [`HTML Code Check: ${lastReport.codeIssues.errorCount || 0} errors, ${lastReport.codeIssues.warnCount || 0} warnings`] : []),
       '',
       ...lastReport.categories.map((c) => `- ${dict.cats[c.id] || c.id}: ${c.score}/${c.maxScore} (${c.pct}%)`),
@@ -1678,6 +1826,44 @@
     const leadSubmitBtn = document.getElementById('leadSubmitBtn');
     const leadCtxBadge = document.getElementById('auditLeadContext');
 
+    const showLeadTip = (el, text) => {
+      if (!el) return;
+      el.innerHTML = `<span class="lead-err-bang">!</span><span>${escapeHtml(text)}</span>`;
+      el.hidden = false;
+    };
+    const hideLeadTip = (el) => {
+      if (el) el.hidden = true;
+    };
+    const syncLeadBorders = (showTipsFor) => {
+      const nameVal = (leadName?.value || '').trim();
+      const contactVal = (leadContact?.value || '').trim();
+      const nameOk = nameVal.length >= 2;
+      const contactOk = isValidContact(contactVal);
+      if (leadName) {
+        leadName.classList.toggle('is-valid', Boolean(nameVal) && nameOk);
+        leadName.classList.toggle('has-error', (Boolean(nameVal) && !nameOk) || (showTipsFor === 'name' && !nameOk));
+      }
+      if (leadContact) {
+        leadContact.classList.toggle('is-valid', Boolean(contactVal) && contactOk);
+        leadContact.classList.toggle('has-error', (Boolean(contactVal) && !contactOk) || (showTipsFor === 'contact' && !contactOk));
+      }
+      if (showTipsFor === 'name' && !nameOk) {
+        showLeadTip(leadNameErr, dict.leadErrName);
+        hideLeadTip(leadContactErr);
+      } else if (showTipsFor === 'contact' && !contactOk) {
+        showLeadTip(leadContactErr, dict.leadErrContact);
+        hideLeadTip(leadNameErr);
+      } else {
+        hideLeadTip(leadNameErr);
+        hideLeadTip(leadContactErr);
+      }
+    };
+    leadName?.addEventListener('input', () => syncLeadBorders('name'));
+    leadName?.addEventListener('focus', () => { if ((leadName.value || '').trim()) syncLeadBorders('name'); else hideLeadTip(leadContactErr); });
+    leadContact?.addEventListener('input', () => syncLeadBorders('contact'));
+    leadContact?.addEventListener('focus', () => { if ((leadContact.value || '').trim()) syncLeadBorders('contact'); else hideLeadTip(leadNameErr); });
+    leadComment?.addEventListener('focus', () => { hideLeadTip(leadNameErr); hideLeadTip(leadContactErr); });
+
     const closeLeadModal = () => {
       if (modalEl) modalEl.hidden = true;
     };
@@ -1689,11 +1875,11 @@
       }
       if (leadForm) leadForm.hidden = false;
       if (leadSuccess) leadSuccess.hidden = true;
-      if (leadNameErr) leadNameErr.hidden = true;
-      if (leadContactErr) leadContactErr.hidden = true;
+      hideLeadTip(leadNameErr);
+      hideLeadTip(leadContactErr);
       if (leadFormErr) leadFormErr.hidden = true;
-      leadName?.classList.remove('has-error');
-      leadContact?.classList.remove('has-error');
+      leadName?.classList.remove('has-error', 'is-valid');
+      leadContact?.classList.remove('has-error', 'is-valid');
       modalEl.hidden = false;
       setTimeout(() => leadName?.focus(), 60);
     };
@@ -1716,24 +1902,18 @@
       const nameVal = (leadName?.value || '').trim();
       const contactVal = (leadContact?.value || '').trim();
       const commentVal = (leadComment?.value || '').trim();
-      let hasErr = false;
       if (nameVal.length < 2) {
-        if (leadNameErr) { leadNameErr.textContent = dict.leadErrName; leadNameErr.hidden = false; }
-        leadName?.classList.add('has-error');
-        hasErr = true;
-      } else {
-        if (leadNameErr) leadNameErr.hidden = true;
-        leadName?.classList.remove('has-error');
+        syncLeadBorders('name');
+        leadName?.focus();
+        return;
       }
       if (!isValidContact(contactVal)) {
-        if (leadContactErr) { leadContactErr.textContent = dict.leadErrContact; leadContactErr.hidden = false; }
-        leadContact?.classList.add('has-error');
-        hasErr = true;
-      } else {
-        if (leadContactErr) leadContactErr.hidden = true;
-        leadContact?.classList.remove('has-error');
+        syncLeadBorders('contact');
+        leadContact?.focus();
+        return;
       }
-      if (hasErr) return;
+      hideLeadTip(leadNameErr);
+      hideLeadTip(leadContactErr);
 
       if (leadFormErr) leadFormErr.hidden = true;
       if (leadSubmitBtn) leadSubmitBtn.disabled = true;

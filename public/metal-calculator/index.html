@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор ваги металопрокату онлайн — розрахунок маси</title>
+  <meta name="description" content="Безкоштовний онлайн калькулятор ваги металопрокату: кутник, лист (гладкий, рифлений, ПВЛ), труба кругла та ВГП (ДУ), профільна труба, круг, квадрат, шестигранник, швелер (ГОСТ, UPE, UPN), двотавр (ГОСТ, IPE, IPN, HEA, HEB, HEM) та арматура. Розрахунок довжини, ваги, площі поверхні, вартості та специфікації PDF.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#080d18">
+  <link rel="canonical" href="https://kray-digital.pp.ua/metal-calculator/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kray-digital.pp.ua/metal-calculator/">
+  <meta property="og:title" content="Калькулятор ваги металопрокату онлайн — розрахунок маси">
+  <meta property="og:description" content="Точний розрахунок ваги й довжини 10 видів металопрокату за ГОСТ, ДСТУ, DIN та EN. 8 матеріалів, ціна, площа поверхні, історія та збереження специфікації в PDF/CSV.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Калькулятор ваги металопрокату онлайн — розрахунок маси",
+        "url": "https://kray-digital.pp.ua/metal-calculator/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UAH" },
+        "inLanguage": ["uk", "ru", "en"]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Як розрахувати вагу металопрокату онлайн?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Оберіть матеріал (сталь, нержавійка, оцинковка, алюміній тощо), тип профілю, введіть розміри в мм і довжину в метрах. Калькулятор миттєво порахує масу 1 метра, 1 штуки, загальну вагу партії, площу поверхні та орієнтовну вартість."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Чи можна порахувати довжину металу за відомою вагою?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Так. Введіть масу в поле «Вага (кг)» і натисніть «Розрахувати» (або Enter) — калькулятор автоматично визначить загальний метраж у метрах."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Які стандарти підтримуються для швелера, двотавра та арматури?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Використовуються табличні теоретичні маси за ГОСТ 8240-97, UPE, UPN (швелер), ГОСТ 8239-89, IPE, IPN, HEA, HEB, HEM (двотавр), ГОСТ 3262-75 (труби ВГП) та ДСТУ 3760:2019 / ГОСТ 34028-2016 (арматура)."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
+  <link rel="stylesheet" href="./style.css?v=2.0">
+  <script>
+    (function(){
+      var q=new URLSearchParams(location.search);
+      if(q.get('embed')==='1'){
+        var r=document.documentElement;
+        r.classList.add('is-embed');
+        if(q.get('theme')==='light')r.classList.add('theme-light');
+        if(q.get('price')==='0')r.classList.add('hide-price');
+        if(q.get('surface')==='0')r.classList.add('hide-surface');
+        if(q.get('info')==='0')r.classList.add('hide-info');
+        if(q.get('svg')==='0')r.classList.add('hide-svg');
+        if(q.get('qty')==='0')r.classList.add('hide-qty');
+        if(q.get('spec')==='0')r.classList.add('hide-spec');
+        var ac=q.get('accent')||'';
+        if(/^[0-9a-f]{6}$/i.test(ac)){
+          r.style.setProperty('--accent','#'+ac);
+          r.style.setProperty('--accent-2','#'+ac);
+        }
+        var bg=q.get('bg')||'';
+        if(/^[0-9a-f]{6}$/i.test(bg))r.style.setProperty('--bg','#'+bg);
+        var rad=parseInt(q.get('radius')||'',10);
+        if(!isNaN(rad)&&rad>=0&&rad<=24)r.style.setProperty('--radius',rad+'px');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;">
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge" id="i18nBadge">WEB TOOLS • METAL CALCULATOR</span>
+          </div>
+        </a>
+      </div>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="headerNav">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+      <div class="header-right-area" id="headerNav"></div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Print-only brand header -->
+      <div class="print-brand-header" aria-hidden="true">
+        <div class="print-brand-left">
+          <img src="/favicon.svg" alt="KRAY DIGITAL" width="36" height="36">
+          <div>
+            <div class="print-brand-name">KRAY <span>DIGITAL</span></div>
+            <div class="print-brand-sub" id="printBrandSub">Специфікація металопрокату</div>
+          </div>
+        </div>
+        <div class="print-brand-url" id="printBrandDate"></div>
+      </div>
+
+      <section class="hero-header">
+        <div>
+          <h1 id="i18nTitle">Калькулятор ваги металопрокату онлайн — розрахунок маси та довжини</h1>
+          <p class="hero-subtitle" id="i18nSubtitle">Оберіть профіль і марку матеріалу, задайте розміри — отримайте точну теоретичну вагу, метраж, площу поверхні під фарбування та орієнтовну вартість партії.</p>
+        </div>
+        <div class="format-badges">
+          <span class="fmt-pill" id="i18nPillProfiles">10 профілів</span>
+          <span class="fmt-pill" id="i18nPillMetals">8 металів</span>
+          <span class="fmt-pill" id="i18nPillStds">ГОСТ / ДСТУ / EN</span>
+          <button type="button" class="btn-embed-open" id="btnOpenEmbed">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span id="i18nBtnEmbed">Вбудувати на сайт</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Material & Global Params Bar -->
+      <section class="panel-card material-bar">
+        <div class="mat-field">
+          <label for="materialSelect" id="i18nMaterialLbl">Матеріал / Метал</label>
+          <select id="materialSelect" class="mc-select"></select>
+        </div>
+        <div class="mat-density-pill" id="densityPill">7 850 кг/м³</div>
+        <div class="mat-field mat-price-field">
+          <label for="priceInput" id="i18nPriceLbl">Ціна (необов'язково)</label>
+          <div class="price-input-group">
+            <input type="number" id="priceInput" class="mc-input" min="0" step="0.01" placeholder="0">
+            <select id="priceUnitSelect" class="mc-select price-unit-select" aria-label="Одиниця ціни">
+              <option value="kg">₴/кг</option>
+              <option value="ton">₴/т</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Calculator Grid -->
+      <section class="calc-grid">
+        <!-- Left: Profile Selector -->
+        <aside class="panel-card profile-panel">
+          <h2 class="panel-label" id="i18nTypeTitle">Тип прокату</h2>
+          <div class="profile-grid" id="profileGrid" role="tablist" aria-label="Тип прокату"></div>
+        </aside>
+
+        <!-- Right: Active Calculator -->
+        <section class="panel-card work-panel">
+          <div class="work-header">
+            <div>
+              <h2 class="work-title" id="activeProfileTitle">Кутник</h2>
+              <div class="work-sub" id="activeProfileStandards">ГОСТ 8509-93, EN 10056</div>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="btnResetInputs">↺ <span id="i18nBtnReset">Скинути</span></button>
+          </div>
+
+          <div class="diagram-inputs-grid">
+            <div class="svg-stage" id="svgStage" aria-hidden="true"></div>
+            <div class="dims-form" id="dimsForm"></div>
+          </div>
+
+          <!-- Bidirectional Length / Weight / Quantity Bar -->
+          <div class="calc-bar">
+            <div class="calc-field">
+              <label for="lengthInput" id="i18nLenLbl">Довжина (м)</label>
+              <input type="number" id="lengthInput" class="mc-input mono" min="0" step="any" value="" placeholder="0">
+            </div>
+            <div class="calc-swap-icon" aria-hidden="true">⇄</div>
+            <div class="calc-field">
+              <label for="weightInput" id="i18nWeightLbl">Вага (кг)</label>
+              <input type="number" id="weightInput" class="mc-input mono" min="0" step="any" value="" placeholder="0">
+            </div>
+            <div class="calc-field qty-field">
+              <label for="qtyInput" id="i18nQtyLbl">К-сть (шт)</label>
+              <input type="number" id="qtyInput" class="mc-input mono" min="1" step="1" value="" placeholder="1">
+            </div>
+            <button type="button" id="btnCalculate" class="mc-submit-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span id="i18nBtnCalc">В специфікацію</span>
+            </button>
+          </div>
+
+          <div class="calc-hint" id="i18nCalcHint">Розрахунок працює автоматично. Натисніть «В специфікацію» або Enter, щоб додати позицію в таблицю нижче.</div>
+
+          <!-- Instant Output Cards -->
+          <div class="result-grid" id="resultGrid">
+            <div class="res-box is-primary">
+              <div class="res-lbl" id="i18nResTotalW">Загальна вага</div>
+              <div class="res-val mono" id="resTotalWeight">0.00 кг</div>
+              <div class="res-sub mono" id="resTotalTons">0.000 т</div>
+            </div>
+            <div class="res-box">
+              <div class="res-lbl" id="i18nResUnitW">Вага 1 м</div>
+              <div class="res-val mono" id="resPerMeter">0.00 кг/м</div>
+              <div class="res-sub mono" id="resPerPiece">1 шт: 0.00 кг</div>
+            </div>
+            <div class="res-box">
+              <div class="res-lbl" id="i18nResTotalL">Загальна довжина</div>
+              <div class="res-val mono" id="resTotalLength">0.00 м</div>
+              <div class="res-sub mono" id="resSurfaceArea">Площа: — м²</div>
+            </div>
+            <div class="res-box" id="resCostBox">
+              <div class="res-lbl" id="i18nResCost">Орієнтовна вартість</div>
+              <div class="res-val mono" id="resTotalCost">—</div>
+              <div class="res-sub mono" id="resCostHint">Вкажіть ціну вище</div>
+            </div>
+          </div>
+
+          <!-- Dynamic Standards & Steel Grades Card -->
+          <div class="info-card" id="profileInfoCard">
+            <div class="info-row"><strong id="i18nStdLabel">Стандарти (ГОСТ, ДСТУ, DIN, EN):</strong> <span id="infoStandards">—</span></div>
+            <div class="info-row"><strong id="i18nGradesLabel">Можливі марки сталей / сплавів:</strong> <span id="infoGrades">—</span></div>
+            <div class="info-row info-formula"><strong id="i18nFormulaLabel">Формула / метод:</strong> <span id="infoFormula">—</span></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- History / Specification Table -->
+      <section class="panel-card history-card" id="historyCard" hidden>
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="i18nHistoryTitle">📋 Специфікація та історія розрахунків</h2>
+            <div class="details-hint" id="i18nHistoryHint">Кожен розрахунок додається у список і зберігається локально у вашому браузері</div>
+          </div>
+          <div class="history-actions">
+            <button type="button" class="btn-ghost btn-sm" id="btnCopyCsv">📄 <span id="i18nBtnCsv">Копіювати CSV</span></button>
+            <button type="button" class="btn-ghost btn-sm" id="btnPrintPdf">🖨️ <span id="i18nBtnPdf">Друк / PDF</span></button>
+            <button type="button" class="btn-ghost btn-sm btn-danger-ghost" id="btnClearHistory">🗑️ <span id="i18nBtnClear">Очистити</span></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="history-table" id="historyTable">
+            <thead>
+              <tr>
+                <th id="thMat">Матеріал</th>
+                <th id="thProf">Профіль</th>
+                <th id="thParams">Параметри</th>
+                <th id="thQty">Шт</th>
+                <th id="thLen">Довжина</th>
+                <th id="thWeight">Вага</th>
+                <th id="thCost">Вартість</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+            <tfoot id="historyFoot" hidden>
+              <tr>
+                <td colspan="3" id="i18nTotalRow">Разом по специфікації:</td>
+                <td class="mono" id="totQty">0</td>
+                <td class="mono" id="totLen">0.00 м</td>
+                <td class="mono" id="totWeight">0.00 кг</td>
+                <td class="mono" id="totCost">—</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="history-empty" id="historyEmpty">Поки порожньо — натисніть «В специфікацію», щоб додати позицію.</div>
+      </section>
+
+      <!-- Embed-only tiny KD badge link (inside cross-origin iframe) -->
+      <div class="embed-brand-bar" id="embedBrandBar">
+        <a href="https://kray-digital.pp.ua/metal-calculator/" id="embedBrandLink" target="_blank" rel="noopener" title="KD" aria-label="KD">
+          <img src="/favicon.svg" alt="KD" width="16" height="16">
+        </a>
+      </div>
+
+      <!-- SEO Info Blocks -->
+      <section class="seo-section">
+        <div class="panel-card seo-card">
+          <h2 id="i18nSeoH2">Як користуватися онлайн калькулятором металопрокату</h2>
+          <p class="seo-lead" id="i18nSeoLead">Сервіс розраховує теоретичну масу фасонного, сортового, листового та трубного прокату прямо в браузері без реєстрації. Для швелера, двотавра, арматури, труб ВГП та листів ПВЛ/рифленого використовуються нормативні таблиці, для решти — точні геометричні формули з урахуванням густини сплаву.</p>
+          <div class="seo-grid">
+            <div class="seo-col">
+              <h3 id="i18nSeoC1T">📐 Густина популярних металів</h3>
+              <p id="i18nSeoC1P">Чорна сталь — 7850 кг/м³, оцинкована сталь — 8085.5 кг/м³ (+3%), нержавіюча сталь — 7950 кг/м³, алюміній — 2700 кг/м³, чавун — 7200 кг/м³, титан — 4505 кг/м³, латунь — 8500 кг/м³, мідь — 8960 кг/м³.</p>
+            </div>
+            <div class="seo-col">
+              <h3 id="i18nSeoC2T">🔄 Прямий і зворотний розрахунок</h3>
+              <p id="i18nSeoC2P">Потрібно знати вагу за метражем? Заповніть «Довжина (м)». Маєте обмеження за тоннажем чи вантажем? Заповніть «Вага (кг)» — калькулятор миттєво поверне довжину.</p>
+            </div>
+            <div class="seo-col">
+              <h3 id="i18nSeoC3T">📋 Зручна специфікація</h3>
+              <p id="i18nSeoC3P">Формуйте перелік позицій для закупівлі: автоматично підраховується загальна кількість, метраж, маса (кг і тонни) та вартість. Дані експортуються в CSV або PDF.</p>
+            </div>
+          </div>
+          <p class="seo-disclaimer" id="i18nDisclaimer">* Усі розрахунки є теоретичними. Фактична вага прокату може відрізнятися на ±3–8% залежно від допусків виробника та марки сталі.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="embedModal" class="mc-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="i18nEmbedTitle">
+    <div class="mc-modal-card mc-modal-wide">
+      <button type="button" class="mc-modal-close" id="btnCloseEmbed" aria-label="Close">×</button>
+      <h3 class="mc-modal-title" id="i18nEmbedTitle">Налаштування та вбудовування на сайт</h3>
+      <p class="mc-modal-desc" id="i18nEmbedDesc">Налаштуйте тему, кольори та видимі блоки під дизайн вашого сайту. Мініатюрний логотип KD із посиланням вбудований всередину фрейма — його неможливо прибрати плагінами чи скриптами.</p>
+
+      <div class="embed-cfg-grid">
+        <div class="embed-cfg-controls">
+          <div class="cfg-row-2">
+            <div class="cfg-group">
+              <label id="i18nEmbedLangLbl">Мова</label>
+              <div class="embed-lang-pills" id="embedLangPills">
+                <button type="button" class="embed-lang-btn is-active" data-elang="uk">UK</button>
+                <button type="button" class="embed-lang-btn" data-elang="ru">RU</button>
+                <button type="button" class="embed-lang-btn" data-elang="en">EN</button>
+              </div>
+            </div>
+            <div class="cfg-group">
+              <label id="i18nCfgThemeLbl">Тема</label>
+              <div class="embed-lang-pills" id="cfgThemePills">
+                <button type="button" class="embed-lang-btn is-active" data-etheme="dark" id="i18nCfgDark">Темна</button>
+                <button type="button" class="embed-lang-btn" data-etheme="light" id="i18nCfgLight">Світла</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <label id="i18nCfgAccentLbl">Акцентний колір</label>
+            <div class="cfg-color-row">
+              <button type="button" class="cfg-swatch is-active" data-accent="22d3ee" style="background:#22d3ee" aria-label="Cyan"></button>
+              <button type="button" class="cfg-swatch" data-accent="3b82f6" style="background:#3b82f6" aria-label="Blue"></button>
+              <button type="button" class="cfg-swatch" data-accent="f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
+              <button type="button" class="cfg-swatch" data-accent="10b981" style="background:#10b981" aria-label="Emerald"></button>
+              <button type="button" class="cfg-swatch" data-accent="f97316" style="background:#f97316" aria-label="Orange"></button>
+              <button type="button" class="cfg-swatch" data-accent="ef4444" style="background:#ef4444" aria-label="Red"></button>
+              <input type="color" id="cfgAccentPicker" class="cfg-color-picker" value="#22d3ee" title="Custom accent color">
+            </div>
+          </div>
+
+          <div class="cfg-row-2">
+            <div class="cfg-group">
+              <label id="i18nCfgBgLbl">Фон (опціонально)</label>
+              <div class="cfg-color-row">
+                <input type="color" id="cfgBgPicker" class="cfg-color-picker" value="#080d18" title="Custom background">
+                <button type="button" class="btn-ghost btn-sm" id="cfgBgReset">↺ Авто</button>
+              </div>
+            </div>
+            <div class="cfg-group">
+              <label for="cfgRadius" id="i18nCfgRadiusLbl">Радіус кутів: <b id="cfgRadiusVal">16px</b></label>
+              <input type="range" id="cfgRadius" min="0" max="24" step="2" value="16" class="cfg-range">
+            </div>
+          </div>
+
+          <div class="cfg-row-3">
+            <div class="cfg-group">
+              <label for="cfgProfile" id="i18nCfgProfLbl">Стартовий профіль</label>
+              <select id="cfgProfile" class="mc-select cfg-select"></select>
+            </div>
+            <div class="cfg-group">
+              <label for="cfgMaterial" id="i18nCfgMatLbl">Стартовий метал</label>
+              <select id="cfgMaterial" class="mc-select cfg-select"></select>
+            </div>
+            <div class="cfg-group">
+              <label for="cfgCurrency" id="i18nCfgCurLbl">Валюта</label>
+              <select id="cfgCurrency" class="mc-select cfg-select">
+                <option value="auto">Авто</option>
+                <option value="₴">₴ (UAH)</option>
+                <option value="$">$ (USD)</option>
+                <option value="€">€ (EUR)</option>
+                <option value="zł">zł (PLN)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <label id="i18nCfgVisLbl">Відображення блоків</label>
+            <div class="cfg-checks-grid">
+              <label class="cfg-chk"><input type="checkbox" id="cfgShowPrice" checked> <span id="i18nCfgChkPrice">Ціна та вартість</span></label>
+              <label class="cfg-chk"><input type="checkbox" id="cfgShowQty" checked> <span id="i18nCfgChkQty">Кількість (шт)</span></label>
+              <label class="cfg-chk"><input type="checkbox" id="cfgShowSurface" checked> <span id="i18nCfgChkSurf">Площа поверхні</span></label>
+              <label class="cfg-chk"><input type="checkbox" id="cfgShowInfo" checked> <span id="i18nCfgChkInfo">Стандарти / формула</span></label>
+              <label class="cfg-chk"><input type="checkbox" id="cfgShowSvg" checked> <span id="i18nCfgChkSvg">SVG-креслення</span></label>
+              <label class="cfg-chk"><input type="checkbox" id="cfgShowSpec" checked> <span id="i18nCfgChkSpec">Специфікація / PDF</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="embed-cfg-preview-col">
+          <div class="cfg-preview-head">
+            <span id="i18nCfgPreviewLbl">Попередній перегляд</span>
+            <button type="button" class="btn-ghost btn-sm" id="btnCfgResetAll">↺ <span id="i18nCfgReset">Скинути стиль</span></button>
+          </div>
+          <div class="cfg-preview-frame-wrap" id="cfgPreviewWrap">
+            <iframe id="cfgPreviewFrame" class="cfg-preview-frame" title="Embed preview"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <textarea id="embedCodeBox" class="embed-code-box mono" rows="4" readonly spellcheck="false" aria-label="Embed code"></textarea>
+      <div class="embed-modal-actions">
+        <button type="button" class="mc-submit-btn" id="btnCopyEmbed">
+          <span id="i18nBtnCopyEmbed">Копіювати код</span>
+        </button>
+        <button type="button" class="btn-ghost" id="btnCloseEmbed2"><span id="i18nBtnCloseEmbed">Закрити</span></button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"></footer>
+  <div id="mcToast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    if (!document.documentElement.classList.contains('is-embed')) {
+      ['/shared/tools-menu.js?v=1.8', '/shared/site-footer.js?v=1.1'].forEach(function (src) {
+        var s = document.createElement('script'); s.defer = true; s.src = src; document.body.appendChild(s);
+      });
+    }
+  </script>
+  <script defer src="./app.js?v=2.1"></script>
+</body>
+</html>

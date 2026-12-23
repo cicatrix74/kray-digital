@@ -3676,7 +3676,7 @@
         : approachFrom;
       const pulseHtml = isStaticEvent ? '' : '<span class="threat-pulse"></span>';
       const marker = L.marker(startCoords, {
-        zIndexOffset: isStaticEvent ? 950 : 900,
+        zIndexOffset: isStaticEvent ? 895 : 955,
         icon: L.divIcon({
           className: 'threat-icon-box',
           html: `<div class="threat-marker-wrap ${isEntering ? 'is-entering ' : ''}${isBallistic ? 'threat-ballistic' : (isBanderol ? 'threat-banderol' : (isMissile ? 'threat-missile' : (isJetKab ? 'threat-jet-kab' : (isKab ? 'threat-kab' : (isRecon ? 'threat-recon' : (isJetDrone ? 'threat-jet-drone' : 'threat-drone'))))))}">${pulseHtml}${svgHtml}</div>`,

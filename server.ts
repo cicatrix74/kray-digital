@@ -4125,6 +4125,7 @@ const TOOL_ROUTE_DIRS: [string, string][] = [
   ['code-online', 'public/code-online'],
   ['timer-generator', 'public/timer-generator'],
   ['url-shortener', 'public/url-shortener'],
+  ['metal-calculator', 'public/metal-calculator'],
 ];
 
 for (const [slug, relDir] of TOOL_ROUTE_DIRS) {
@@ -4922,6 +4923,113 @@ function analyzeHtmlSiteAudit(
   };
 }
 
+async function checkExternalLinksFromHtml(html: string, finalUrl: string, ua: string) {
+  let pageHostNorm = '';
+  try {
+    pageHostNorm = new URL(finalUrl).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return { totalFound: 0, uniqueHosts: [], checkedCount: 0, dofollowCount: 0, nofollowCount: 0, okCount: 0, redirectCount: 0, brokenCount: 0, blockedCount: 0, items: [] };
+  }
+  type ExtRec = { url: string; host: string; anchor: string; occurrences: number; nofollow: boolean; sponsored: boolean; ugc: boolean; targetBlank: boolean; unsafeBlank: boolean };
+  const extMap = new Map<string, ExtRec>();
+  const anchorTags = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
+  for (const block of anchorTags) {
+    const openMatch = /^<a\b[^>]*>/i.exec(block);
+    const open = openMatch ? openMatch[0] : '';
+    const rawHref = getAttr(open, 'href').trim();
+    if (!rawHref || rawHref.startsWith('#') || /^(javascript|mailto|tel|data|sms|viber|tg):/i.test(rawHref)) continue;
+    try {
+      const resolved = new URL(rawHref, finalUrl);
+      if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') continue;
+      const hNorm = resolved.hostname.toLowerCase().replace(/^www\./, '');
+      if (!hNorm || hNorm === pageHostNorm) continue;
+      resolved.hash = '';
+      const cleanUrl = resolved.toString();
+      const rel = getAttr(open, 'rel').toLowerCase();
+      const nofollow = /\bnofollow\b/.test(rel);
+      const sponsored = /\bsponsored\b/.test(rel);
+      const ugc = /\bugc\b/.test(rel);
+      const targetBlank = getAttr(open, 'target').toLowerCase() === '_blank';
+      const unsafeBlank = targetBlank && !rel.includes('noopener') && !rel.includes('noreferrer');
+      const existing = extMap.get(cleanUrl);
+      if (existing) {
+        existing.occurrences += 1;
+        if (unsafeBlank) existing.unsafeBlank = true;
+        continue;
+      }
+      const altM = /<img\b[^>]*\balt\s*=\s*["']([^"']+)["']/i.exec(block);
+      const anchor = (stripTags(block) || getAttr(open, 'aria-label') || getAttr(open, 'title') || (altM ? altM[1] : '')).replace(/\s+/g, ' ').trim().slice(0, 60);
+      extMap.set(cleanUrl, { url: cleanUrl, host: hNorm, anchor, occurrences: 1, nofollow, sponsored, ugc, targetBlank, unsafeBlank });
+    } catch {}
+  }
+  const allEntries = Array.from(extMap.values());
+  const hostSet = new Set(allEntries.map((e) => e.host));
+  const capped = allEntries.slice(0, 50);
+  const MAX_CHECK = 16;
+
+  const checkOne = async (rec: ExtRec) => {
+    try {
+      const parsed = new URL(rec.url);
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || isBlockedAuditHost(parsed.hostname)) {
+        return { ...rec, status: 0, state: 'blocked' as const, redirectTo: '', ms: 0 };
+      }
+    } catch {
+      return { ...rec, status: 0, state: 'broken' as const, redirectTo: '', ms: 0 };
+    }
+    const runFetch = async (method: 'HEAD' | 'GET') => {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4500);
+      const start = Date.now();
+      try {
+        const r = await fetch(rec.url, { method, redirect: 'manual', signal: ctrl.signal, headers: { 'User-Agent': ua, Accept: 'text/html,*/*;q=0.5' } });
+        const ms = Date.now() - start;
+        if (method === 'GET') { try { r.body?.cancel?.().catch(() => {}); } catch {} }
+        return { status: r.status, loc: r.headers.get('location') || '', ms };
+      } finally { clearTimeout(t); }
+    };
+    try {
+      let res = await runFetch('HEAD');
+      if ([400, 405, 406, 501].includes(res.status)) res = await runFetch('GET');
+      const status = res.status;
+      let redirectTo = '';
+      if (status >= 300 && status < 400 && res.loc) {
+        try { redirectTo = new URL(res.loc, rec.url).toString(); } catch { redirectTo = res.loc; }
+      }
+      const state: 'ok' | 'redirect' | 'blocked' | 'broken' =
+        status >= 200 && status < 300 ? 'ok'
+          : status >= 300 && status < 400 ? 'redirect'
+          : [401, 403, 429, 999].includes(status) ? 'blocked'
+          : 'broken';
+      return { ...rec, status, state, redirectTo, ms: res.ms };
+    } catch {
+      return { ...rec, status: 0, state: 'broken' as const, redirectTo: '', ms: 0 };
+    }
+  };
+
+  const toCheck = capped.slice(0, MAX_CHECK);
+  const unchecked = capped.slice(MAX_CHECK).map((r) => ({ ...r, status: -1, state: 'unchecked' as const, redirectTo: '', ms: 0 }));
+  const checkedItems: Array<ExtRec & { status: number; state: 'ok' | 'redirect' | 'blocked' | 'broken' | 'unchecked'; redirectTo: string; ms: number }> = [];
+  for (let i = 0; i < toCheck.length; i += 4) {
+    const batch = await Promise.all(toCheck.slice(i, i + 4).map((rec) => checkOne(rec)));
+    checkedItems.push(...batch);
+  }
+  const items = [...checkedItems, ...unchecked];
+  const order = { broken: 0, redirect: 1, blocked: 2, ok: 3, unchecked: 4 };
+  items.sort((a, b) => order[a.state] - order[b.state] || a.host.localeCompare(b.host));
+  return {
+    totalFound: allEntries.length,
+    uniqueHosts: Array.from(hostSet).slice(0, 30),
+    checkedCount: checkedItems.length,
+    dofollowCount: allEntries.filter((x) => !x.nofollow && !x.sponsored && !x.ugc).length,
+    nofollowCount: allEntries.filter((x) => x.nofollow || x.sponsored || x.ugc).length,
+    okCount: checkedItems.filter((x) => x.state === 'ok').length,
+    redirectCount: checkedItems.filter((x) => x.state === 'redirect').length,
+    brokenCount: checkedItems.filter((x) => x.state === 'broken').length,
+    blockedCount: checkedItems.filter((x) => x.state === 'blocked').length,
+    items,
+  };
+}
+
 function getApexDomain(hostname: string): string {
   const clean = String(hostname || '').toLowerCase().replace(/^www\./, '');
   const parts = clean.split('.').filter(Boolean);
@@ -5402,11 +5510,12 @@ async function runSiteAudit(rawUrl: string, force = false) {
       }
       return false;
     };
-    const [robotsOk, sitemapOk, dnsInfo, reputation] = await Promise.all([
+    const [robotsOk, sitemapOk, dnsInfo, reputation, externalLinksCheck] = await Promise.all([
       checkSmall(`${origin}/robots.txt`),
       checkSmall(`${origin}/sitemap.xml`),
       fetchSiteDnsInfo(finalParsed.hostname),
       fetchDomainReputation(getApexDomain(finalParsed.hostname.toLowerCase())),
+      checkExternalLinksFromHtml(html, finalParsed.toString(), ua),
     ]);
     const tech = detectTechStack(html, resp.headers);
 
@@ -5422,6 +5531,7 @@ async function runSiteAudit(rawUrl: string, force = false) {
         robotsOk,
         sitemapOk,
       ),
+      externalLinksCheck,
       dns: dnsInfo,
       tech,
       reputation,

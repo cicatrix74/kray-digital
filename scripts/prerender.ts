@@ -444,6 +444,23 @@ const TOOL_PAGES: ToolSeoEntry[] = [
     },
   },
   {
+    slug: 'metal-calculator',
+    meta: {
+      uk: {
+        title: 'Калькулятор ваги металопрокату онлайн — розрахунок маси',
+        description: 'Безкоштовний онлайн калькулятор ваги металопрокату: кутник, лист (гладкий, рифлений, ПВЛ), труба кругла та ВГП (ДУ), профільна труба, круг, квадрат, шестигранник, швелер (ГОСТ, UPE, UPN), двотавр (ГОСТ, IPE, IPN, HEA, HEB, HEM) та арматура.',
+      },
+      ru: {
+        title: 'Калькулятор веса металлопроката онлайн — расчёт массы',
+        description: 'Бесплатный онлайн калькулятор веса металлопроката: уголок, лист (гладкий, рифлёный, ПВЛ), труба круглая и ВГП (ДУ), профильная труба, круг, квадрат, шестигранник, швеллер (ГОСТ, UPE, UPN), двутавр (ГОСТ, IPE, IPN, HEA, HEB, HEM) и арматура.',
+      },
+      en: {
+        title: 'Online Metal Weight Calculator — Mass, Length & Cost',
+        description: 'Free online rolled metal weight calculator: angle, sheet (plain, checkered, expanded), round & DN pipe, square/rectangular tube, round/square/hex bar, channel (GOST, UPE, UPN), I-beam (GOST, IPE, IPN, HEA, HEB, HEM), and rebar.',
+      },
+    },
+  },
+  {
     slug: 'cabinet',
     meta: {
       uk: {
@@ -818,6 +835,7 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
         { slug: 'url-shortener', uk: 'Скорочувач посилань', ru: 'Сокращатель ссылок', en: 'URL Shortener' },
         { slug: 'text-cleaner', uk: 'Очищувач тексту', ru: 'Очиститель текста', en: 'Text Cleaner' },
         { slug: 'site-audit', uk: 'Аналіз сайту (1–100)', ru: 'Анализ сайта (1–100)', en: 'Website Audit' },
+        { slug: 'metal-calculator', uk: 'Калькулятор металу', ru: 'Калькулятор металла', en: 'Metal Calculator' },
       ];
       const navTitle =
         v.lang === 'ru'

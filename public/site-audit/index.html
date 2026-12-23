@@ -69,7 +69,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=2.2">
+  <link rel="stylesheet" href="./style.css?v=2.5">
 </head>
 <body>
   <header class="site-header">
@@ -257,6 +257,25 @@
           <div id="codeIssuesList" class="code-issues-list"></div>
         </section>
 
+        <section class="panel-card" id="externalLinksCard" hidden>
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="i18nElinksTitle">🌐 Зовнішні посилання (на інші сайти)</h2>
+              <div class="details-hint" id="i18nElinksHint">Знайдено 0 зовнішніх посилань</div>
+            </div>
+            <div class="code-issues-pills" id="externalLinksPills"></div>
+          </div>
+          <div class="filter-pills ilinks-filters" id="externalLinksFilters">
+            <button type="button" class="filter-btn is-active" data-elink-filter="all" id="i18nElinksAll">Усі</button>
+            <button type="button" class="filter-btn" data-elink-filter="dofollow" id="i18nElinksDofollow">dofollow</button>
+            <button type="button" class="filter-btn" data-elink-filter="nofollow" id="i18nElinksNofollow">nofollow</button>
+            <button type="button" class="filter-btn" data-elink-filter="broken" id="i18nElinksBroken">Биті</button>
+            <button type="button" class="filter-btn" data-elink-filter="redirect" id="i18nElinksRedir">Редиректи</button>
+            <button type="button" class="filter-btn" data-elink-filter="ok" id="i18nElinksOk">OK</button>
+          </div>
+          <div id="externalLinksList" class="ilinks-list"></div>
+        </section>
+
         <section class="panel-card" id="detailsSection">
           <div class="section-head">
             <div>
@@ -294,12 +313,12 @@
             <div class="lead-field">
               <label for="leadName" id="i18nLeadNameLbl">Ваше ім'я *</label>
               <input type="text" id="leadName" autocomplete="off" placeholder="Олександр">
-              <div class="lead-err" id="leadNameErr" hidden></div>
+              <div class="lead-err" id="leadNameErr" role="tooltip" hidden></div>
             </div>
             <div class="lead-field">
               <label for="leadContact" id="i18nLeadContactLbl">Телефон / Telegram / Email *</label>
               <input type="text" id="leadContact" autocomplete="off" placeholder="+380..., @username або email">
-              <div class="lead-err" id="leadContactErr" hidden></div>
+              <div class="lead-err" id="leadContactErr" role="tooltip" hidden></div>
             </div>
             <div class="lead-field">
               <label for="leadComment" id="i18nLeadCommentLbl">Коментар (необов'язково)</label>
@@ -307,7 +326,8 @@
             </div>
             <div class="lead-form-err" id="leadFormErr" hidden></div>
             <button type="submit" class="lead-submit-btn" id="leadSubmitBtn">
-              <span id="i18nLeadSubmit">🚀 Надіслати заявку</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
+              <span id="i18nLeadSubmit">Надіслати заявку</span>
             </button>
           </form>
 
@@ -426,8 +446,8 @@
   <footer class="site-footer"></footer>
   <div id="auditToast" class="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="/shared/tools-menu.js?v=1.7"></script>
+  <script defer src="/shared/tools-menu.js?v=1.8"></script>
   <script defer src="/shared/site-footer.js"></script>
-  <script defer src="./app.js?v=2.4"></script>
+  <script defer src="./app.js?v=2.7"></script>
 </body>
 </html>

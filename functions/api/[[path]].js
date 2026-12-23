@@ -4702,6 +4702,7 @@ function deduplicateAddressResults(items) {
       const anchorTags = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
       let unsafeBlankLinks = 0, emptyControls = 0;
       let internalLinksCount = 0, externalLinksCount = 0;
+      const extLinkMapCF = new Map();
       const pageHostNorm = finalParsed.hostname.toLowerCase().replace(/^www\./, '');
       for (const block of anchorTags) {
         const openMatch = /^<a\b[^>]*>/i.exec(block);
@@ -4712,8 +4713,28 @@ function deduplicateAddressResults(items) {
             const resolved = new URL(rawHref, finalUrl);
             if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
               const hNorm = resolved.hostname.toLowerCase().replace(/^www\./, '');
-              if (pageHostNorm && hNorm === pageHostNorm) internalLinksCount += 1;
-              else externalLinksCount += 1;
+              if (pageHostNorm && hNorm === pageHostNorm) {
+                internalLinksCount += 1;
+              } else {
+                externalLinksCount += 1;
+                resolved.hash = '';
+                const cleanUrl = resolved.toString();
+                const rel = getAttrCF(open, 'rel').toLowerCase();
+                const nofollow = /\bnofollow\b/.test(rel);
+                const sponsored = /\bsponsored\b/.test(rel);
+                const ugc = /\bugc\b/.test(rel);
+                const targetBlank = getAttrCF(open, 'target').toLowerCase() === '_blank';
+                const unsafeBlank = targetBlank && !rel.includes('noopener') && !rel.includes('noreferrer');
+                const existing = extLinkMapCF.get(cleanUrl);
+                if (existing) {
+                  existing.occurrences += 1;
+                  if (unsafeBlank) existing.unsafeBlank = true;
+                } else {
+                  const altM = /<img\b[^>]*\balt\s*=\s*["']([^"']+)["']/i.exec(block);
+                  const anchor = (stripTagsCF(block) || getAttrCF(open, 'aria-label') || getAttrCF(open, 'title') || (altM ? altM[1] : '')).replace(/\s+/g, ' ').trim().slice(0, 60);
+                  extLinkMapCF.set(cleanUrl, { url: cleanUrl, host: hNorm, anchor, occurrences: 1, nofollow, sponsored, ugc, targetBlank, unsafeBlank });
+                }
+              }
             }
           } catch {}
         }
@@ -4966,6 +4987,68 @@ function deduplicateAddressResults(items) {
       };
       const codeIssues = inspectCodeCF(html);
 
+      const externalLinksCheck = await (async () => {
+        const allEntries = Array.from(extLinkMapCF.values());
+        const hostSet = new Set(allEntries.map((e) => e.host));
+        const capped = allEntries.slice(0, 50);
+        const MAX_CHECK = 16;
+        const ua = 'Mozilla/5.0 (compatible; KrayDigitalAudit/1.0; +https://kray-digital.pp.ua/site-audit/)';
+        const checkOne = async (rec) => {
+          try {
+            const parsed = new URL(rec.url);
+            if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || isBlockedHost(parsed.hostname)) {
+              return { ...rec, status: 0, state: 'blocked', redirectTo: '', ms: 0 };
+            }
+          } catch { return { ...rec, status: 0, state: 'broken', redirectTo: '', ms: 0 }; }
+          const runFetch = async (method) => {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 4500);
+            const start = Date.now();
+            try {
+              const r = await fetch(rec.url, { method, redirect: 'manual', signal: ctrl.signal, headers: { 'User-Agent': ua, Accept: 'text/html,*/*;q=0.5' } });
+              const ms = Date.now() - start;
+              if (method === 'GET') { try { r.body?.cancel?.().catch(() => {}); } catch {} }
+              return { status: r.status, loc: r.headers.get('location') || '', ms };
+            } finally { clearTimeout(t); }
+          };
+          try {
+            let res = await runFetch('HEAD');
+            if ([400, 405, 406, 501].includes(res.status)) res = await runFetch('GET');
+            const status = res.status;
+            let redirectTo = '';
+            if (status >= 300 && status < 400 && res.loc) {
+              try { redirectTo = new URL(res.loc, rec.url).toString(); } catch { redirectTo = res.loc; }
+            }
+            const state = status >= 200 && status < 300 ? 'ok' : (status >= 300 && status < 400 ? 'redirect' : ([401, 403, 429, 999].includes(status) ? 'blocked' : 'broken'));
+            return { ...rec, status, state, redirectTo, ms: res.ms };
+          } catch {
+            return { ...rec, status: 0, state: 'broken', redirectTo: '', ms: 0 };
+          }
+        };
+        const toCheck = capped.slice(0, MAX_CHECK);
+        const unchecked = capped.slice(MAX_CHECK).map((r) => ({ ...r, status: -1, state: 'unchecked', redirectTo: '', ms: 0 }));
+        const checkedItems = [];
+        for (let i = 0; i < toCheck.length; i += 4) {
+          const batch = await Promise.all(toCheck.slice(i, i + 4).map((rec) => checkOne(rec)));
+          checkedItems.push(...batch);
+        }
+        const items = [...checkedItems, ...unchecked];
+        const order = { broken: 0, redirect: 1, blocked: 2, ok: 3, unchecked: 4 };
+        items.sort((a, b) => order[a.state] - order[b.state] || a.host.localeCompare(b.host));
+        return {
+          totalFound: allEntries.length,
+          uniqueHosts: Array.from(hostSet).slice(0, 30),
+          checkedCount: checkedItems.length,
+          dofollowCount: allEntries.filter((x) => !x.nofollow && !x.sponsored && !x.ugc).length,
+          nofollowCount: allEntries.filter((x) => x.nofollow || x.sponsored || x.ugc).length,
+          okCount: checkedItems.filter((x) => x.state === 'ok').length,
+          redirectCount: checkedItems.filter((x) => x.state === 'redirect').length,
+          brokenCount: checkedItems.filter((x) => x.state === 'broken').length,
+          blockedCount: checkedItems.filter((x) => x.state === 'blocked').length,
+          items,
+        };
+      })();
+
       const payloadStr = JSON.stringify({
         success: true,
         url: target.toString(),
@@ -4982,6 +5065,7 @@ function deduplicateAddressResults(items) {
         imgCount: imgTags.length,
         internalLinksCount,
         externalLinksCount,
+        externalLinksCheck,
         scriptCount: allExternalScripts,
         styleCount,
         hasJsonLd,
