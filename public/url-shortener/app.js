@@ -476,7 +476,7 @@ const elParseInput = document.getElementById('parseInput');
 const elParsedOutput = document.getElementById('parsedOutput');
 
 function buildUtm() {
-  const base = (elUtmBase.value || '').trim() || 'https://kray-digital.pp.ua/';
+  const base = (elUtmBase.value || '').trim() || 'https://kraydigital.com/';
   try {
     const u = new URL(base);
     const pairs = [

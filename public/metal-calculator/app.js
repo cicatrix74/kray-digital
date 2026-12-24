@@ -14,14 +14,26 @@
     uk: {
       badge: 'WEB TOOLS • КАЛЬКУЛЯТОР МЕТАЛУ',
       pillProfiles: '10 профілів', pillMetals: '8 металів', pillStds: 'ГОСТ / ДСТУ / EN',
-      btnEmbed: 'Вбудувати на сайт', embedTitle: 'Налаштування та вбудовування на сайт',
+      btnEmbed: 'Вбудувати калькулятор на сайт', embedTitle: 'Налаштування та вбудовування на сайт',
       embedDesc: 'Налаштуйте тему, кольори та видимі блоки під дизайн вашого сайту. Мініатюрний логотип KD із посиланням вбудований всередину фрейма — його неможливо прибрати плагінами чи скриптами.',
       embedLangLbl: 'Мова', btnCopyEmbed: 'Копіювати код', btnCloseEmbed: 'Закрити',
       embedCopied: 'Код вбудовування скопійовано', embedNote: 'Калькулятор металопрокату',
-      cfgTheme: 'Тема', cfgDark: 'Темна', cfgLight: 'Світла', cfgAccent: 'Акцентний колір', cfgBg: 'Фон (опціонально)', cfgAuto: '↺ Авто',
+      cfgTheme: 'Тема', cfgDark: 'Темна', cfgLight: 'Світла', cfgAccent: 'Акцентний колір', cfgBg: 'Фон', cfgAuto: '↺ Авто',
       cfgRadius: 'Радіус кутів:', cfgProf: 'Стартовий профіль', cfgMat: 'Стартовий метал', cfgCur: 'Валюта',
       cfgVis: 'Відображення блоків', cfgChkPrice: 'Ціна та вартість', cfgChkQty: 'Кількість (шт)', cfgChkSurf: 'Площа поверхні',
       cfgChkInfo: 'Стандарти / формула', cfgChkSvg: 'SVG-креслення', cfgChkSpec: 'Специфікація / PDF',
+      cfgChkReset: 'Кнопка «Скинути»', cfgChkDensity: 'Плашка густини',
+      cfgTabStyle: 'Стиль', cfgTabDefaults: 'Параметри', cfgTabBlocks: 'Блоки',
+      cfgPresets: 'Готові стилі', cfgTrans: 'Прозорий', cfgPanel: 'Картки / Панелі', cfgText: 'Текст', cfgBorder: 'Рамки',
+      cfgFont: 'Шрифт', cfgCompact: 'Щільність', cfgOptNorm: 'Звичайна', cfgOptComp: 'Компакт',
+      cfgShadow: 'Тінь рамки', cfgOptShNone: 'Без тіні', cfgOptShSoft: "М'яка", cfgOptShStrong: 'Виразна', cfgFBorder: 'Бордер',
+      cfgLayout: 'Панель профілів', cfgLayLeft: 'Зліва (сітка)', cfgLayTop: 'Зверху (ряд)', cfgLayDrop: 'Список (компакт)',
+      cfgDefPrice: 'Стартова ціна', cfgPUnit: 'Од. ціни', cfgOptKg: 'За кг', cfgOptTon: 'За тонну', cfgLockPrice: 'Фікс',
+      cfgDefLen: 'Довжина за зам. (м)', cfgDefQty: 'Кількість за зам. (шт)',
+      cfgDec: 'Точність (знаків)', cfgSep: 'Роздільник дробу', cfgOptDot: 'Крапка (1.25)', cfgOptComma: 'Кома (1,25)',
+      cfgWidth: 'Ширина фрейма', cfgAlign: 'Вирівнювання', cfgOptLeft: 'Зліва', cfgOptCenter: 'По центру', cfgOptRight: 'Справа',
+      cfgAutoH: 'Авто-висота (JS)', cfgAllowProf: 'Дозволені профілі', cfgAllowMat: 'Дозволені метали', cfgAll: 'Усі',
+      cfgPresetMetal: 'Метал', cfgPresetGraphite: 'Графіт', cfgPresetInd: 'Індастріал', cfgPresetEco: 'Еко',
       cfgPreview: 'Попередній перегляд', cfgReset: 'Скинути стиль',
       priceUnitAria: 'Одиниця ціни',
       title: 'Калькулятор ваги металопрокату онлайн — розрахунок маси та довжини',
@@ -83,14 +95,26 @@
     ru: {
       badge: 'WEB TOOLS • КАЛЬКУЛЯТОР МЕТАЛЛА',
       pillProfiles: '10 профилей', pillMetals: '8 металлов', pillStds: 'ГОСТ / ДСТУ / EN',
-      btnEmbed: 'Встроить на сайт', embedTitle: 'Настройка и встраивание на сайт',
+      btnEmbed: 'Встроить калькулятор на сайт', embedTitle: 'Настройка и встраивание на сайт',
       embedDesc: 'Подберите тему, цвета и нужные блоки под дизайн вашего сайта. Миниатюрный логотип KD со ссылкой встроен внутрь фрейма — его невозможно убрать плагинами или скриптами.',
       embedLangLbl: 'Язык', btnCopyEmbed: 'Копировать код', btnCloseEmbed: 'Закрыть',
       embedCopied: 'Код встраивания скопирован', embedNote: 'Калькулятор металлопроката',
-      cfgTheme: 'Тема', cfgDark: 'Тёмная', cfgLight: 'Светлая', cfgAccent: 'Акцентный цвет', cfgBg: 'Фон (опционально)', cfgAuto: '↺ Авто',
+      cfgTheme: 'Тема', cfgDark: 'Тёмная', cfgLight: 'Светлая', cfgAccent: 'Акцентный цвет', cfgBg: 'Фон', cfgAuto: '↺ Авто',
       cfgRadius: 'Радиус углов:', cfgProf: 'Стартовый профиль', cfgMat: 'Стартовый металл', cfgCur: 'Валюта',
       cfgVis: 'Видимость блоков', cfgChkPrice: 'Цена и стоимость', cfgChkQty: 'Количество (шт)', cfgChkSurf: 'Площадь поверхности',
       cfgChkInfo: 'Стандарты / формула', cfgChkSvg: 'SVG-чертёж', cfgChkSpec: 'Спецификация / PDF',
+      cfgChkReset: 'Кнопка «Сбросить»', cfgChkDensity: 'Плашка плотности',
+      cfgTabStyle: 'Стиль', cfgTabDefaults: 'Параметры', cfgTabBlocks: 'Блоки',
+      cfgPresets: 'Готовые стили', cfgTrans: 'Прозрачный', cfgPanel: 'Карточки / Панели', cfgText: 'Текст', cfgBorder: 'Рамки',
+      cfgFont: 'Шрифт', cfgCompact: 'Плотность', cfgOptNorm: 'Обычная', cfgOptComp: 'Компакт',
+      cfgShadow: 'Тень рамки', cfgOptShNone: 'Без тени', cfgOptShSoft: 'Мягкая', cfgOptShStrong: 'Чёткая', cfgFBorder: 'Бордер',
+      cfgLayout: 'Панель профилей', cfgLayLeft: 'Слева (сетка)', cfgLayTop: 'Сверху (ряд)', cfgLayDrop: 'Список (компакт)',
+      cfgDefPrice: 'Стартовая цена', cfgPUnit: 'Ед. цены', cfgOptKg: 'За кг', cfgOptTon: 'За тонну', cfgLockPrice: 'Фикс',
+      cfgDefLen: 'Длина по умолч. (м)', cfgDefQty: 'Кол-во по умолч. (шт)',
+      cfgDec: 'Точность (знаков)', cfgSep: 'Разделитель дроби', cfgOptDot: 'Точка (1.25)', cfgOptComma: 'Запятая (1,25)',
+      cfgWidth: 'Ширина фрейма', cfgAlign: 'Выравнивание', cfgOptLeft: 'Слева', cfgOptCenter: 'По центру', cfgOptRight: 'Справа',
+      cfgAutoH: 'Авто-высота (JS)', cfgAllowProf: 'Доступные профили', cfgAllowMat: 'Доступные металлы', cfgAll: 'Все',
+      cfgPresetMetal: 'Металл', cfgPresetGraphite: 'Графит', cfgPresetInd: 'Индастриал', cfgPresetEco: 'Эко',
       cfgPreview: 'Предпросмотр', cfgReset: 'Сбросить стиль',
       priceUnitAria: 'Единица цены',
       title: 'Калькулятор веса металлопроката онлайн — расчёт массы и длины',
@@ -152,14 +176,26 @@
     en: {
       badge: 'WEB TOOLS • METAL WEIGHT CALCULATOR',
       pillProfiles: '10 profiles', pillMetals: '8 metals', pillStds: 'GOST / DSTU / EN',
-      btnEmbed: 'Embed widget', embedTitle: 'Customize & Embed Calculator',
+      btnEmbed: 'Embed calculator on site', embedTitle: 'Customize & Embed Calculator',
       embedDesc: 'Match theme, colors, and visible blocks to your site. The tiny KD link badge is built directly inside the iframe and cannot be removed by plugins or scripts.',
       embedLangLbl: 'Language', btnCopyEmbed: 'Copy code', btnCloseEmbed: 'Close',
       embedCopied: 'Embed code copied', embedNote: 'Metal Weight Calculator',
-      cfgTheme: 'Theme', cfgDark: 'Dark', cfgLight: 'Light', cfgAccent: 'Accent color', cfgBg: 'Background (optional)', cfgAuto: '↺ Auto',
+      cfgTheme: 'Theme', cfgDark: 'Dark', cfgLight: 'Light', cfgAccent: 'Accent color', cfgBg: 'Background', cfgAuto: '↺ Auto',
       cfgRadius: 'Corner radius:', cfgProf: 'Default profile', cfgMat: 'Default metal', cfgCur: 'Currency',
       cfgVis: 'Visible blocks', cfgChkPrice: 'Price & cost', cfgChkQty: 'Quantity (pcs)', cfgChkSurf: 'Surface area',
       cfgChkInfo: 'Standards / formula', cfgChkSvg: 'SVG diagram', cfgChkSpec: 'Specification / PDF',
+      cfgChkReset: 'Reset button', cfgChkDensity: 'Density pill',
+      cfgTabStyle: 'Style', cfgTabDefaults: 'Defaults', cfgTabBlocks: 'Blocks',
+      cfgPresets: 'Presets', cfgTrans: 'Transparent', cfgPanel: 'Cards / Panels', cfgText: 'Text', cfgBorder: 'Borders',
+      cfgFont: 'Font', cfgCompact: 'Density', cfgOptNorm: 'Normal', cfgOptComp: 'Compact',
+      cfgShadow: 'Frame shadow', cfgOptShNone: 'None', cfgOptShSoft: 'Soft', cfgOptShStrong: 'Strong', cfgFBorder: 'Border',
+      cfgLayout: 'Profiles layout', cfgLayLeft: 'Left (grid)', cfgLayTop: 'Top (row)', cfgLayDrop: 'Dropdown',
+      cfgDefPrice: 'Default price', cfgPUnit: 'Price unit', cfgOptKg: 'Per kg', cfgOptTon: 'Per ton', cfgLockPrice: 'Lock',
+      cfgDefLen: 'Default length (m)', cfgDefQty: 'Default qty (pcs)',
+      cfgDec: 'Decimals', cfgSep: 'Decimal mark', cfgOptDot: 'Dot (1.25)', cfgOptComma: 'Comma (1,25)',
+      cfgWidth: 'Frame width', cfgAlign: 'Alignment', cfgOptLeft: 'Left', cfgOptCenter: 'Center', cfgOptRight: 'Right',
+      cfgAutoH: 'Auto-height (JS)', cfgAllowProf: 'Allowed profiles', cfgAllowMat: 'Allowed metals', cfgAll: 'All',
+      cfgPresetMetal: 'Metal', cfgPresetGraphite: 'Graphite', cfgPresetInd: 'Industrial', cfgPresetEco: 'Eco',
       cfgPreview: 'Live preview', cfgReset: 'Reset style',
       priceUnitAria: 'Price unit',
       title: 'Online Metal Weight Calculator — Mass, Length & Cost',
@@ -370,10 +406,28 @@
   if (isEmbedMode && customCur && ['₴', '$', '€', 'zł'].includes(customCur)) {
     T.currency = customCur;
   }
+  const numDecRaw = isEmbedMode ? parseInt(urlParams.get('dec') || '', 10) : NaN;
+  const numDec = [1, 2, 3].includes(numDecRaw) ? numDecRaw : 2;
+  const decSep = isEmbedMode && urlParams.get('sep') === ',' ? ',' : '.';
+  const parseAllowed = (param, allItems) => {
+    if (!isEmbedMode) return allItems;
+    const raw = (urlParams.get(param) || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (!raw.length) return allItems;
+    const filtered = allItems.filter((item) => raw.includes(item.id));
+    return filtered.length ? filtered : allItems;
+  };
+  const VISIBLE_PROFILES = parseAllowed('profiles', PROFILES);
+  const VISIBLE_MATERIALS = parseAllowed('materials', MATERIALS);
   const initProfParam = urlParams.get('profile');
-  if (isEmbedMode && initProfParam && PROFILES.some((p) => p.id === initProfParam)) {
+  if (isEmbedMode && initProfParam && VISIBLE_PROFILES.some((p) => p.id === initProfParam)) {
     activeProfileId = initProfParam;
+  } else {
+    activeProfileId = VISIBLE_PROFILES[0].id;
   }
+  const fmtNum = (val, d = numDec) => {
+    const s = Number(val).toFixed(d);
+    return decSep === ',' ? s.replace('.', ',') : s;
+  };
   const profileState = {};
   PROFILES.forEach((p) => { profileState[p.id] = { ...p.defaults }; });
   let lastCalcMode = 'len';
@@ -418,12 +472,61 @@
     setText('i18nCfgChkInfo', T.cfgChkInfo);
     setText('i18nCfgChkSvg', T.cfgChkSvg);
     setText('i18nCfgChkSpec', T.cfgChkSpec);
+    setText('i18nCfgChkReset', T.cfgChkReset);
+    setText('i18nCfgChkDensity', T.cfgChkDensity);
+    setText('i18nTabStyle', T.cfgTabStyle);
+    setText('i18nTabDefaults', T.cfgTabDefaults);
+    setText('i18nTabBlocks', T.cfgTabBlocks);
+    setText('i18nCfgPresetsLbl', T.cfgPresets);
+    setText('i18nCfgTrans', T.cfgTrans);
+    setText('i18nCfgPanelLbl', T.cfgPanel);
+    setText('cfgPanelReset', T.cfgAuto);
+    setText('i18nCfgTextLbl', T.cfgText);
+    setText('i18nCfgBorderLbl', T.cfgBorder);
+    setText('i18nCfgFontLbl', T.cfgFont);
+    setText('i18nCfgCompactLbl', T.cfgCompact);
+    setText('i18nOptNorm', T.cfgOptNorm);
+    setText('i18nOptComp', T.cfgOptComp);
+    setText('i18nCfgShadowLbl', T.cfgShadow);
+    setText('i18nOptShNone', T.cfgOptShNone);
+    setText('i18nOptShSoft', T.cfgOptShSoft);
+    setText('i18nOptShStrong', T.cfgOptShStrong);
+    setText('i18nCfgFBorderLbl', T.cfgFBorder);
+    setText('i18nCfgLayoutLbl', T.cfgLayout);
+    setText('i18nLayLeft', T.cfgLayLeft);
+    setText('i18nLayTop', T.cfgLayTop);
+    setText('i18nLayDrop', T.cfgLayDrop);
+    setText('i18nCfgDefPriceLbl', T.cfgDefPrice);
+    setText('i18nCfgPUnitLbl', T.cfgPUnit);
+    setText('i18nOptKg', T.cfgOptKg);
+    setText('i18nOptTon', T.cfgOptTon);
+    setText('i18nCfgLockPrice', T.cfgLockPrice);
+    setText('i18nCfgDefLenLbl', T.cfgDefLen);
+    setText('i18nCfgDefQtyLbl', T.cfgDefQty);
+    setText('i18nCfgDecLbl', T.cfgDec);
+    setText('i18nCfgSepLbl', T.cfgSep);
+    setText('i18nOptDot', T.cfgOptDot);
+    setText('i18nOptComma', T.cfgOptComma);
+    setText('i18nCfgWidthLbl', T.cfgWidth);
+    setText('i18nCfgAlignLbl', T.cfgAlign);
+    setText('i18nOptLeft', T.cfgOptLeft);
+    setText('i18nOptCenter', T.cfgOptCenter);
+    setText('i18nOptRight', T.cfgOptRight);
+    setText('i18nCfgAutoH', T.cfgAutoH);
+    setText('i18nCfgAllowProfLbl', T.cfgAllowProf);
+    setText('i18nCfgAllowMatLbl', T.cfgAllowMat);
+    setText('cfgAllProf', T.cfgAll);
+    setText('cfgAllMat', T.cfgAll);
     setText('i18nCfgPreviewLbl', T.cfgPreview);
     setText('i18nCfgReset', T.cfgReset);
+    const pBtns = document.querySelectorAll('.cfg-preset-btn');
+    const pMap = { metal: T.cfgPresetMetal, graphite: T.cfgPresetGraphite, industrial: T.cfgPresetInd, eco: T.cfgPresetEco };
+    pBtns.forEach((b) => { const k = b.getAttribute('data-preset'); if (k && pMap[k]) b.textContent = pMap[k]; });
+    el('profileSelectMobile')?.setAttribute('aria-label', T.typeTitle);
     setText('i18nBtnCopyEmbed', T.btnCopyEmbed);
     setText('i18nBtnCloseEmbed', T.btnCloseEmbed);
     const ebl = el('embedBrandLink');
-    const kdHref = `https://kray-digital.pp.ua/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
+    const kdHref = `https://kraydigital.com/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
     if (ebl) ebl.href = kdHref;
     setText('i18nPillProfiles', T.pillProfiles);
     setText('i18nPillMetals', T.pillMetals);
@@ -480,10 +583,15 @@
     return PROFILES.find((p) => p.id === activeProfileId) || PROFILES[0];
   }
 
+  function formatMaterialOption(m) {
+    const unit = LANG === 'en' ? 'kg/m³' : 'кг/м³';
+    return `${m[LANG] || m.uk} — ${formatSpacedNum(m.density)} ${unit}`;
+  }
+
   function populateMaterials() {
     const sel = el('materialSelect');
     if (!sel) return;
-    sel.innerHTML = MATERIALS.map((m) => `<option value="${m.id}">${m[LANG] || m.uk}</option>`).join('');
+    sel.innerHTML = VISIBLE_MATERIALS.map((m) => `<option value="${m.id}">${formatMaterialOption(m)}</option>`).join('');
     updateDensityPill();
   }
   function formatSpacedNum(num, decimals) {
@@ -494,13 +602,14 @@
   }
   function updateDensityPill() {
     const m = getMaterial();
-    setText('densityPill', `${formatSpacedNum(m.density)} кг/м³`);
+    const unit = LANG === 'en' ? 'kg/m³' : 'кг/м³';
+    setText('densityPill', `${formatSpacedNum(m.density)} ${unit}`);
   }
 
   function renderProfileGrid() {
     const grid = el('profileGrid');
     if (!grid) return;
-    grid.innerHTML = PROFILES.map((p) => `
+    grid.innerHTML = VISIBLE_PROFILES.map((p) => `
       <button type="button" role="tab" aria-selected="${p.id === activeProfileId}" class="profile-btn${p.id === activeProfileId ? ' is-active' : ''}" data-pid="${p.id}">
         ${p.icon}
         <span>${p[LANG] || p.uk}</span>
@@ -508,12 +617,25 @@
     `).join('');
     grid.querySelectorAll('[data-pid]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeProfileId = btn.getAttribute('data-pid') || 'angle';
+        activeProfileId = btn.getAttribute('data-pid') || VISIBLE_PROFILES[0].id;
         renderProfileGrid();
         renderWorkPanel();
         computeAndDisplay(false);
       });
     });
+    const dd = el('profileSelectMobile');
+    if (dd) {
+      if (!dd.options.length) {
+        dd.innerHTML = VISIBLE_PROFILES.map((p) => `<option value="${p.id}">${p[LANG] || p.uk}</option>`).join('');
+        dd.addEventListener('change', (e) => {
+          activeProfileId = e.target.value || VISIBLE_PROFILES[0].id;
+          renderProfileGrid();
+          renderWorkPanel();
+          computeAndDisplay(false);
+        });
+      }
+      dd.value = activeProfileId;
+    }
   }
 
   function fieldHtmlNum(key, num, label, val, unit = T.unitMm, step = 'any') {
@@ -735,15 +857,16 @@
 
   function formatCost(val) {
     if (!Number.isFinite(val) || val <= 0) return '—';
-    return `${formatSpacedNum(val, 2)} ${T.currency}`;
+    const base = formatSpacedNum(val, 2);
+    return `${decSep === ',' ? base.replace('.', ',') : base} ${T.currency}`;
   }
 
   function clearResultCards() {
-    setText('resTotalWeight', `0.00 ${T.unitKg}`);
-    setText('resTotalTons', `0.000 ${T.unitT}`);
-    setText('resPerMeter', `0.00 ${T.unitKgM}`);
-    setText('resPerPiece', `${T.resPerPiece}: 0.00 ${T.unitKg}`);
-    setText('resTotalLength', `0.00 ${T.unitM}`);
+    setText('resTotalWeight', `${fmtNum(0)} ${T.unitKg}`);
+    setText('resTotalTons', `${fmtNum(0, 3)} ${T.unitT}`);
+    setText('resPerMeter', `${fmtNum(0)} ${T.unitKgM}`);
+    setText('resPerPiece', `${T.resPerPiece}: ${fmtNum(0)} ${T.unitKg}`);
+    setText('resTotalLength', `${fmtNum(0)} ${T.unitM}`);
     setText('resSurfaceArea', `${T.resSurface}: — ${T.unitM2}`);
     setText('resTotalCost', '—');
     setText('resCostHint', T.resCostHint);
@@ -802,14 +925,14 @@
     const pricePerKg = priceRaw > 0 ? (priceUnit === 'ton' ? priceRaw / 1000 : priceRaw) : 0;
     const totalCost = pricePerKg > 0 ? totalW * pricePerKg : 0;
 
-    setText('resTotalWeight', `${totalW.toFixed(2)} ${T.unitKg}`);
-    setText('resTotalTons', `${totalTons.toFixed(3)} ${T.unitT}`);
-    setText('resPerMeter', `${kgPerM.toFixed(2)} ${T.unitKgM}`);
-    setText('resPerPiece', `${T.resPerPiece}: ${pieceW.toFixed(2)} ${T.unitKg}`);
-    setText('resTotalLength', `${totalLen.toFixed(2)} ${T.unitM}`);
-    setText('resSurfaceArea', `${T.resSurface}: ${surfPerM > 0 ? totalSurf.toFixed(2) + ' ' + T.unitM2 : '—'}`);
+    setText('resTotalWeight', `${fmtNum(totalW)} ${T.unitKg}`);
+    setText('resTotalTons', `${fmtNum(totalTons, 3)} ${T.unitT}`);
+    setText('resPerMeter', `${fmtNum(kgPerM)} ${T.unitKgM}`);
+    setText('resPerPiece', `${T.resPerPiece}: ${fmtNum(pieceW)} ${T.unitKg}`);
+    setText('resTotalLength', `${fmtNum(totalLen)} ${T.unitM}`);
+    setText('resSurfaceArea', `${T.resSurface}: ${surfPerM > 0 ? fmtNum(totalSurf) + ' ' + T.unitM2 : '—'}`);
     setText('resTotalCost', totalCost > 0 ? formatCost(totalCost) : '—');
-    setText('resCostHint', totalCost > 0 ? `${pricePerKg.toFixed(2)} ${T.currency}/${T.unitKg}` : T.resCostHint);
+    setText('resCostHint', totalCost > 0 ? `${fmtNum(pricePerKg, 2)} ${T.currency}/${T.unitKg}` : T.resCostHint);
 
     if (addToHistory) {
       const mat = getMaterial();
@@ -866,15 +989,15 @@
           <td><strong>${esc(it.prof)}</strong></td>
           <td class="mono">${esc(it.params)}</td>
           <td class="mono">${Number(it.qty) || 1}</td>
-          <td class="mono">${Number(it.len).toFixed(2)} ${T.unitM}</td>
-          <td class="mono-strong">${Number(it.weight).toFixed(2)} ${T.unitKg}</td>
+          <td class="mono">${fmtNum(it.len)} ${T.unitM}</td>
+          <td class="mono-strong">${fmtNum(it.weight)} ${T.unitKg}</td>
           <td class="mono">${it.cost > 0 ? formatCost(Number(it.cost)) : '—'}</td>
           <td><button type="button" class="row-del-btn" data-del="${esc(it.id)}" aria-label="Delete">×</button></td>
         </tr>`;
     }).join('');
     setText('totQty', String(sumQ));
-    setText('totLen', `${sumL.toFixed(2)} ${T.unitM}`);
-    setText('totWeight', `${sumW.toFixed(2)} ${T.unitKg} (${(sumW / 1000).toFixed(3)} ${T.unitT})`);
+    setText('totLen', `${fmtNum(sumL)} ${T.unitM}`);
+    setText('totWeight', `${fmtNum(sumW)} ${T.unitKg} (${fmtNum(sumW / 1000, 3)} ${T.unitT})`);
     setText('totCost', sumC > 0 ? formatCost(sumC) : '—');
     body.querySelectorAll('[data-del]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -892,7 +1015,7 @@
     if (isEmbedMode) {
       const matParam = urlParams.get('material');
       const ms = el('materialSelect');
-      if (ms && matParam && MATERIALS.some((m) => m.id === matParam)) {
+      if (ms && matParam && VISIBLE_MATERIALS.some((m) => m.id === matParam)) {
         ms.value = matParam;
         updateDensityPill();
       }
@@ -904,15 +1027,29 @@
         };
         document.documentElement.style.setProperty('--btn-text', lum(ac) > 0.62 ? '#041322' : '#ffffff');
       }
+      const defLen = parseFloat(urlParams.get('deflen') || '');
+      if (defLen > 0 && el('lengthInput')) el('lengthInput').value = String(defLen);
+      const defQty = parseInt(urlParams.get('defqty') || '', 10);
+      if (defQty >= 1 && el('qtyInput')) el('qtyInput').value = String(defQty);
+      const defPrice = parseFloat(urlParams.get('defprice') || '');
+      if (defPrice > 0 && el('priceInput')) el('priceInput').value = String(defPrice);
+      const puParam = urlParams.get('punit');
+      if ((puParam === 'kg' || puParam === 'ton') && el('priceUnitSelect')) el('priceUnitSelect').value = puParam;
+      if (urlParams.get('lockprice') === '1') {
+        if (el('priceInput')) { el('priceInput').readOnly = true; el('priceInput').style.opacity = '0.78'; }
+        if (el('priceUnitSelect')) { el('priceUnitSelect').disabled = true; el('priceUnitSelect').style.opacity = '0.78'; }
+      }
     }
     renderProfileGrid();
     renderWorkPanel();
     renderHistory();
-    try {
-      const savedUnit = localStorage.getItem(PRICE_UNIT_KEY);
-      const pu = el('priceUnitSelect');
-      if (pu && (savedUnit === 'kg' || savedUnit === 'ton')) pu.value = savedUnit;
-    } catch {}
+    if (!isEmbedMode) {
+      try {
+        const savedUnit = localStorage.getItem(PRICE_UNIT_KEY);
+        const pu = el('priceUnitSelect');
+        if (pu && (savedUnit === 'kg' || savedUnit === 'ton')) pu.value = savedUnit;
+      } catch {}
+    }
     computeAndDisplay(false);
 
     el('materialSelect')?.addEventListener('change', () => {
@@ -980,7 +1117,7 @@
         new ResizeObserver(postEmbedHeight).observe(document.body);
       }
       // Ensure tiny KD badge inside the cross-origin iframe stays intact
-      const kdUrl = `https://kray-digital.pp.ua/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
+      const kdUrl = `https://kraydigital.com/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
       let observedBar = null;
       let barObserver = null;
       const setImp = (elNode, prop, val) => {
@@ -1067,24 +1204,67 @@
     const previewWrap = el('cfgPreviewWrap');
     const cfgProfile = el('cfgProfile');
     const cfgMaterial = el('cfgMaterial');
+    const cfgProfilesFilter = el('cfgProfilesFilter');
+    const cfgMaterialsFilter = el('cfgMaterialsFilter');
+    const allProfIds = PROFILES.map((p) => p.id);
+    const allMatIds = MATERIALS.map((m) => m.id);
     if (cfgProfile) cfgProfile.innerHTML = PROFILES.map((p) => `<option value="${p.id}">${p[LANG] || p.uk}</option>`).join('');
     if (cfgMaterial) cfgMaterial.innerHTML = MATERIALS.map((m) => `<option value="${m.id}">${m[LANG] || m.uk}</option>`).join('');
+    if (cfgProfilesFilter) {
+      cfgProfilesFilter.innerHTML = PROFILES.map((p) => `<label class="cfg-chk"><input type="checkbox" data-fprof="${p.id}" checked> <span>${p[LANG] || p.uk}</span></label>`).join('');
+    }
+    if (cfgMaterialsFilter) {
+      cfgMaterialsFilter.innerHTML = MATERIALS.map((m) => `<label class="cfg-chk"><input type="checkbox" data-fmat="${m.id}" checked> <span>${(m[LANG] || m.uk).replace(/\s*\(\+3%\)/, '')}</span></label>`).join('');
+    }
+
+    const PRESETS = {
+      kray: { theme: 'dark', accent: '22d3ee', bg: '', bgTrans: false, panel: '', text: '', border: '', radius: 16, font: 'auto' },
+      metal: { theme: 'light', accent: 'f59e0b', bg: 'f8fafc', bgTrans: false, panel: 'ffffff', text: '0f172a', border: 'cbd5e1', radius: 8, font: 'roboto' },
+      graphite: { theme: 'dark', accent: '3b82f6', bg: '111827', bgTrans: false, panel: '1f2937', text: 'f3f4f6', border: '374151', radius: 10, font: 'system' },
+      industrial: { theme: 'dark', accent: 'f97316', bg: '18181b', bgTrans: false, panel: '27272a', text: 'fafafa', border: '3f3f46', radius: 4, font: 'montserrat' },
+      eco: { theme: 'light', accent: '10b981', bg: 'f0fdf4', bgTrans: false, panel: 'ffffff', text: '064e3b', border: 'a7f3d0', radius: 12, font: 'opensans' }
+    };
 
     const defaultCfg = () => ({
       lang: LANG,
+      preset: 'kray',
       theme: 'dark',
       accent: '22d3ee',
       bg: '',
+      bgTrans: false,
+      panel: '',
+      text: '',
+      border: '',
+      font: 'auto',
       radius: 16,
+      compact: '0',
+      shadow: 'none',
+      frameBorder: '0',
+      layout: 'left',
       profile: 'angle',
       material: 'carbon_steel',
       currency: 'auto',
+      punit: 'kg',
+      defprice: '',
+      lockprice: false,
+      deflen: '',
+      defqty: '',
+      dec: '2',
+      sep: '.',
+      width: '100%',
+      align: 'left',
       price: true,
       qty: true,
       surface: true,
       info: true,
       svg: true,
       spec: true,
+      reset: true,
+      density: true,
+      autoHeight: true,
+      fixedHeight: '640',
+      profiles: [...allProfIds],
+      materials: [...allMatIds],
     });
     let embedCfg = defaultCfg();
     let previewTimer = null;
@@ -1094,52 +1274,116 @@
       sp.set('embed', '1');
       if (c.theme === 'light') sp.set('theme', 'light');
       if (c.accent && c.accent.toLowerCase() !== '22d3ee') sp.set('accent', c.accent.toLowerCase());
-      if (c.bg && /^[0-9a-f]{6}$/i.test(c.bg)) sp.set('bg', c.bg.toLowerCase());
+      if (c.bgTrans) sp.set('bg', 'transparent');
+      else if (c.bg && /^[0-9a-f]{6}$/i.test(c.bg)) sp.set('bg', c.bg.toLowerCase());
+      if (c.panel && /^[0-9a-f]{6}$/i.test(c.panel)) sp.set('panel', c.panel.toLowerCase());
+      if (c.text && /^[0-9a-f]{6}$/i.test(c.text)) sp.set('text', c.text.toLowerCase());
+      if (c.border && /^[0-9a-f]{6}$/i.test(c.border)) sp.set('border', c.border.toLowerCase());
+      if (c.font && c.font !== 'auto') sp.set('font', c.font);
       if (Number(c.radius) !== 16) sp.set('radius', String(c.radius));
+      if (c.compact === '1') sp.set('compact', '1');
+      if (c.layout && c.layout !== 'left') sp.set('layout', c.layout);
       if (c.profile && c.profile !== 'angle') sp.set('profile', c.profile);
       if (c.material && c.material !== 'carbon_steel') sp.set('material', c.material);
       if (c.currency && c.currency !== 'auto') sp.set('currency', c.currency);
+      if (c.punit === 'ton') sp.set('punit', 'ton');
+      if (parseFloat(c.defprice) > 0) sp.set('defprice', String(parseFloat(c.defprice)));
+      if (c.lockprice) sp.set('lockprice', '1');
+      if (parseFloat(c.deflen) > 0) sp.set('deflen', String(parseFloat(c.deflen)));
+      if (parseInt(c.defqty, 10) >= 1) sp.set('defqty', String(parseInt(c.defqty, 10)));
+      if (c.dec && c.dec !== '2') sp.set('dec', c.dec);
+      if (c.sep === ',') sp.set('sep', ',');
       if (!c.price) sp.set('price', '0');
       if (!c.qty) sp.set('qty', '0');
       if (!c.surface) sp.set('surface', '0');
       if (!c.info) sp.set('info', '0');
       if (!c.svg) sp.set('svg', '0');
       if (!c.spec) sp.set('spec', '0');
+      if (!c.reset) sp.set('reset', '0');
+      if (!c.density) sp.set('density', '0');
+      if (c.profiles.length && c.profiles.length < allProfIds.length) sp.set('profiles', c.profiles.join(','));
+      if (c.materials.length && c.materials.length < allMatIds.length) sp.set('materials', c.materials.join(','));
       return sp.toString();
     };
 
     const buildEmbedSnippet = (c) => {
       const l = c.lang || 'uk';
       const pfx = l === 'uk' ? '' : `${l}/`;
-      const pageUrl = `https://kray-digital.pp.ua/${pfx}metal-calculator/`;
+      const pageUrl = `https://kraydigital.com/${pfx}metal-calculator/`;
       const srcUrl = `${pageUrl}?${buildEmbedQuery(c)}`;
       const rad = Math.max(0, Math.min(24, Number(c.radius) || 0));
-      const minH = c.spec ? (c.svg ? 760 : 620) : (c.svg ? 620 : 480);
+      const baseH = c.compact === '1' ? (c.svg ? 520 : 410) : (c.spec ? (c.svg ? 740 : 600) : (c.svg ? 600 : 460));
+      const fixH = Math.max(320, Math.min(1800, parseInt(c.fixedHeight, 10) || 640));
+      const shMap = { soft: '0 10px 30px -10px rgba(0,0,0,0.35)', strong: '0 20px 50px -12px rgba(0,0,0,0.55)' };
+      const brCol = c.border ? `#${c.border}` : (c.theme === 'light' ? '#cbd5e1' : '#334155');
+      const marginCss = c.width !== '100%' ? (c.align === 'center' ? 'margin:0 auto;' : (c.align === 'right' ? 'margin:0 0 0 auto;' : '')) : '';
+      const styles = [
+        `width:100%`,
+        c.width !== '100%' ? `max-width:${c.width}` : '',
+        c.autoHeight ? `min-height:${baseH}px` : `height:${fixH}px`,
+        c.frameBorder === '1' ? `border:1px solid ${brCol}` : `border:0`,
+        `border-radius:${rad}px`,
+        shMap[c.shadow] ? `box-shadow:${shMap[c.shadow]}` : '',
+        `display:block`,
+        c.autoHeight ? `overflow:hidden` : `overflow:auto`,
+        marginCss.replace(/;$/, '')
+      ].filter(Boolean).join(';') + ';';
       const ttl = l === 'ru' ? 'Калькулятор металлопроката' : (l === 'en' ? 'Metal Weight Calculator' : 'Калькулятор металопрокату');
+      const allowTrans = c.bgTrans ? ' allowtransparency="true"' : '';
+      const frameLine = `<iframe id="kray-metal-calc" src="${srcUrl}" title="${ttl}" style="${styles}"${allowTrans} loading="lazy"></iframe>`;
+      if (!c.autoHeight) return frameLine;
       return [
-        `<iframe id="kray-metal-calc" src="${srcUrl}" title="${ttl}" style="width:100%;min-height:${minH}px;border:0;border-radius:${rad}px;display:block;overflow:hidden;" loading="lazy"></iframe>`,
-        `<script>window.addEventListener('message',function(e){if(e.origin==='https://kray-digital.pp.ua'&&e.data&&e.data.type==='kray-metal-calc-height'){var f=document.getElementById('kray-metal-calc');if(f&&e.data.height>280)f.style.height=e.data.height+'px';}});</script>`
+        frameLine,
+        `<script>window.addEventListener('message',function(e){if(e.origin==='https://kraydigital.com'&&e.data&&e.data.type==='kray-metal-calc-height'){var f=document.getElementById('kray-metal-calc');if(f&&e.data.height>280)f.style.height=e.data.height+'px';}});</script>`
       ].join('\n');
     };
 
     const syncCfgUi = () => {
+      document.querySelectorAll('.cfg-preset-btn').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-preset') === embedCfg.preset));
       document.querySelectorAll('#embedLangPills .embed-lang-btn').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-elang') === embedCfg.lang));
       document.querySelectorAll('#cfgThemePills .embed-lang-btn').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-etheme') === embedCfg.theme));
       document.querySelectorAll('.cfg-swatch').forEach((s) => s.classList.toggle('is-active', s.getAttribute('data-accent') === embedCfg.accent.toLowerCase()));
       if (el('cfgAccentPicker')) el('cfgAccentPicker').value = `#${embedCfg.accent}`;
       if (el('cfgBgPicker')) el('cfgBgPicker').value = embedCfg.bg ? `#${embedCfg.bg}` : (embedCfg.theme === 'light' ? '#f1f5f9' : '#080d18');
+      if (el('cfgBgTrans')) el('cfgBgTrans').checked = Boolean(embedCfg.bgTrans);
+      if (el('cfgPanelPicker')) el('cfgPanelPicker').value = embedCfg.panel ? `#${embedCfg.panel}` : (embedCfg.theme === 'light' ? '#ffffff' : '#0f172a');
+      if (el('cfgTextPicker')) el('cfgTextPicker').value = embedCfg.text ? `#${embedCfg.text}` : (embedCfg.theme === 'light' ? '#0f172a' : '#f8fafc');
+      if (el('cfgBorderPicker')) el('cfgBorderPicker').value = embedCfg.border ? `#${embedCfg.border}` : (embedCfg.theme === 'light' ? '#cbd5e1' : '#334155');
+      if (el('cfgFont')) el('cfgFont').value = embedCfg.font;
       if (el('cfgRadius')) el('cfgRadius').value = String(embedCfg.radius);
-      setText('cfgRadiusVal', `${embedCfg.radius}px`);
       const rLbl = el('i18nCfgRadiusLbl');
       if (rLbl) rLbl.innerHTML = `${esc(T.cfgRadius)} <b id="cfgRadiusVal">${embedCfg.radius}px</b>`;
+      if (el('cfgCompact')) el('cfgCompact').value = embedCfg.compact;
+      if (el('cfgShadow')) el('cfgShadow').value = embedCfg.shadow;
+      if (el('cfgFrameBorder')) el('cfgFrameBorder').value = embedCfg.frameBorder;
+      if (el('cfgLayout')) el('cfgLayout').value = embedCfg.layout;
       if (cfgProfile) cfgProfile.value = embedCfg.profile;
       if (cfgMaterial) cfgMaterial.value = embedCfg.material;
       if (el('cfgCurrency')) el('cfgCurrency').value = embedCfg.currency;
-      ['Price', 'Qty', 'Surface', 'Info', 'Svg', 'Spec'].forEach((k) => {
+      if (el('cfgPUnit')) el('cfgPUnit').value = embedCfg.punit;
+      if (el('cfgDefPrice')) el('cfgDefPrice').value = embedCfg.defprice;
+      if (el('cfgLockPrice')) el('cfgLockPrice').checked = Boolean(embedCfg.lockprice);
+      if (el('cfgDefLen')) el('cfgDefLen').value = embedCfg.deflen;
+      if (el('cfgDefQty')) el('cfgDefQty').value = embedCfg.defqty;
+      if (el('cfgDec')) el('cfgDec').value = embedCfg.dec;
+      if (el('cfgSep')) el('cfgSep').value = embedCfg.sep;
+      if (el('cfgWidth')) el('cfgWidth').value = embedCfg.width;
+      if (el('cfgAlign')) el('cfgAlign').value = embedCfg.align;
+      if (el('cfgAutoHeight')) el('cfgAutoHeight').checked = Boolean(embedCfg.autoHeight);
+      if (el('cfgFixedHeight')) {
+        el('cfgFixedHeight').value = embedCfg.fixedHeight;
+        el('cfgFixedHeight').disabled = Boolean(embedCfg.autoHeight);
+      }
+      ['Price', 'Qty', 'Surface', 'Info', 'Svg', 'Spec', 'Reset', 'Density'].forEach((k) => {
         const cb = el(`cfgShow${k}`);
         if (cb) cb.checked = Boolean(embedCfg[k.toLowerCase()]);
       });
-      if (previewWrap) previewWrap.classList.toggle('is-light', embedCfg.theme === 'light');
+      document.querySelectorAll('[data-fprof]').forEach((cb) => { cb.checked = embedCfg.profiles.includes(cb.getAttribute('data-fprof')); });
+      document.querySelectorAll('[data-fmat]').forEach((cb) => { cb.checked = embedCfg.materials.includes(cb.getAttribute('data-fmat')); });
+      if (previewWrap) {
+        previewWrap.classList.toggle('is-light', embedCfg.theme === 'light');
+        previewWrap.classList.toggle('is-transparent', Boolean(embedCfg.bgTrans));
+      }
     };
 
     const syncEmbedSnippet = (reloadFrame = true) => {
@@ -1166,31 +1410,90 @@
     embedModal?.addEventListener('click', (e) => { if (e.target === embedModal) closeEmbed(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && embedModal && !embedModal.hidden) closeEmbed(); });
 
+    document.querySelectorAll('.cfg-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-ctab');
+        document.querySelectorAll('.cfg-tab-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+        document.querySelectorAll('.cfg-tab-pane').forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-cpane') === tab));
+      });
+    });
+    document.querySelectorAll('.cfg-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-preset') || 'kray';
+        if (PRESETS[key]) {
+          Object.assign(embedCfg, PRESETS[key], { preset: key });
+          syncEmbedSnippet(true);
+        }
+      });
+    });
     document.querySelectorAll('#embedLangPills .embed-lang-btn').forEach((b) => {
       b.addEventListener('click', () => { embedCfg.lang = b.getAttribute('data-elang') || 'uk'; syncEmbedSnippet(true); });
     });
     document.querySelectorAll('#cfgThemePills .embed-lang-btn').forEach((b) => {
-      b.addEventListener('click', () => { embedCfg.theme = b.getAttribute('data-etheme') || 'dark'; syncEmbedSnippet(true); });
+      b.addEventListener('click', () => { embedCfg.theme = b.getAttribute('data-etheme') || 'dark'; embedCfg.preset = ''; syncEmbedSnippet(true); });
     });
     document.querySelectorAll('.cfg-swatch').forEach((s) => {
-      s.addEventListener('click', () => { embedCfg.accent = (s.getAttribute('data-accent') || '22d3ee').toLowerCase(); syncEmbedSnippet(true); });
+      s.addEventListener('click', () => { embedCfg.accent = (s.getAttribute('data-accent') || '22d3ee').toLowerCase(); embedCfg.preset = ''; syncEmbedSnippet(true); });
     });
-    el('cfgAccentPicker')?.addEventListener('input', (e) => {
-      const h = String(e.target.value || '').replace('#', '').toLowerCase();
-      if (/^[0-9a-f]{6}$/.test(h)) { embedCfg.accent = h; syncEmbedSnippet(true); }
-    });
-    el('cfgBgPicker')?.addEventListener('input', (e) => {
-      const h = String(e.target.value || '').replace('#', '').toLowerCase();
-      if (/^[0-9a-f]{6}$/.test(h)) { embedCfg.bg = h; syncEmbedSnippet(true); }
-    });
-    el('cfgBgReset')?.addEventListener('click', () => { embedCfg.bg = ''; syncEmbedSnippet(true); });
-    el('cfgRadius')?.addEventListener('input', (e) => { embedCfg.radius = Math.max(0, Math.min(24, parseInt(e.target.value, 10) || 0)); syncEmbedSnippet(true); });
+    const bindHex = (id, key) => {
+      el(id)?.addEventListener('input', (e) => {
+        const h = String(e.target.value || '').replace('#', '').toLowerCase();
+        if (/^[0-9a-f]{6}$/.test(h)) {
+          embedCfg[key] = h;
+          if (key === 'bg') embedCfg.bgTrans = false;
+          embedCfg.preset = '';
+          syncEmbedSnippet(true);
+        }
+      });
+    };
+    bindHex('cfgAccentPicker', 'accent');
+    bindHex('cfgBgPicker', 'bg');
+    bindHex('cfgPanelPicker', 'panel');
+    bindHex('cfgTextPicker', 'text');
+    bindHex('cfgBorderPicker', 'border');
+    el('cfgBgReset')?.addEventListener('click', () => { embedCfg.bg = ''; embedCfg.bgTrans = false; embedCfg.preset = ''; syncEmbedSnippet(true); });
+    el('cfgBgTrans')?.addEventListener('change', (e) => { embedCfg.bgTrans = Boolean(e.target.checked); embedCfg.preset = ''; syncEmbedSnippet(true); });
+    el('cfgPanelReset')?.addEventListener('click', () => { embedCfg.panel = ''; embedCfg.preset = ''; syncEmbedSnippet(true); });
+    el('cfgTextReset')?.addEventListener('click', () => { embedCfg.text = ''; embedCfg.preset = ''; syncEmbedSnippet(true); });
+    el('cfgBorderReset')?.addEventListener('click', () => { embedCfg.border = ''; embedCfg.preset = ''; syncEmbedSnippet(true); });
+    el('cfgFont')?.addEventListener('change', (e) => { embedCfg.font = e.target.value; embedCfg.preset = ''; syncEmbedSnippet(true); });
+    el('cfgRadius')?.addEventListener('input', (e) => { embedCfg.radius = Math.max(0, Math.min(24, parseInt(e.target.value, 10) || 0)); embedCfg.preset = ''; syncEmbedSnippet(true); });
+    el('cfgCompact')?.addEventListener('change', (e) => { embedCfg.compact = e.target.value; syncEmbedSnippet(true); });
+    el('cfgShadow')?.addEventListener('change', (e) => { embedCfg.shadow = e.target.value; syncEmbedSnippet(false); });
+    el('cfgFrameBorder')?.addEventListener('change', (e) => { embedCfg.frameBorder = e.target.value; syncEmbedSnippet(false); });
+    el('cfgLayout')?.addEventListener('change', (e) => { embedCfg.layout = e.target.value; syncEmbedSnippet(true); });
     cfgProfile?.addEventListener('change', (e) => { embedCfg.profile = e.target.value; syncEmbedSnippet(true); });
     cfgMaterial?.addEventListener('change', (e) => { embedCfg.material = e.target.value; syncEmbedSnippet(true); });
     el('cfgCurrency')?.addEventListener('change', (e) => { embedCfg.currency = e.target.value; syncEmbedSnippet(true); });
-    ['Price', 'Qty', 'Surface', 'Info', 'Svg', 'Spec'].forEach((k) => {
+    el('cfgPUnit')?.addEventListener('change', (e) => { embedCfg.punit = e.target.value; syncEmbedSnippet(true); });
+    el('cfgDefPrice')?.addEventListener('input', (e) => { embedCfg.defprice = e.target.value; syncEmbedSnippet(true); });
+    el('cfgLockPrice')?.addEventListener('change', (e) => { embedCfg.lockprice = Boolean(e.target.checked); syncEmbedSnippet(true); });
+    el('cfgDefLen')?.addEventListener('input', (e) => { embedCfg.deflen = e.target.value; syncEmbedSnippet(true); });
+    el('cfgDefQty')?.addEventListener('input', (e) => { embedCfg.defqty = e.target.value; syncEmbedSnippet(true); });
+    el('cfgDec')?.addEventListener('change', (e) => { embedCfg.dec = e.target.value; syncEmbedSnippet(true); });
+    el('cfgSep')?.addEventListener('change', (e) => { embedCfg.sep = e.target.value; syncEmbedSnippet(true); });
+    el('cfgWidth')?.addEventListener('change', (e) => { embedCfg.width = e.target.value; syncEmbedSnippet(false); });
+    el('cfgAlign')?.addEventListener('change', (e) => { embedCfg.align = e.target.value; syncEmbedSnippet(false); });
+    el('cfgAutoHeight')?.addEventListener('change', (e) => { embedCfg.autoHeight = Boolean(e.target.checked); syncEmbedSnippet(false); });
+    el('cfgFixedHeight')?.addEventListener('input', (e) => { embedCfg.fixedHeight = e.target.value; syncEmbedSnippet(false); });
+    ['Price', 'Qty', 'Surface', 'Info', 'Svg', 'Spec', 'Reset', 'Density'].forEach((k) => {
       el(`cfgShow${k}`)?.addEventListener('change', (e) => { embedCfg[k.toLowerCase()] = Boolean(e.target.checked); syncEmbedSnippet(true); });
     });
+    const bindAllowFilter = (selector, attr, key, defKey) => {
+      document.querySelectorAll(selector).forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const checked = Array.from(document.querySelectorAll(selector)).filter((x) => x.checked).map((x) => x.getAttribute(attr));
+          if (!checked.length) { cb.checked = true; return; }
+          embedCfg[key] = checked;
+          if (!checked.includes(embedCfg[defKey])) embedCfg[defKey] = checked[0];
+          syncEmbedSnippet(true);
+        });
+      });
+    };
+    bindAllowFilter('[data-fprof]', 'data-fprof', 'profiles', 'profile');
+    bindAllowFilter('[data-fmat]', 'data-fmat', 'materials', 'material');
+    el('cfgAllProf')?.addEventListener('click', () => { embedCfg.profiles = [...allProfIds]; syncEmbedSnippet(true); });
+    el('cfgAllMat')?.addEventListener('click', () => { embedCfg.materials = [...allMatIds]; syncEmbedSnippet(true); });
     el('btnCopyEmbed')?.addEventListener('click', () => {
       const code = embedCodeBox?.value || '';
       if (!code) return;

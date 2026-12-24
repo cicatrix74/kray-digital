@@ -50,29 +50,29 @@ const langs: {
     lang: 'uk',
     fileName: 'index.html',
     notFoundFileName: '404.html',
-    canonicalUrl: 'https://kray-digital.pp.ua/',
+    canonicalUrl: 'https://kraydigital.com/',
   },
   {
     lang: 'ru',
     fileName: 'index.ru.html',
     extraPaths: ['ru/index.html'],
     notFoundFileName: '404.ru.html',
-    canonicalUrl: 'https://kray-digital.pp.ua/ru/',
+    canonicalUrl: 'https://kraydigital.com/ru/',
   },
   {
     lang: 'en',
     fileName: 'index.en.html',
     extraPaths: ['en/index.html'],
     notFoundFileName: '404.en.html',
-    canonicalUrl: 'https://kray-digital.pp.ua/en/',
+    canonicalUrl: 'https://kraydigital.com/en/',
   },
 ];
 
 const hreflangLinks = [
-  '<link rel="alternate" hreflang="uk" href="https://kray-digital.pp.ua/" />',
-  '<link rel="alternate" hreflang="ru" href="https://kray-digital.pp.ua/ru/" />',
-  '<link rel="alternate" hreflang="en" href="https://kray-digital.pp.ua/en/" />',
-  '<link rel="alternate" hreflang="x-default" href="https://kray-digital.pp.ua/" />',
+  '<link rel="alternate" hreflang="uk" href="https://kraydigital.com/" />',
+  '<link rel="alternate" hreflang="ru" href="https://kraydigital.com/ru/" />',
+  '<link rel="alternate" hreflang="en" href="https://kraydigital.com/en/" />',
+  '<link rel="alternate" hreflang="x-default" href="https://kraydigital.com/" />',
 ].join('\n    ');
 
 const homeSeo: Record<Lang, { title: string; description: string }> = {
@@ -130,7 +130,7 @@ for (const { lang, fileName, extraPaths, notFoundFileName, canonicalUrl } of lan
     )
     .replace(
       /"@id":\s*"https:\/\/kray-digital\.pp\.ua\/#organization",\s*"name":\s*"Kray Digital",\s*"url":\s*"https:\/\/kray-digital\.pp\.ua\/",\s*"image":\s*"https:\/\/kray-digital\.pp\.ua\/images\/founder-portrait\.jpg",\s*"description":\s*"[^"]*"/,
-      `"@id": "${canonicalUrl}#organization",\n            "name": "Kray Digital",\n            "url": "${canonicalUrl}",\n            "image": "https://kray-digital.pp.ua/images/founder-portrait.jpg",\n            "description": "${seo.description}"`,
+      `"@id": "${canonicalUrl}#organization",\n            "name": "Kray Digital",\n            "url": "${canonicalUrl}",\n            "image": "https://kraydigital.com/images/founder-portrait.jpg",\n            "description": "${seo.description}"`,
     )
     .replace(rootPlaceholder, () => `<div id="root">${appHtml}</div>`);
 
@@ -485,29 +485,29 @@ for (const tool of TOOL_PAGES) {
   const rawHtml = fs.readFileSync(srcPath, 'utf-8');
 
   const toolHreflangs = [
-    `<link rel="alternate" hreflang="uk" href="https://kray-digital.pp.ua/${tool.slug}/" />`,
-    `<link rel="alternate" hreflang="ru" href="https://kray-digital.pp.ua/ru/${tool.slug}/" />`,
-    `<link rel="alternate" hreflang="en" href="https://kray-digital.pp.ua/en/${tool.slug}/" />`,
-    `<link rel="alternate" hreflang="x-default" href="https://kray-digital.pp.ua/${tool.slug}/" />`,
+    `<link rel="alternate" hreflang="uk" href="https://kraydigital.com/${tool.slug}/" />`,
+    `<link rel="alternate" hreflang="ru" href="https://kraydigital.com/ru/${tool.slug}/" />`,
+    `<link rel="alternate" hreflang="en" href="https://kraydigital.com/en/${tool.slug}/" />`,
+    `<link rel="alternate" hreflang="x-default" href="https://kraydigital.com/${tool.slug}/" />`,
   ].join('\n  ');
 
   const variants: { lang: Lang; outRel: string; canonicalUrl: string; rewriteAssets: boolean }[] = [
     {
       lang: 'uk',
       outRel: path.join(tool.slug, 'index.html'),
-      canonicalUrl: `https://kray-digital.pp.ua/${tool.slug}/`,
+      canonicalUrl: `https://kraydigital.com/${tool.slug}/`,
       rewriteAssets: false,
     },
     {
       lang: 'ru',
       outRel: path.join('ru', tool.slug, 'index.html'),
-      canonicalUrl: `https://kray-digital.pp.ua/ru/${tool.slug}/`,
+      canonicalUrl: `https://kraydigital.com/ru/${tool.slug}/`,
       rewriteAssets: true,
     },
     {
       lang: 'en',
       outRel: path.join('en', tool.slug, 'index.html'),
-      canonicalUrl: `https://kray-digital.pp.ua/en/${tool.slug}/`,
+      canonicalUrl: `https://kraydigital.com/en/${tool.slug}/`,
       rewriteAssets: true,
     },
   ];

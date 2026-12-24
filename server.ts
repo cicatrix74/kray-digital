@@ -5449,7 +5449,7 @@ async function runSiteAudit(rawUrl: string, force = false) {
     };
   }
 
-  const ua = 'Mozilla/5.0 (compatible; KrayDigitalAuditBot/1.0; +https://kray-digital.pp.ua/site-audit/)';
+  const ua = 'Mozilla/5.0 (compatible; KrayDigitalAuditBot/1.0; +https://kraydigital.com/site-audit/)';
   // Warm up TCP/TLS keep-alive connection with a lightweight HEAD request so TTFB is not penalized by cold connect
   try {
     const warmAc = new AbortController();

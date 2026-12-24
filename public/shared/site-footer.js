@@ -330,7 +330,7 @@
     // Schema.org BreadcrumbList JSON-LD (unique URLs only)
     if (!document.getElementById('kray-breadcrumb-ld')) {
       const items = [
-        { '@type': 'ListItem', position: 1, name: labels.home, item: `https://kray-digital.pp.ua${homeHref}` },
+        { '@type': 'ListItem', position: 1, name: labels.home, item: `https://kraydigital.com${homeHref}` },
         { '@type': 'ListItem', position: 2, name: pageTitle, item: window.location.href }
       ];
       const ld = document.createElement('script');

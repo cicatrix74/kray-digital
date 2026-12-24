@@ -12,6 +12,7 @@
   --panel-bg: rgba(15, 23, 42, 0.86);
   --field-bg: #080d18;
   --btn-text: #041322;
+  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --green: #10b981;
   --amber: #f59e0b;
   --red: #ef4444;
@@ -22,7 +23,7 @@
 [hidden] { display: none !important; }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-main);
   background:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
     linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
@@ -349,6 +350,14 @@ body {
   color: #cbd5e1;
 }
 .info-card strong { color: #f8fafc; }
+.info-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.info-bottom-row .btn-embed-open { margin-left: auto; }
 .info-formula { color: #67e8f9; font-family: 'JetBrains Mono', monospace; font-size: 0.77rem; }
 
 /* History */
@@ -612,6 +621,50 @@ html.hide-spec #historyCard,
 html.hide-spec #i18nCalcHint { display: none !important; }
 html.hide-spec .calc-bar { grid-template-columns: 1fr auto 1fr 100px; }
 html.hide-spec.hide-qty .calc-bar { grid-template-columns: 1fr auto 1fr; }
+html.hide-reset #btnResetInputs { display: none !important; }
+html.hide-density #densityPill { display: none !important; }
+html.is-transparent,
+html.is-transparent body { background: transparent !important; background-image: none !important; }
+html.has-custom-text .mat-field label,
+html.has-custom-text .calc-field label,
+html.has-custom-text .dim-field label,
+html.has-custom-text .res-val,
+html.has-custom-text .work-title,
+html.has-custom-text .profile-btn,
+html.has-custom-text .info-card,
+html.has-custom-text .info-card strong { color: var(--text); }
+html.has-custom-panel .res-box:not(.is-primary),
+html.has-custom-panel .info-card,
+html.has-custom-panel .calc-bar { background: color-mix(in srgb, var(--panel-bg) 82%, transparent); }
+
+/* Profile layout modes */
+.profile-dropdown-select { display: none; }
+html.layout-top .calc-grid { grid-template-columns: 1fr; }
+html.layout-top .profile-grid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+html.layout-dropdown .calc-grid { grid-template-columns: 1fr; gap: 12px; }
+html.layout-dropdown .profile-panel { padding: 12px 16px; }
+html.layout-dropdown .profile-grid { display: none; }
+html.layout-dropdown .profile-dropdown-select { display: block; }
+
+/* Compact density mode */
+html.is-compact .main-content { padding: 6px 0; }
+html.is-compact .container { padding: 0 8px; }
+html.is-compact .panel-card { padding: 12px; }
+html.is-compact .material-bar { padding: 10px 12px; margin-bottom: 10px; gap: 10px; }
+html.is-compact .calc-grid { gap: 10px; margin-bottom: 10px; }
+html.is-compact .work-header { margin-bottom: 10px; padding-bottom: 8px; }
+html.is-compact .work-title { font-size: 1.12rem; }
+html.is-compact .svg-stage { height: 146px; }
+html.is-compact .diagram-inputs-grid { grid-template-columns: 175px minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+html.is-compact .calc-bar { padding: 10px; gap: 8px; }
+html.is-compact .mc-input, html.is-compact .mc-select, html.is-compact .mc-submit-btn { height: 36px; font-size: 0.85rem; }
+html.is-compact .result-grid { gap: 8px; margin-bottom: 10px; }
+html.is-compact .res-box { padding: 9px 10px; }
+html.is-compact .res-val { font-size: 1.05rem; }
+html.is-compact .profile-btn { padding: 7px 4px; font-size: 0.72rem; gap: 4px; }
+html.is-compact .profile-btn svg { width: 26px; height: 26px; }
+html.is-compact .info-card { padding: 9px 11px; font-size: 0.77rem; }
+
 @media (max-width: 980px) {
   html.hide-price .result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -658,14 +711,70 @@ html.hide-spec.hide-qty .calc-bar { grid-template-columns: 1fr auto 1fr; }
 .embed-cfg-controls {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  background: rgba(8, 13, 24, 0.65);
+  gap: 8px;
+  background: rgba(8, 13, 24, 0.92);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 12px;
+  padding: 0 12px 12px;
+  max-height: 410px;
+  overflow-y: auto;
 }
+.cfg-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  background: #080d18;
+  border-bottom: 1px solid var(--border);
+  margin: 0 -12px 2px;
+  padding: 10px 12px 8px;
+  flex-shrink: 0;
+}
+.cfg-tab-btn {
+  padding: 6px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #94a3b8;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+.cfg-tab-btn:hover { color: #f8fafc; }
+.cfg-tab-btn.is-active { background: rgba(34, 211, 238, 0.16); color: #67e8f9; box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35); }
+.cfg-tab-pane { display: none; flex-direction: column; gap: 9px; }
+.cfg-tab-pane.is-active { display: flex; }
+.cfg-preset-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.cfg-preset-btn {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #080d18;
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s, color 0.14s, background 0.14s;
+}
+.cfg-preset-btn:hover { border-color: var(--accent); color: #fff; }
+.cfg-preset-btn.is-active { border-color: var(--accent); background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
+.btn-xs { padding: 4px 8px; font-size: 0.72rem; border-radius: 7px; }
+.cfg-chk-inline { font-size: 0.72rem; white-space: nowrap; }
+.cfg-lock-wrap { justify-content: flex-end; padding-bottom: 8px; }
+.cfg-height-row { align-items: center; }
+.cfg-subhead { display: flex; justify-content: space-between; align-items: center; }
+.cfg-subhead label { font-size: 0.74rem; font-weight: 700; color: #cbd5e1; }
+.cfg-link-btn { background: none; border: none; color: #67e8f9; font-size: 0.72rem; font-weight: 600; cursor: pointer; padding: 0; }
+.cfg-link-btn:hover { text-decoration: underline; }
+.cfg-checks-sm { gap: 4px 8px; }
+.cfg-checks-sm .cfg-chk { font-size: 0.73rem; }
 .cfg-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cfg-row-3 { display: grid; grid-template-columns: 1fr 1fr 96px; gap: 8px; }
+.cfg-row-3 { display: grid; grid-template-columns: 1fr 1fr 78px; gap: 7px; }
 .cfg-group { display: flex; flex-direction: column; gap: 6px; }
 .cfg-group > label { font-size: 0.76rem; font-weight: 600; color: #cbd5e1; }
 .cfg-color-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -701,9 +810,17 @@ html.hide-spec.hide-qty .calc-bar { grid-template-columns: 1fr auto 1fr; }
   border: 1px solid rgba(148, 163, 184, 0.25);
   overflow: hidden;
   background: #060a14;
-  height: 365px;
+  height: 382px;
 }
 .cfg-preview-frame-wrap.is-light { background: #e2e8f0; }
+.cfg-preview-frame-wrap.is-transparent {
+  background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%), linear-gradient(-45deg, #1e293b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1e293b 75%), linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.cfg-preview-frame-wrap.is-light.is-transparent {
+  background-image: linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+}
 .cfg-preview-frame { width: 100%; height: 100%; border: 0; display: block; }
 @media (max-width: 900px) {
   .embed-cfg-grid { grid-template-columns: 1fr; }

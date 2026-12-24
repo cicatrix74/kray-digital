@@ -225,7 +225,7 @@ const qrEcc = document.getElementById('qrEcc');
 
 function getPayload() {
   if (activeType === 'url') {
-    return document.getElementById('qrUrlInput').value.trim() || 'https://kray-digital.pp.ua/';
+    return document.getElementById('qrUrlInput').value.trim() || 'https://kraydigital.com/';
   }
   if (activeType === 'text') {
     return document.getElementById('qrTextInput').value || 'KRAY DIGITAL';

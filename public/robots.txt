@@ -25,4 +25,4 @@ Disallow: /en/svitlo-dnipro/
 User-agent: *
 Allow: /
 
-Sitemap: https://kray-digital.pp.ua/sitemap.xml
+Sitemap: https://kraydigital.com/sitemap.xml

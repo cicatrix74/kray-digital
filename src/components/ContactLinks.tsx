@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Phone, Mail } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
-export const CONTACT_EMAIL = 'info@kray-digital.pp.ua';
-export const CONTACT_EMAIL_HREF = 'mailto:info@kray-digital.pp.ua';
+export const CONTACT_EMAIL = 'info@kraydigital.com';
+export const CONTACT_EMAIL_HREF = 'mailto:info@kraydigital.com';
 
 interface ContactLinkProps {
   className?: string;

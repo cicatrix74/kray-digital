@@ -4269,7 +4269,7 @@ function deduplicateAddressResults(items) {
       } catch {}
     }
 
-    const ua = 'Mozilla/5.0 (compatible; KrayDigitalAuditBot/1.0; +https://kray-digital.pp.ua/site-audit/)';
+    const ua = 'Mozilla/5.0 (compatible; KrayDigitalAuditBot/1.0; +https://kraydigital.com/site-audit/)';
     try {
       const warmAc = new AbortController();
       const warmTimer = setTimeout(() => warmAc.abort(), 2500);
@@ -4992,7 +4992,7 @@ function deduplicateAddressResults(items) {
         const hostSet = new Set(allEntries.map((e) => e.host));
         const capped = allEntries.slice(0, 50);
         const MAX_CHECK = 16;
-        const ua = 'Mozilla/5.0 (compatible; KrayDigitalAudit/1.0; +https://kray-digital.pp.ua/site-audit/)';
+        const ua = 'Mozilla/5.0 (compatible; KrayDigitalAudit/1.0; +https://kraydigital.com/site-audit/)';
         const checkOne = async (rec) => {
           try {
             const parsed = new URL(rec.url);

@@ -7,11 +7,11 @@
   <meta name="description" content="Безкоштовний онлайн калькулятор ваги металопрокату: кутник, лист (гладкий, рифлений, ПВЛ), труба кругла та ВГП (ДУ), профільна труба, круг, квадрат, шестигранник, швелер (ГОСТ, UPE, UPN), двотавр (ГОСТ, IPE, IPN, HEA, HEB, HEM) та арматура. Розрахунок довжини, ваги, площі поверхні, вартості та специфікації PDF.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#080d18">
-  <link rel="canonical" href="https://kray-digital.pp.ua/metal-calculator/">
+  <link rel="canonical" href="https://kraydigital.com/metal-calculator/">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://kray-digital.pp.ua/metal-calculator/">
+  <meta property="og:url" content="https://kraydigital.com/metal-calculator/">
   <meta property="og:title" content="Калькулятор ваги металопрокату онлайн — розрахунок маси">
   <meta property="og:description" content="Точний розрахунок ваги й довжини 10 видів металопрокату за ГОСТ, ДСТУ, DIN та EN. 8 матеріалів, ціна, площа поверхні, історія та збереження специфікації в PDF/CSV.">
 
@@ -22,7 +22,7 @@
       {
         "@type": "WebApplication",
         "name": "Калькулятор ваги металопрокату онлайн — розрахунок маси",
-        "url": "https://kray-digital.pp.ua/metal-calculator/",
+        "url": "https://kraydigital.com/metal-calculator/",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "All",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UAH" },
@@ -65,7 +65,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=2.0">
+  <link rel="stylesheet" href="./style.css?v=2.3">
   <script>
     (function(){
       var q=new URLSearchParams(location.search);
@@ -79,15 +79,57 @@
         if(q.get('svg')==='0')r.classList.add('hide-svg');
         if(q.get('qty')==='0')r.classList.add('hide-qty');
         if(q.get('spec')==='0')r.classList.add('hide-spec');
+        if(q.get('reset')==='0')r.classList.add('hide-reset');
+        if(q.get('density')==='0')r.classList.add('hide-density');
+        if(q.get('compact')==='1')r.classList.add('is-compact');
+        var lay=q.get('layout')||'';
+        if(lay==='top')r.classList.add('layout-top');
+        else if(lay==='dropdown')r.classList.add('layout-dropdown');
+        var hex=/^[0-9a-f]{6}$/i;
         var ac=q.get('accent')||'';
-        if(/^[0-9a-f]{6}$/i.test(ac)){
+        if(hex.test(ac)){
           r.style.setProperty('--accent','#'+ac);
           r.style.setProperty('--accent-2','#'+ac);
         }
         var bg=q.get('bg')||'';
-        if(/^[0-9a-f]{6}$/i.test(bg))r.style.setProperty('--bg','#'+bg);
+        if(bg==='transparent'){
+          r.classList.add('is-transparent');
+          r.style.setProperty('--bg','transparent');
+        }else if(hex.test(bg)){
+          r.style.setProperty('--bg','#'+bg);
+        }
+        var pnl=q.get('panel')||'';
+        if(hex.test(pnl)){
+          r.classList.add('has-custom-panel');
+          r.style.setProperty('--panel-bg','#'+pnl);
+          r.style.setProperty('--surface','#'+pnl);
+        }
+        var tx=q.get('text')||'';
+        if(hex.test(tx)){
+          r.classList.add('has-custom-text');
+          r.style.setProperty('--text','#'+tx);
+        }
+        var br=q.get('border')||'';
+        if(hex.test(br))r.style.setProperty('--border','#'+br);
         var rad=parseInt(q.get('radius')||'',10);
         if(!isNaN(rad)&&rad>=0&&rad<=24)r.style.setProperty('--radius',rad+'px');
+        var fnt=(q.get('font')||'').toLowerCase();
+        var fMap={
+          system:['-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif',''],
+          roboto:['"Roboto",Arial,sans-serif','Roboto:wght@400;500;700'],
+          montserrat:['"Montserrat",Arial,sans-serif','Montserrat:wght@400;600;700'],
+          opensans:['"Open Sans",Arial,sans-serif','Open+Sans:wght@400;600;700'],
+          jetbrains:['"JetBrains Mono",monospace','JetBrains+Mono:wght@400;600;700']
+        };
+        if(fMap[fnt]){
+          r.style.setProperty('--font-main',fMap[fnt][0]);
+          if(fMap[fnt][1]){
+            var lk=document.createElement('link');
+            lk.rel='stylesheet';
+            lk.href='https://fonts.googleapis.com/css2?family='+fMap[fnt][1]+'&display=swap';
+            document.head.appendChild(lk);
+          }
+        }
       }
     })();
   </script>
@@ -138,10 +180,6 @@
           <span class="fmt-pill" id="i18nPillProfiles">10 профілів</span>
           <span class="fmt-pill" id="i18nPillMetals">8 металів</span>
           <span class="fmt-pill" id="i18nPillStds">ГОСТ / ДСТУ / EN</span>
-          <button type="button" class="btn-embed-open" id="btnOpenEmbed">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            <span id="i18nBtnEmbed">Вбудувати на сайт</span>
-          </button>
         </div>
       </section>
 
@@ -169,6 +207,7 @@
         <!-- Left: Profile Selector -->
         <aside class="panel-card profile-panel">
           <h2 class="panel-label" id="i18nTypeTitle">Тип прокату</h2>
+          <select id="profileSelectMobile" class="mc-select profile-dropdown-select" aria-label="Тип прокату"></select>
           <div class="profile-grid" id="profileGrid" role="tablist" aria-label="Тип прокату"></div>
         </aside>
 
@@ -238,7 +277,13 @@
           <div class="info-card" id="profileInfoCard">
             <div class="info-row"><strong id="i18nStdLabel">Стандарти (ГОСТ, ДСТУ, DIN, EN):</strong> <span id="infoStandards">—</span></div>
             <div class="info-row"><strong id="i18nGradesLabel">Можливі марки сталей / сплавів:</strong> <span id="infoGrades">—</span></div>
-            <div class="info-row info-formula"><strong id="i18nFormulaLabel">Формула / метод:</strong> <span id="infoFormula">—</span></div>
+            <div class="info-bottom-row">
+              <div class="info-row info-formula"><strong id="i18nFormulaLabel">Формула / метод:</strong> <span id="infoFormula">—</span></div>
+              <button type="button" class="btn-embed-open" id="btnOpenEmbed">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span id="i18nBtnEmbed">Вбудувати калькулятор на сайт</span>
+              </button>
+            </div>
           </div>
         </section>
       </section>
@@ -288,7 +333,7 @@
 
       <!-- Embed-only tiny KD badge link (inside cross-origin iframe) -->
       <div class="embed-brand-bar" id="embedBrandBar">
-        <a href="https://kray-digital.pp.ua/metal-calculator/" id="embedBrandLink" target="_blank" rel="noopener" title="KD" aria-label="KD">
+        <a href="https://kraydigital.com/metal-calculator/" id="embedBrandLink" target="_blank" rel="noopener" title="KD" aria-label="KD">
           <img src="/favicon.svg" alt="KD" width="16" height="16">
         </a>
       </div>
@@ -326,81 +371,268 @@
 
       <div class="embed-cfg-grid">
         <div class="embed-cfg-controls">
-          <div class="cfg-row-2">
-            <div class="cfg-group">
-              <label id="i18nEmbedLangLbl">Мова</label>
-              <div class="embed-lang-pills" id="embedLangPills">
-                <button type="button" class="embed-lang-btn is-active" data-elang="uk">UK</button>
-                <button type="button" class="embed-lang-btn" data-elang="ru">RU</button>
-                <button type="button" class="embed-lang-btn" data-elang="en">EN</button>
-              </div>
-            </div>
-            <div class="cfg-group">
-              <label id="i18nCfgThemeLbl">Тема</label>
-              <div class="embed-lang-pills" id="cfgThemePills">
-                <button type="button" class="embed-lang-btn is-active" data-etheme="dark" id="i18nCfgDark">Темна</button>
-                <button type="button" class="embed-lang-btn" data-etheme="light" id="i18nCfgLight">Світла</button>
-              </div>
-            </div>
+          <div class="cfg-tabs" role="tablist" aria-label="Config tabs">
+            <button type="button" class="cfg-tab-btn is-active" data-ctab="style" id="i18nTabStyle">Стиль</button>
+            <button type="button" class="cfg-tab-btn" data-ctab="defaults" id="i18nTabDefaults">Параметри</button>
+            <button type="button" class="cfg-tab-btn" data-ctab="blocks" id="i18nTabBlocks">Блоки</button>
           </div>
 
-          <div class="cfg-group">
-            <label id="i18nCfgAccentLbl">Акцентний колір</label>
-            <div class="cfg-color-row">
-              <button type="button" class="cfg-swatch is-active" data-accent="22d3ee" style="background:#22d3ee" aria-label="Cyan"></button>
-              <button type="button" class="cfg-swatch" data-accent="3b82f6" style="background:#3b82f6" aria-label="Blue"></button>
-              <button type="button" class="cfg-swatch" data-accent="f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
-              <button type="button" class="cfg-swatch" data-accent="10b981" style="background:#10b981" aria-label="Emerald"></button>
-              <button type="button" class="cfg-swatch" data-accent="f97316" style="background:#f97316" aria-label="Orange"></button>
-              <button type="button" class="cfg-swatch" data-accent="ef4444" style="background:#ef4444" aria-label="Red"></button>
-              <input type="color" id="cfgAccentPicker" class="cfg-color-picker" value="#22d3ee" title="Custom accent color">
-            </div>
-          </div>
-
-          <div class="cfg-row-2">
+          <div class="cfg-tab-pane is-active" data-cpane="style">
             <div class="cfg-group">
-              <label id="i18nCfgBgLbl">Фон (опціонально)</label>
+              <label id="i18nCfgPresetsLbl">Готові стилі</label>
+              <div class="cfg-preset-row" id="cfgPresetRow">
+                <button type="button" class="cfg-preset-btn is-active" data-preset="kray">KRAY</button>
+                <button type="button" class="cfg-preset-btn" data-preset="metal">Метал</button>
+                <button type="button" class="cfg-preset-btn" data-preset="graphite">Графіт</button>
+                <button type="button" class="cfg-preset-btn" data-preset="industrial">Індастріал</button>
+                <button type="button" class="cfg-preset-btn" data-preset="eco">Еко</button>
+              </div>
+            </div>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label id="i18nEmbedLangLbl">Мова</label>
+                <div class="embed-lang-pills" id="embedLangPills">
+                  <button type="button" class="embed-lang-btn is-active" data-elang="uk">UK</button>
+                  <button type="button" class="embed-lang-btn" data-elang="ru">RU</button>
+                  <button type="button" class="embed-lang-btn" data-elang="en">EN</button>
+                </div>
+              </div>
+              <div class="cfg-group">
+                <label id="i18nCfgThemeLbl">Тема</label>
+                <div class="embed-lang-pills" id="cfgThemePills">
+                  <button type="button" class="embed-lang-btn is-active" data-etheme="dark" id="i18nCfgDark">Темна</button>
+                  <button type="button" class="embed-lang-btn" data-etheme="light" id="i18nCfgLight">Світла</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cfg-group">
+              <label id="i18nCfgAccentLbl">Акцентний колір</label>
               <div class="cfg-color-row">
-                <input type="color" id="cfgBgPicker" class="cfg-color-picker" value="#080d18" title="Custom background">
-                <button type="button" class="btn-ghost btn-sm" id="cfgBgReset">↺ Авто</button>
+                <button type="button" class="cfg-swatch is-active" data-accent="22d3ee" style="background:#22d3ee" aria-label="Cyan"></button>
+                <button type="button" class="cfg-swatch" data-accent="3b82f6" style="background:#3b82f6" aria-label="Blue"></button>
+                <button type="button" class="cfg-swatch" data-accent="f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
+                <button type="button" class="cfg-swatch" data-accent="10b981" style="background:#10b981" aria-label="Emerald"></button>
+                <button type="button" class="cfg-swatch" data-accent="f97316" style="background:#f97316" aria-label="Orange"></button>
+                <button type="button" class="cfg-swatch" data-accent="ef4444" style="background:#ef4444" aria-label="Red"></button>
+                <input type="color" id="cfgAccentPicker" class="cfg-color-picker" value="#22d3ee" title="Custom accent color">
               </div>
             </div>
-            <div class="cfg-group">
-              <label for="cfgRadius" id="i18nCfgRadiusLbl">Радіус кутів: <b id="cfgRadiusVal">16px</b></label>
-              <input type="range" id="cfgRadius" min="0" max="24" step="2" value="16" class="cfg-range">
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label id="i18nCfgBgLbl">Фон</label>
+                <div class="cfg-color-row">
+                  <input type="color" id="cfgBgPicker" class="cfg-color-picker" value="#080d18" title="Custom background">
+                  <button type="button" class="btn-ghost btn-xs" id="cfgBgReset">↺</button>
+                  <label class="cfg-chk cfg-chk-inline"><input type="checkbox" id="cfgBgTrans"> <span id="i18nCfgTrans">Прозорий</span></label>
+                </div>
+              </div>
+              <div class="cfg-group">
+                <label id="i18nCfgPanelLbl">Картки / Панелі</label>
+                <div class="cfg-color-row">
+                  <input type="color" id="cfgPanelPicker" class="cfg-color-picker" value="#0f172a" title="Custom panel color">
+                  <button type="button" class="btn-ghost btn-xs" id="cfgPanelReset">↺ Авто</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label id="i18nCfgTextLbl">Текст</label>
+                <div class="cfg-color-row">
+                  <input type="color" id="cfgTextPicker" class="cfg-color-picker" value="#f8fafc" title="Custom text color">
+                  <button type="button" class="btn-ghost btn-xs" id="cfgTextReset">↺</button>
+                </div>
+              </div>
+              <div class="cfg-group">
+                <label id="i18nCfgBorderLbl">Рамки</label>
+                <div class="cfg-color-row">
+                  <input type="color" id="cfgBorderPicker" class="cfg-color-picker" value="#334155" title="Custom border color">
+                  <button type="button" class="btn-ghost btn-xs" id="cfgBorderReset">↺</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label for="cfgFont" id="i18nCfgFontLbl">Шрифт</label>
+                <select id="cfgFont" class="mc-select cfg-select">
+                  <option value="auto">Inter (Авто)</option>
+                  <option value="system">System UI</option>
+                  <option value="roboto">Roboto</option>
+                  <option value="montserrat">Montserrat</option>
+                  <option value="opensans">Open Sans</option>
+                  <option value="jetbrains">JetBrains Mono</option>
+                </select>
+              </div>
+              <div class="cfg-group">
+                <label for="cfgRadius" id="i18nCfgRadiusLbl">Радіус кутів: <b id="cfgRadiusVal">16px</b></label>
+                <input type="range" id="cfgRadius" min="0" max="24" step="2" value="16" class="cfg-range">
+              </div>
+            </div>
+
+            <div class="cfg-row-3">
+              <div class="cfg-group">
+                <label for="cfgCompact" id="i18nCfgCompactLbl">Щільність</label>
+                <select id="cfgCompact" class="mc-select cfg-select">
+                  <option value="0" id="i18nOptNorm">Звичайна</option>
+                  <option value="1" id="i18nOptComp">Компакт</option>
+                </select>
+              </div>
+              <div class="cfg-group">
+                <label for="cfgShadow" id="i18nCfgShadowLbl">Тінь рамки</label>
+                <select id="cfgShadow" class="mc-select cfg-select">
+                  <option value="none" id="i18nOptShNone">Без тіні</option>
+                  <option value="soft" id="i18nOptShSoft">М'яка</option>
+                  <option value="strong" id="i18nOptShStrong">Виразна</option>
+                </select>
+              </div>
+              <div class="cfg-group">
+                <label for="cfgFrameBorder" id="i18nCfgFBorderLbl">Бордер</label>
+                <select id="cfgFrameBorder" class="mc-select cfg-select">
+                  <option value="0">0px</option>
+                  <option value="1">1px</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <div class="cfg-row-3">
-            <div class="cfg-group">
-              <label for="cfgProfile" id="i18nCfgProfLbl">Стартовий профіль</label>
-              <select id="cfgProfile" class="mc-select cfg-select"></select>
+          <div class="cfg-tab-pane" data-cpane="defaults">
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label for="cfgLayout" id="i18nCfgLayoutLbl">Панель профілів</label>
+                <select id="cfgLayout" class="mc-select cfg-select">
+                  <option value="left" id="i18nLayLeft">Зліва (сітка)</option>
+                  <option value="top" id="i18nLayTop">Зверху (ряд)</option>
+                  <option value="dropdown" id="i18nLayDrop">Список (компакт)</option>
+                </select>
+              </div>
+              <div class="cfg-group">
+                <label for="cfgCurrency" id="i18nCfgCurLbl">Валюта</label>
+                <select id="cfgCurrency" class="mc-select cfg-select">
+                  <option value="auto">Авто</option>
+                  <option value="₴">₴ (UAH)</option>
+                  <option value="$">$ (USD)</option>
+                  <option value="€">€ (EUR)</option>
+                  <option value="zł">zł (PLN)</option>
+                </select>
+              </div>
             </div>
-            <div class="cfg-group">
-              <label for="cfgMaterial" id="i18nCfgMatLbl">Стартовий метал</label>
-              <select id="cfgMaterial" class="mc-select cfg-select"></select>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label for="cfgProfile" id="i18nCfgProfLbl">Стартовий профіль</label>
+                <select id="cfgProfile" class="mc-select cfg-select"></select>
+              </div>
+              <div class="cfg-group">
+                <label for="cfgMaterial" id="i18nCfgMatLbl">Стартовий метал</label>
+                <select id="cfgMaterial" class="mc-select cfg-select"></select>
+              </div>
             </div>
-            <div class="cfg-group">
-              <label for="cfgCurrency" id="i18nCfgCurLbl">Валюта</label>
-              <select id="cfgCurrency" class="mc-select cfg-select">
-                <option value="auto">Авто</option>
-                <option value="₴">₴ (UAH)</option>
-                <option value="$">$ (USD)</option>
-                <option value="€">€ (EUR)</option>
-                <option value="zł">zł (PLN)</option>
-              </select>
+
+            <div class="cfg-row-3">
+              <div class="cfg-group">
+                <label for="cfgDefPrice" id="i18nCfgDefPriceLbl">Стартова ціна</label>
+                <input type="number" id="cfgDefPrice" class="mc-input cfg-select" min="0" step="0.01" placeholder="0">
+              </div>
+              <div class="cfg-group">
+                <label for="cfgPUnit" id="i18nCfgPUnitLbl">Од. ціни</label>
+                <select id="cfgPUnit" class="mc-select cfg-select">
+                  <option value="kg" id="i18nOptKg">За кг</option>
+                  <option value="ton" id="i18nOptTon">За тонну</option>
+                </select>
+              </div>
+              <div class="cfg-group cfg-lock-wrap">
+                <label class="cfg-chk"><input type="checkbox" id="cfgLockPrice"> <span id="i18nCfgLockPrice">Фікс</span></label>
+              </div>
+            </div>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label for="cfgDefLen" id="i18nCfgDefLenLbl">Довжина за зам. (м)</label>
+                <input type="number" id="cfgDefLen" class="mc-input cfg-select" min="0" step="any" placeholder="—">
+              </div>
+              <div class="cfg-group">
+                <label for="cfgDefQty" id="i18nCfgDefQtyLbl">Кількість за зам. (шт)</label>
+                <input type="number" id="cfgDefQty" class="mc-input cfg-select" min="1" step="1" placeholder="—">
+              </div>
+            </div>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label for="cfgDec" id="i18nCfgDecLbl">Точність (знаків)</label>
+                <select id="cfgDec" class="mc-select cfg-select">
+                  <option value="2">0.00 (2)</option>
+                  <option value="3">0.000 (3)</option>
+                  <option value="1">0.0 (1)</option>
+                </select>
+              </div>
+              <div class="cfg-group">
+                <label for="cfgSep" id="i18nCfgSepLbl">Роздільник дробу</label>
+                <select id="cfgSep" class="mc-select cfg-select">
+                  <option value="." id="i18nOptDot">Крапка (1.25)</option>
+                  <option value="," id="i18nOptComma">Кома (1,25)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label for="cfgWidth" id="i18nCfgWidthLbl">Ширина фрейма</label>
+                <select id="cfgWidth" class="mc-select cfg-select">
+                  <option value="100%">100% (адаптивна)</option>
+                  <option value="960px">960px</option>
+                  <option value="760px">760px</option>
+                  <option value="540px">540px (сайдбар)</option>
+                </select>
+              </div>
+              <div class="cfg-group">
+                <label for="cfgAlign" id="i18nCfgAlignLbl">Вирівнювання</label>
+                <select id="cfgAlign" class="mc-select cfg-select">
+                  <option value="left" id="i18nOptLeft">Зліва</option>
+                  <option value="center" id="i18nOptCenter">По центру</option>
+                  <option value="right" id="i18nOptRight">Справа</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <div class="cfg-group">
-            <label id="i18nCfgVisLbl">Відображення блоків</label>
-            <div class="cfg-checks-grid">
-              <label class="cfg-chk"><input type="checkbox" id="cfgShowPrice" checked> <span id="i18nCfgChkPrice">Ціна та вартість</span></label>
-              <label class="cfg-chk"><input type="checkbox" id="cfgShowQty" checked> <span id="i18nCfgChkQty">Кількість (шт)</span></label>
-              <label class="cfg-chk"><input type="checkbox" id="cfgShowSurface" checked> <span id="i18nCfgChkSurf">Площа поверхні</span></label>
-              <label class="cfg-chk"><input type="checkbox" id="cfgShowInfo" checked> <span id="i18nCfgChkInfo">Стандарти / формула</span></label>
-              <label class="cfg-chk"><input type="checkbox" id="cfgShowSvg" checked> <span id="i18nCfgChkSvg">SVG-креслення</span></label>
-              <label class="cfg-chk"><input type="checkbox" id="cfgShowSpec" checked> <span id="i18nCfgChkSpec">Специфікація / PDF</span></label>
+          <div class="cfg-tab-pane" data-cpane="blocks">
+            <div class="cfg-group">
+              <label id="i18nCfgVisLbl">Відображення блоків</label>
+              <div class="cfg-checks-grid">
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowPrice" checked> <span id="i18nCfgChkPrice">Ціна та вартість</span></label>
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowQty" checked> <span id="i18nCfgChkQty">Кількість (шт)</span></label>
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowSurface" checked> <span id="i18nCfgChkSurf">Площа поверхні</span></label>
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowInfo" checked> <span id="i18nCfgChkInfo">Стандарти / формула</span></label>
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowSvg" checked> <span id="i18nCfgChkSvg">SVG-креслення</span></label>
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowSpec" checked> <span id="i18nCfgChkSpec">Специфікація / PDF</span></label>
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowReset" checked> <span id="i18nCfgChkReset">Кнопка «Скинути»</span></label>
+                <label class="cfg-chk"><input type="checkbox" id="cfgShowDensity" checked> <span id="i18nCfgChkDensity">Плашка густини</span></label>
+              </div>
+            </div>
+
+            <div class="cfg-row-2 cfg-height-row">
+              <label class="cfg-chk"><input type="checkbox" id="cfgAutoHeight" checked> <span id="i18nCfgAutoH">Авто-висота (JS)</span></label>
+              <input type="number" id="cfgFixedHeight" class="mc-input cfg-select" min="320" max="1800" step="20" value="640" placeholder="px" disabled>
+            </div>
+
+            <div class="cfg-group">
+              <div class="cfg-subhead">
+                <label id="i18nCfgAllowProfLbl">Дозволені профілі</label>
+                <button type="button" class="cfg-link-btn" id="cfgAllProf">Усі</button>
+              </div>
+              <div class="cfg-checks-grid cfg-checks-sm" id="cfgProfilesFilter"></div>
+            </div>
+
+            <div class="cfg-group">
+              <div class="cfg-subhead">
+                <label id="i18nCfgAllowMatLbl">Дозволені метали</label>
+                <button type="button" class="cfg-link-btn" id="cfgAllMat">Усі</button>
+              </div>
+              <div class="cfg-checks-grid cfg-checks-sm" id="cfgMaterialsFilter"></div>
             </div>
           </div>
         </div>
@@ -436,6 +668,6 @@
       });
     }
   </script>
-  <script defer src="./app.js?v=2.2"></script>
+  <script defer src="./app.js?v=2.6"></script>
 </body>
 </html>
