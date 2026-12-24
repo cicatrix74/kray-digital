@@ -129,10 +129,47 @@ for (const { lang, fileName, extraPaths, notFoundFileName, canonicalUrl } of lan
       `<meta property="og:description" content="${seo.description}" />`,
     )
     .replace(
-      /"@id":\s*"https:\/\/kray-digital\.pp\.ua\/#organization",\s*"name":\s*"Kray Digital",\s*"url":\s*"https:\/\/kray-digital\.pp\.ua\/",\s*"image":\s*"https:\/\/kray-digital\.pp\.ua\/images\/founder-portrait\.jpg",\s*"description":\s*"[^"]*"/,
+      /"@id":\s*"https:\/\/kraydigital\.com\/#organization",\s*"name":\s*"Kray Digital",\s*"url":\s*"https:\/\/kraydigital\.com\/",\s*"image":\s*"https:\/\/kraydigital\.com\/images\/founder-portrait\.jpg",\s*"description":\s*"[^"]*"/,
       `"@id": "${canonicalUrl}#organization",\n            "name": "Kray Digital",\n            "url": "${canonicalUrl}",\n            "image": "https://kraydigital.com/images/founder-portrait.jpg",\n            "description": "${seo.description}"`,
     )
-    .replace(rootPlaceholder, () => `<div id="root">${appHtml}</div>`);
+    .replace(rootPlaceholder, () => {
+      const pfx = lang === 'uk' ? '' : `/${lang}`;
+      const homeLinks: { slug: string; uk: string; ru: string; en: string }[] = [
+        { slug: 'karta-trevog', uk: 'Карта повітряних тривог України онлайн', ru: 'Карта воздушных тревог Украины онлайн', en: 'Ukraine Air Raid Alerts Map Live' },
+        { slug: 'svitlo-dnipro', uk: 'Графіки відключень світла Дніпро (ДТЕК)', ru: 'Графики отключений света Днепр (ДТЭК)', en: 'Dnipro Power Outage Schedule (DTEK)' },
+        { slug: 'metal-calculator', uk: 'Калькулятор ваги металопрокату онлайн', ru: 'Калькулятор веса металлопроката онлайн', en: 'Online Metal Weight Calculator' },
+        { slug: 'site-audit', uk: 'Аналіз сайту онлайн — SEO та швидкість', ru: 'Анализ сайта онлайн — SEO и скорость', en: 'Online Website Audit — SEO & Speed' },
+        { slug: 'konvertor-webp', uk: 'Конвертер зображень WebP / AVIF', ru: 'Конвертер изображений WebP / AVIF', en: 'WebP & AVIF Image Converter' },
+        { slug: 'photoeditor', uk: 'Онлайн фоторедактор', ru: 'Онлайн фоторедактор', en: 'Online Photo Editor' },
+        { slug: 'pdf-to-jpg', uk: 'Конвертер PDF у JPG / PNG', ru: 'Конвертер PDF в JPG / PNG', en: 'PDF to JPG / PNG Converter' },
+        { slug: 'generator-gif', uk: 'Генератор відео в GIF', ru: 'Генератор видео в GIF', en: 'Video to GIF Generator' },
+        { slug: 'password-generator', uk: 'Генератор надійних паролів', ru: 'Генератор надёжных паролей', en: 'Strong Password Generator' },
+        { slug: 'qr-generator', uk: 'Генератор QR-кодів (PNG / SVG)', ru: 'Генератор QR-кодов (PNG / SVG)', en: 'QR Code Generator (PNG / SVG)' },
+        { slug: 'favicon-generator', uk: 'Генератор Favicon (ICO / PNG)', ru: 'Генератор Favicon (ICO / PNG)', en: 'Favicon Generator (ICO / PNG)' },
+        { slug: 'code-online', uk: 'Онлайн-редактор коду HTML / CSS / JS', ru: 'Онлайн-редактор кода HTML / CSS / JS', en: 'Online HTML / CSS / JS Code Editor' },
+        { slug: 'timer-generator', uk: 'Генератор таймерів для сайту', ru: 'Генератор таймеров для сайта', en: 'Website Countdown Timer Generator' },
+        { slug: 'logo-generator', uk: 'Генератор логотипів (SVG / PNG)', ru: 'Генератор логотипов (SVG / PNG)', en: 'Online Logo Generator (SVG / PNG)' },
+        { slug: 'url-shortener', uk: 'Скорочувач посилань та UTM', ru: 'Сокращатель ссылок и UTM', en: 'URL Shortener & UTM Builder' },
+        { slug: 'text-cleaner', uk: 'Очищувач тексту після ШІ', ru: 'Очиститель текста после ИИ', en: 'AI Text Cleaner' },
+      ];
+      const heading =
+        lang === 'ru'
+          ? 'Бесплатные онлайн-инструменты и веб-сервисы KRAY DIGITAL'
+          : lang === 'en'
+          ? 'Free Online Tools & Web Services by KRAY DIGITAL'
+          : 'Безкоштовні онлайн-інструменти та веб-сервіси KRAY DIGITAL';
+      const summary =
+        lang === 'ru'
+          ? 'Разработка сайтов под ключ, лендингов, интернет-магазинов и веб-приложений в Украине: быстрый код, адаптивный дизайн, базовая SEO-оптимизация, высокая скорость PageSpeed 90+ и собственные бесплатные онлайн-сервисы.'
+          : lang === 'en'
+          ? 'Custom website development, landing pages, e-commerce stores, and web applications: clean fast code, responsive UI, technical SEO, PageSpeed 90+ performance, and free browser-based online utilities.'
+          : 'Розробка сайтів під ключ, лендінгів, інтернет-магазинів і веб-додатків в Україні: швидкий код, адаптивний дизайн, базова SEO-оптимізація, швидкість PageSpeed 90+ та власні безкоштовні онлайн-сервіси.';
+      const linksList = homeLinks
+        .map((item) => `<li><a href="${pfx}/${item.slug}/">${item[lang]}</a></li>`)
+        .join('');
+      const noscriptSeo = `<noscript><section><h2>${heading}</h2><p>${summary}</p><ul>${linksList}</ul></section></noscript>`;
+      return `<div id="root">${appHtml}</div>\n    ${noscriptSeo}`;
+    });
 
   const outPath = path.join(distDir, fileName);
   fs.writeFileSync(outPath, html, 'utf-8');
@@ -202,23 +239,6 @@ const TOOL_PAGES: ToolSeoEntry[] = [
       en: {
         title: 'Ukraine Air Raid Alerts Map Online — Live District Status',
         description: 'Live Ukraine air raid alerts map: district-level zones, targets with contrails & RF launch sites, DeepStateMap frontline, range ruler, OLED night mode, draggable PiP mini-map, 4h timeline & alert duration analytics.',
-      },
-    },
-  },
-  {
-    slug: 'turkey-hotels',
-    meta: {
-      uk: {
-        title: 'Карта готелів Туреччини — ціни та заповненість | KRAY DIGITAL',
-        description: 'Інтерактивна карта популярних готелів Туреччини з орієнтовними цінами та заповненістю по курортах (Анталія, Белек, Кемер, Сіде, Аланія, Бодрум, Мармарис, Стамбул).',
-      },
-      ru: {
-        title: 'Карта отелей Турции — цены и заполненность | KRAY DIGITAL',
-        description: 'Интерактивная карта популярных отелей Турции с ориентировочными ценами и заполненностью по курортам (Анталья, Белек, Кемер, Сиде, Аланья, Бодрум, Мармарис, Стамбул).',
-      },
-      en: {
-        title: 'Turkey Hotels Map — Prices & Occupancy | KRAY DIGITAL',
-        description: 'Interactive map of popular Turkey resort hotels with seasonal prices and occupancy estimates.',
       },
     },
   },
@@ -605,7 +625,8 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
   if (!dict) return html;
 
   let out = html;
-  const callRe = /(?:setText|setHtml|st|sh)\(\s*['"]([^'"]+)['"]\s*,\s*dict\.([a-zA-Z0-9_]+)\s*\)/g;
+  // Pattern 1: setText/setHtml/st/sh('elId', dict|T|t.key)
+  const callRe = /(?:setText|setHtml|st|sh)\(\s*['"]([^'"]+)['"]\s*,\s*(?:dict|T|t)\.([a-zA-Z0-9_]+)\s*\)/g;
   let cm: RegExpExecArray | null;
   while ((cm = callRe.exec(src)) !== null) {
     const [, elId, dictKey] = cm;
@@ -614,7 +635,91 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
       out = replaceInnerById(out, elId, val);
     }
   }
+  // Pattern 2: map object like { i18nTitle: 'title', i18nSubtitle: 'subtitle', ... }
+  const mapRe = /\b(i18n[A-Za-z0-9_]*)\s*:\s*['"]([a-zA-Z0-9_]+)['"]/g;
+  let mm: RegExpExecArray | null;
+  while ((mm = mapRe.exec(src)) !== null) {
+    const [, elId, dictKey] = mm;
+    const val = dict[dictKey];
+    if (typeof val === 'string' && val.length > 0) {
+      out = replaceInnerById(out, elId, val);
+    }
+  }
+  // Pattern 3: direct element-ID keys inside I18N[lang] (e.g. timer-generator, logo-generator, url-shortener)
+  for (const [k, val] of Object.entries(dict)) {
+    if (typeof val === 'string' && val.length > 0 && /^(?:i18n|th|btn|lbl|tab|faq|seo|hero|prov)[A-Z]/.test(k)) {
+      out = replaceInnerById(out, k, val);
+    }
+  }
   return out;
+}
+
+const LOCALIZED_TOOL_FAQ: Record<string, Partial<Record<'ru' | 'en', { q: string; a: string }[]>>> = {
+  'svitlo-dnipro': {
+    ru: [
+      { q: 'Как узнать свою очередь и номер подгруппы отключений света в Днепре?', a: 'Воспользуйтесь формой поиска вверху страницы: выберите город (Днепр, Кривой Рог и др.), введите название улицы и номер дома. Сервис мгновенно определит вашу подгруппу ДТЭК или ЦЭК (от 1.1 до 18.1) и сохранит выбор в браузере.' },
+      { q: 'Чем отличаются графики ГПВ от аварийных отключений ГАВ?', a: 'ГПВ (графики почасовых отключений) — это плановое расписание с чёткими часами света. ГАВ (график аварийных отключений) вводится экстренно при авариях или дефиците мощности; во время ГАВ почасовые графики временно не действуют.' },
+    ],
+    en: [
+      { q: 'How do I find my power outage queue and subgroup in Dnipro?', a: 'Use the search bar at the top of the page: select your city (Dnipro, Kryvyi Rih, etc.), type your street name and building number. The tool instantly identifies your DTEK or CEK subgroup (1.1 to 18.1) and saves it locally.' },
+      { q: 'What is the difference between hourly schedules (GPV) and emergency outages (GAV)?', a: 'Hourly schedules (GPV) are planned timetables with predictable power-on hours. Emergency outages (GAV) are activated urgently by Ukrenergo during grid deficits or damage, temporarily overriding hourly schedules.' },
+    ],
+  },
+  'site-audit': {
+    ru: [
+      { q: 'Как бесплатно проверить сайт на SEO и технические ошибки?', a: 'Введите URL сайта в поле проверки — сервис проанализирует HTML-теги (Title, Description, H1), скорость загрузки, заголовки безопасности, битые и внешние ссылки, а также выдаст оценку от 1 до 100.' },
+      { q: 'Проверяет ли аудит внешние ссылки и репутацию домена?', a: 'Да. Авторизованные пользователи видят отчёт по внешним ссылкам (dofollow/nofollow, редиректы, 404), проверку кода на ошибки вёрстки и индекс доверия домена.' },
+    ],
+    en: [
+      { q: 'How can I audit my website SEO and technical health for free?', a: 'Enter your website URL to scan HTML meta tags (Title, Description, H1), load speed, security headers, HTML structure issues, and receive an actionable 1–100 score.' },
+      { q: 'Does the audit check outbound links and domain trust?', a: 'Yes. Signed-in users get an outbound links report (dofollow/nofollow, redirects, broken links), inline HTML error highlights, and a domain trust rating.' },
+    ],
+  },
+  'metal-calculator': {
+    ru: [
+      { q: 'Как рассчитать вес металлопроката онлайн?', a: 'Выберите материал (сталь, нержавейка, оцинковка, алюминий и др.), тип профиля, введите размеры в мм и длину в метрах. Калькулятор мгновенно посчитает вес 1 метра, 1 штуки, всей партии, площадь поверхности и стоимость.' },
+      { q: 'Можно ли узнать длину металла по известному весу?', a: 'Да. Введите массу в поле «Вес (кг)» — калькулятор автоматически пересчитает общий метраж в метрах.' },
+      { q: 'Какие стандарты поддерживаются для швеллера, двутавра и арматуры?', a: 'Используются нормативные табличные веса по ГОСТ 8240-97, UPE, UPN (швеллер), ГОСТ 8239-89, IPE, IPN, HEA, HEB, HEM (двутавр), ГОСТ 3262-75 (трубы ВГП) и ДСТУ 3760:2019 (арматура).' },
+    ],
+    en: [
+      { q: 'How do I calculate rolled metal weight online?', a: 'Pick a metal grade (carbon steel, stainless, galvanized, aluminum, etc.), choose a profile, enter dimensions in mm and length in meters. The calculator outputs weight per meter, per piece, total batch mass, surface area, and cost.' },
+      { q: 'Can I calculate metal length from known weight?', a: 'Yes. Enter mass in the Weight (kg) field and the calculator automatically computes total length in meters.' },
+      { q: 'Which standards are supported for channels, I-beams, and rebar?', a: 'Theoretical weight tables follow GOST 8240-97, UPE, UPN (channel), GOST 8239-89, IPE, IPN, HEA, HEB, HEM (I-beam), GOST 3262-75 (VGP pipes), and DSTU 3760:2019 (rebar).' },
+    ],
+  },
+};
+
+function localizeToolJsonLd(html: string, slug: string, lang: 'ru' | 'en', title: string, desc: string, canonicalUrl: string): string {
+  return html.replace(/<script\s+type=["']application\/ld\+json["']>([\s\S]*?)<\/script>/gi, (full, body) => {
+    try {
+      const data = JSON.parse(body);
+      const fixNode = (node: any) => {
+        if (!node || typeof node !== 'object') return;
+        const type = node['@type'];
+        if (type === 'WebApplication' || type === 'WebPage' || type === 'WebSite') {
+          node.name = title;
+          node.description = desc;
+          if (type === 'WebApplication' || type === 'WebPage') node.url = canonicalUrl;
+          if (node['@id'] && typeof node['@id'] === 'string' && type === 'WebPage') {
+            node['@id'] = `${canonicalUrl}#webpage`;
+          }
+          if (typeof node.inLanguage === 'string') node.inLanguage = lang;
+        }
+        if (type === 'FAQPage' && LOCALIZED_TOOL_FAQ[slug]?.[lang]) {
+          node.mainEntity = LOCALIZED_TOOL_FAQ[slug][lang]!.map((qa) => ({
+            '@type': 'Question',
+            name: qa.q,
+            acceptedAnswer: { '@type': 'Answer', text: qa.a },
+          }));
+        }
+      };
+      if (Array.isArray(data['@graph'])) data['@graph'].forEach(fixNode);
+      else fixNode(data);
+      return `<script type="application/ld+json">\n${JSON.stringify(data, null, 2)}\n</script>`;
+    } catch {
+      return full;
+    }
+  });
 }
 
     if (v.rewriteAssets) {
@@ -626,8 +731,16 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
         );
     }
 
-    if (tool.slug !== 'karta-trevog' && tool.slug !== 'svitlo-dnipro' && tool.slug !== 'turkey-hotels' && (v.lang === 'ru' || v.lang === 'en')) {
+    if (tool.slug !== 'karta-trevog' && tool.slug !== 'svitlo-dnipro' && (v.lang === 'ru' || v.lang === 'en')) {
       outHtml = applyStaticToolI18n(outHtml, tool.slug, v.lang);
+      outHtml = localizeToolJsonLd(outHtml, tool.slug, v.lang, seo.title, seo.description, v.canonicalUrl);
+    }
+    if (tool.slug === 'svitlo-dnipro' && (v.lang === 'ru' || v.lang === 'en')) {
+      const h1Text = v.lang === 'ru'
+        ? 'График отключений света: Днепр и Днепропетровская область'
+        : 'Power Outage Schedule: Dnipro & Dnipropetrovsk Region';
+      outHtml = outHtml.replace(/<h1([^>]*)>[\s\S]*?<\/h1>/i, `<h1$1>${h1Text}</h1>`);
+      outHtml = localizeToolJsonLd(outHtml, tool.slug, v.lang, seo.title, seo.description, v.canonicalUrl);
     }
 
     if (tool.slug === 'karta-trevog' && (v.lang === 'ru' || v.lang === 'en')) {
@@ -742,7 +855,6 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
           <a href="/ru/svitlo-dnipro/" id="i18nSeoLinkOutages">График отключений света Днепр и область</a>
           <a href="/ru/">Разработка сайтов и веб-сервисов (KRAY DIGITAL)</a>
           <a href="/ru/konvertor-webp/">Конвертер изображений в WebP онлайн</a>
-          <a href="/ru/turkey-hotels/">Карта отелей Турции</a>
         </div>
       </article>`
         : `<article class="seo-article-card" id="seoArticleCard">
@@ -778,7 +890,6 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
           <a href="/en/svitlo-dnipro/" id="i18nSeoLinkOutages">Dnipro Power Outage Schedule</a>
           <a href="/en/">Web Development & Custom Apps (KRAY DIGITAL)</a>
           <a href="/en/konvertor-webp/">Online Image to WebP Converter</a>
-          <a href="/en/turkey-hotels/">Turkey Hotels Interactive Map</a>
         </div>
       </article>`;
 
@@ -787,6 +898,7 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
         .replace(/<p class="hero-subtitle" id="i18nSubtitle">[\s\S]*?<\/p>/i, `<p class="hero-subtitle" id="i18nSubtitle">${subText}</p>`)
         .replace(/"mainEntity":\s*\[[\s\S]*?\](?=\s*\}\s*\]\s*\})/i, `"mainEntity": ${JSON.stringify(faqSchema, null, 2)}`)
         .replace(/<article class="seo-article-card" id="seoArticleCard">[\s\S]*?<\/article>/i, seoBlockHtml);
+      outHtml = localizeToolJsonLd(outHtml, tool.slug, v.lang, seo.title, seo.description, v.canonicalUrl);
     }
 
     // Keep only the matching language SEO/FAQ block per language URL
@@ -821,7 +933,6 @@ function applyStaticToolI18n(html: string, slug: string, lang: 'ru' | 'en'): str
         { slug: '', uk: 'Головна KRAY DIGITAL', ru: 'Главная KRAY DIGITAL', en: 'KRAY DIGITAL Home' },
         { slug: 'karta-trevog', uk: 'Карта тривог України', ru: 'Карта тревог Украины', en: 'Ukraine Alerts Map' },
         { slug: 'svitlo-dnipro', uk: 'Графік світла Дніпро', ru: 'График света Днепр', en: 'Dnipro Power Outages' },
-        { slug: 'turkey-hotels', uk: 'Готелі Туреччини', ru: 'Отели Турции', en: 'Turkey Hotels Map' },
         { slug: 'konvertor-webp', uk: 'Конвертер WebP / AVIF', ru: 'Конвертер WebP / AVIF', en: 'WebP / AVIF Converter' },
         { slug: 'photoeditor', uk: 'Фоторедактор онлайн', ru: 'Фоторедактор онлайн', en: 'Online Photo Editor' },
         { slug: 'pdf-to-jpg', uk: 'PDF у JPG', ru: 'PDF в JPG', en: 'PDF to JPG' },

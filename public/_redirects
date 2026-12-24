@@ -1,6 +1,15 @@
 /grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti    /svitlo-dnipro/    301
 /grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/    /svitlo-dnipro/    301
 /grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/*    /svitlo-dnipro/:splat    301
+/turkey-hotels    /    301
+/turkey-hotels/    /    301
+/turkey-hotels/*    /    301
+/ru/turkey-hotels    /ru/    301
+/ru/turkey-hotels/    /ru/    301
+/ru/turkey-hotels/*    /ru/    301
+/en/turkey-hotels    /en/    301
+/en/turkey-hotels/    /en/    301
+/en/turkey-hotels/*    /en/    301
 /ru/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti    /ru/svitlo-dnipro/    301
 /ru/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/    /ru/svitlo-dnipro/    301
 /ru/grafiki-vidkluchen-svitla-v-dnipri-ta-dnipropotrovskoi-oblasti/*    /ru/svitlo-dnipro/:splat    301
