@@ -4686,12 +4686,15 @@ app.get('/api/delivery-city', async (req, res) => {
   }
 });
 
+// Flip to true to re-enable guest login gates on tool endpoints (/api/shorten tinyurl & /api/site-audit)
+const KRAY_TOOL_AUTH_GATES_ENABLED = false;
+
 app.post('/api/shorten', express.json(), async (req, res) => {
   const { url, alias, provider } = req.body || {};
   const prov = provider === 'tinyurl' ? 'tinyurl' : 'local';
 
   if (prov === 'tinyurl') {
-    if (!getCabinetAuth(req)) {
+    if (KRAY_TOOL_AUTH_GATES_ENABLED && !getCabinetAuth(req)) {
       return res.status(401).json({ ok: false, error: 'AUTH_REQUIRED' });
     }
     const rawUrl = typeof url === 'string' ? url.trim() : '';
@@ -6147,7 +6150,7 @@ function buildSiteAuditTeaser(full: any) {
 app.get('/api/site-audit', async (req, res) => {
   const force = req.query.force === '1' || req.query.force === 'true';
   const { status, payload } = await runSiteAudit(String(req.query.url || ''), force);
-  if (status === 200 && payload?.success && !getCabinetAuth(req)) {
+  if (KRAY_TOOL_AUTH_GATES_ENABLED && status === 200 && payload?.success && !getCabinetAuth(req)) {
     return res.status(200).json(buildSiteAuditTeaser(payload));
   }
   res.status(status).json(payload);
@@ -6156,7 +6159,7 @@ app.get('/api/site-audit', async (req, res) => {
 app.post('/api/site-audit', async (req, res) => {
   const force = Boolean(req.body?.force);
   const { status, payload } = await runSiteAudit(String(req.body?.url || ''), force);
-  if (status === 200 && payload?.success && !getCabinetAuth(req)) {
+  if (KRAY_TOOL_AUTH_GATES_ENABLED && status === 200 && payload?.success && !getCabinetAuth(req)) {
     return res.status(200).json(buildSiteAuditTeaser(payload));
   }
   res.status(status).json(payload);

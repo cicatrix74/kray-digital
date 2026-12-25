@@ -6218,6 +6218,11 @@
 
 // Auth gate for selected map toolbar & analytics controls
 (function initKartaAuthGate() {
+  const KRAY_AUTH_GATES_ENABLED = false;
+  if (!KRAY_AUTH_GATES_ENABLED) {
+    document.body.classList.remove('kray-guest-locked');
+    return;
+  }
   const GATED_SELECTOR = [
     '#btnAlertSirenToggle',
     '#btnBrowserNotif',

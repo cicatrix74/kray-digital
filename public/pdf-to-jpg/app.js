@@ -563,6 +563,11 @@ deselectAllBtn.addEventListener('click', () => {
 
 // Auth gate for 100/200/300 DPI and JPG quality slider (150 DPI stays open)
 (function initPdfAuthGate() {
+  const KRAY_AUTH_GATES_ENABLED = false;
+  if (!KRAY_AUTH_GATES_ENABLED) {
+    document.body.classList.remove('kray-guest-locked');
+    return;
+  }
   const GATED_SELECTOR = '[data-dpi="100"], [data-dpi="200"], [data-dpi="300"], #qualitySlider';
   let isAuthed = false;
   let modalEl = null;

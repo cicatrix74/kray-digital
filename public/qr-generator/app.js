@@ -340,6 +340,11 @@ renderQR();
 
 // Auth gate for Text, Wi-Fi, and Tel / TG tabs (URL stays open)
 (function initQrAuthGate() {
+  const KRAY_AUTH_GATES_ENABLED = false;
+  if (!KRAY_AUTH_GATES_ENABLED) {
+    document.body.classList.remove('kray-guest-locked');
+    return;
+  }
   const GATED_SELECTOR = '[data-type="text"], [data-type="wifi"], [data-type="contact"], #dlSvgBtn, #copySvgBtn';
   let isAuthed = false;
   let modalEl = null;

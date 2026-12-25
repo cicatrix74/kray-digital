@@ -895,6 +895,11 @@
   });
 
   // Auth gate for changing compression slider / Lossless checkbox
+  const KRAY_AUTH_GATES_ENABLED = false;
+  if (!KRAY_AUTH_GATES_ENABLED) {
+    document.body.classList.remove('kray-guest-locked');
+    return;
+  }
   let isAuthed = false;
   let gateModalEl = null;
   const detectGateTexts = () => {

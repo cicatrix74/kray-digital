@@ -1,6 +1,9 @@
 // Cloudflare Pages Functions - Live API routes for Kray Digital Dnipro Outages
 import streetsData from './streets-data.js';
 
+// Flip to true to re-enable guest login gates on tool endpoints (/api/shorten tinyurl & /api/site-audit)
+const KRAY_TOOL_AUTH_GATES_ENABLED = false;
+
 let d1SchemaReady = false;
 async function ensureD1Schema(db) {
   if (!db || d1SchemaReady) return;
@@ -3592,7 +3595,7 @@ function deduplicateAddressResults(items) {
           isAuthedShort = false;
         }
       }
-      if (!isAuthedShort) {
+      if (KRAY_TOOL_AUTH_GATES_ENABLED && !isAuthedShort) {
         return new Response(JSON.stringify({ ok: false, error: 'AUTH_REQUIRED' }), { status: 401, headers: corsHeaders });
       }
       const extRawUrl = typeof body.url === 'string' ? body.url.trim() : '';
@@ -4152,6 +4155,7 @@ function deduplicateAddressResults(items) {
       .replace(/&nbsp;/gi, ' ');
 
     const isSiteAuditAuthedCF = async () => {
+      if (!KRAY_TOOL_AUTH_GATES_ENABLED) return true;
       if (!d1Db) return false;
       try {
         await ensureD1Schema(d1Db);

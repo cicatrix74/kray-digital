@@ -512,6 +512,11 @@
 
 // Auth gate for 8/15/20 FPS and 320/640/800 px width (12 FPS and 480 px stay open)
 (function initGifAuthGate() {
+  const KRAY_AUTH_GATES_ENABLED = false;
+  if (!KRAY_AUTH_GATES_ENABLED) {
+    document.body.classList.remove('kray-guest-locked');
+    return;
+  }
   const GATED_SELECTOR = '[data-fps="8"], [data-fps="15"], [data-fps="20"], [data-w="320"], [data-w="640"], [data-w="800"]';
   let isAuthed = false;
   let modalEl = null;

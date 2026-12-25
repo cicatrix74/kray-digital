@@ -549,6 +549,11 @@ buildUtm();
 
 // Auth gate for tinyurl.com, URL Encoder, and UTM Builder (own domain shortener stays open)
 (function initShortenerAuthGate() {
+  const KRAY_AUTH_GATES_ENABLED = false;
+  if (!KRAY_AUTH_GATES_ENABLED) {
+    document.body.classList.remove('kray-guest-locked');
+    return;
+  }
   const GATED_SELECTOR = '#providerSwitch [data-provider="tinyurl"], #tabEncode, #tabUtm';
   let isAuthed = false;
   let modalEl = null;
