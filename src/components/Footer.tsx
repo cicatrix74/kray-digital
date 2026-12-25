@@ -141,6 +141,14 @@ export default function Footer(_props: FooterProps) {
         : language === 'en'
           ? '📐 Metal Weight Calculator'
           : '📐 Калькулятор металопрокату'
+    },
+    {
+      href: '/delivery-calculator/',
+      label: language === 'ru'
+        ? '🚚 Калькулятор доставки и трекинг'
+        : language === 'en'
+          ? '🚚 Delivery Calculator & Tracker'
+          : '🚚 Калькулятор доставки та трекінг'
     }
   ];
 

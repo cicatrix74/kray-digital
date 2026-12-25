@@ -24,6 +24,7 @@ import {
   Eraser,
   Search,
   Ruler,
+  Truck,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -72,7 +73,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ще 12 готових онлайн-інструментів:',
+    moreTitle: 'Ще 13 готових онлайн-інструментів:',
     moreServices: [
       { slug: 'pdf-to-jpg', title: 'PDF у JPG', icon: FileText },
       { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders },
@@ -86,6 +87,7 @@ const COPY = {
       { slug: 'text-cleaner', title: 'Очищувач тексту', icon: Eraser },
       { slug: 'site-audit', title: 'Аналіз сайту', icon: Search },
       { slug: 'metal-calculator', title: 'Калькулятор металопрокату', icon: Ruler },
+      { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck },
     ],
     stepsBadge: 'Прозорий процес',
     stepsTitle: '3 кроки до запуску вашого сайту',
@@ -160,7 +162,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ещё 12 готовых онлайн-инструментов:',
+    moreTitle: 'Ещё 13 готовых онлайн-инструментов:',
     moreServices: [
       { slug: 'pdf-to-jpg', title: 'PDF в JPG', icon: FileText },
       { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders },
@@ -174,6 +176,7 @@ const COPY = {
       { slug: 'text-cleaner', title: 'Очиститель текста', icon: Eraser },
       { slug: 'site-audit', title: 'Анализ сайта', icon: Search },
       { slug: 'metal-calculator', title: 'Калькулятор металлопроката', icon: Ruler },
+      { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck },
     ],
     stepsBadge: 'Прозрачный процесс',
     stepsTitle: '3 шага до запуска вашего сайта',
@@ -248,7 +251,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: '12 more live online tools:',
+    moreTitle: '13 more live online tools:',
     moreServices: [
       { slug: 'pdf-to-jpg', title: 'PDF to JPG', icon: FileText },
       { slug: 'photoeditor', title: 'Online Photo Editor', icon: Sliders },
@@ -262,6 +265,7 @@ const COPY = {
       { slug: 'text-cleaner', title: 'Text Cleaner', icon: Eraser },
       { slug: 'site-audit', title: 'Website Audit', icon: Search },
       { slug: 'metal-calculator', title: 'Metal Weight Calculator', icon: Ruler },
+      { slug: 'delivery-calculator', title: 'Delivery Calculator', icon: Truck },
     ],
     stepsBadge: 'Transparent workflow',
     stepsTitle: '3 Steps to Launch Your Website',
@@ -424,7 +428,7 @@ export default function AuthorityShowcase() {
             })}
           </div>
 
-          {/* Remaining 12 live tools */}
+          {/* Remaining 13 live tools */}
           <div className="mt-8 pt-6 border-t border-brand-outline-variant/10">
             <div className="text-center text-xs font-semibold uppercase tracking-wider text-brand-on-surface-variant mb-4">
               {c.moreTitle}

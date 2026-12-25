@@ -139,6 +139,7 @@ for (const { lang, fileName, extraPaths, notFoundFileName, canonicalUrl } of lan
         { slug: 'svitlo-dnipro', uk: 'Графіки відключень світла Дніпро (ДТЕК)', ru: 'Графики отключений света Днепр (ДТЭК)', en: 'Dnipro Power Outage Schedule (DTEK)' },
         { slug: 'metal-calculator', uk: 'Калькулятор ваги металопрокату онлайн', ru: 'Калькулятор веса металлопроката онлайн', en: 'Online Metal Weight Calculator' },
         { slug: 'site-audit', uk: 'Аналіз сайту онлайн — SEO та швидкість', ru: 'Анализ сайта онлайн — SEO и скорость', en: 'Online Website Audit — SEO & Speed' },
+        { slug: 'delivery-calculator', uk: 'Калькулятор доставки вантажів і трекінг посилок', ru: 'Калькулятор доставки грузов и трекинг посылок', en: 'Freight Delivery Calculator & Parcel Tracker' },
         { slug: 'konvertor-webp', uk: 'Конвертер зображень WebP / AVIF', ru: 'Конвертер изображений WebP / AVIF', en: 'WebP & AVIF Image Converter' },
         { slug: 'photoeditor', uk: 'Онлайн фоторедактор', ru: 'Онлайн фоторедактор', en: 'Online Photo Editor' },
         { slug: 'pdf-to-jpg', uk: 'Конвертер PDF у JPG / PNG', ru: 'Конвертер PDF в JPG / PNG', en: 'PDF to JPG / PNG Converter' },
@@ -481,6 +482,23 @@ const TOOL_PAGES: ToolSeoEntry[] = [
     },
   },
   {
+    slug: 'delivery-calculator',
+    meta: {
+      uk: {
+        title: 'Калькулятор доставки вантажів і трекінг посилок онлайн',
+        description: 'Онлайн калькулятор вартості доставки вантажів по Україні та за кордон: легкова, 1.5 т, 3 т, 5 т, 7 т, 10 т, 20 т. Живі ціни на пальне (А-95, ДП, газ), курс НБУ, розрахунок відстані по карті, міжнародні тарифи та відстеження посилок.',
+      },
+      ru: {
+        title: 'Калькулятор доставки грузов и трекинг посылок онлайн',
+        description: 'Онлайн калькулятор стоимости доставки грузов по Украине и за рубеж: легковая, 1.5 т, 3 т, 5 т, 7 т, 10 т, 20 т. Живые цены на топливо (А-95, ДТ, газ), курс НБУ, расчёт расстояния по карте, международные тарифы и отслеживание посылок.',
+      },
+      en: {
+        title: 'Freight Delivery Cost Calculator & Parcel Tracker Online',
+        description: 'Free online delivery & freight calculator for passenger car, 1.5t, 3t, 5t, 7t, 10t, and 20t trucks. Live fuel prices, NBU FX rates, road route map, international tariffs, and multi-carrier parcel tracking.',
+      },
+    },
+  },
+  {
     slug: 'cabinet',
     meta: {
       uk: {
@@ -685,6 +703,18 @@ const LOCALIZED_TOOL_FAQ: Record<string, Partial<Record<'ru' | 'en', { q: string
       { q: 'How do I calculate rolled metal weight online?', a: 'Pick a metal grade (carbon steel, stainless, galvanized, aluminum, etc.), choose a profile, enter dimensions in mm and length in meters. The calculator outputs weight per meter, per piece, total batch mass, surface area, and cost.' },
       { q: 'Can I calculate metal length from known weight?', a: 'Yes. Enter mass in the Weight (kg) field and the calculator automatically computes total length in meters.' },
       { q: 'Which standards are supported for channels, I-beams, and rebar?', a: 'Theoretical weight tables follow GOST 8240-97, UPE, UPN (channel), GOST 8239-89, IPE, IPN, HEA, HEB, HEM (I-beam), GOST 3262-75 (VGP pipes), and DSTU 3760:2019 (rebar).' },
+    ],
+  },
+  'delivery-calculator': {
+    ru: [
+      { q: 'Как рассчитывается стоимость доставки груза?', a: 'Стоимость складывается из расходов на топливо (расстояние × расход на 100 км × актуальная цена топлива), амортизации и работы водителя (ставка за км), подачи авто, дополнительных услуг и наценки. Все параметры можно менять вручную.' },
+      { q: 'Обновляются ли автоматически цены на топливо и курс валют?', a: 'Да. Средние цены на бензин А-95, дизель и автогаз в Украине подтягиваются с Minfin UA, а официальный курс EUR, USD и PLN — напрямую из API НБУ. Любую цену можно переопределить вручную.' },
+      { q: 'Какие службы поддерживает отслеживание посылок?', a: 'Трекинг автоматически определяет формат номера для Новой Почты, Укрпочты, Meest, DHL, UPS, FedEx, AliExpress/Cainiao, InPost и международного формата S10, сохраняет историю локально в браузере и открывает официальную страницу проверки в один клик.' },
+    ],
+    en: [
+      { q: 'How is the freight delivery cost calculated?', a: 'Total cost combines fuel expense (distance × consumption per 100 km × live fuel price), driver/wear rate per km, dispatch fee, extra services, and margin. Every parameter is editable manually.' },
+      { q: 'Do fuel prices and currency exchange rates update automatically?', a: 'Yes. Average A-95 gasoline, diesel, and LPG prices in Ukraine load from Minfin UA, while official EUR, USD, and PLN rates come directly from the NBU API. Any rate can be overridden manually.' },
+      { q: 'Which carriers are supported by parcel tracking?', a: 'The tracker auto-detects Nova Poshta, Ukrposhta, Meest, DHL, UPS, FedEx, AliExpress/Cainiao, InPost, and international S10 formats, saves history locally in your browser, and opens official tracking links in one click.' },
     ],
   },
 };
@@ -947,6 +977,7 @@ function localizeToolJsonLd(html: string, slug: string, lang: 'ru' | 'en', title
         { slug: 'text-cleaner', uk: 'Очищувач тексту', ru: 'Очиститель текста', en: 'Text Cleaner' },
         { slug: 'site-audit', uk: 'Аналіз сайту (1–100)', ru: 'Анализ сайта (1–100)', en: 'Website Audit' },
         { slug: 'metal-calculator', uk: 'Калькулятор металу', ru: 'Калькулятор металла', en: 'Metal Calculator' },
+        { slug: 'delivery-calculator', uk: 'Калькулятор доставки', ru: 'Калькулятор доставки', en: 'Delivery Calculator' },
       ];
       const navTitle =
         v.lang === 'ru'

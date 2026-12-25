@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор доставки вантажів і трекінг посилок онлайн</title>
+  <meta name="description" content="Онлайн калькулятор вартості доставки вантажів по Україні та за кордон: легкова, 1.5 т, 3 т, 5 т, 7 т, 10 т, 20 т. Живі ціни на пальне (А-95, ДП, газ), курс НБУ, розрахунок відстані по карті, міжнародні тарифи та відстеження посилок (Нова Пошта, Укрпошта, Meest, DHL, UPS, FedEx).">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#080d18">
+  <link rel="canonical" href="https://kraydigital.com/delivery-calculator/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kraydigital.com/delivery-calculator/">
+  <meta property="og:title" content="Калькулятор доставки вантажів і трекінг посилок онлайн">
+  <meta property="og:description" content="Розрахунок вартості перевезення (легкова, 1.5–20 т) з динамічною ціною пального, картою маршруту, міжнародними тарифами та відстеженням посилок.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Калькулятор доставки вантажів і трекінг посилок онлайн",
+        "url": "https://kraydigital.com/delivery-calculator/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UAH" },
+        "inLanguage": ["uk", "ru", "en"]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Як розраховується вартість доставки вантажу?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Вартість складається з витрат на пальне (відстань × витрата на 100 км × актуальна ціна пального), амортизації та роботи водія (ставка за км), подачі авто, додаткових послуг і націнки. Усі параметри можна змінювати вручну."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Чи автоматично оновлюються ціни на пальне та курс валют?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Так. Середні ціни на бензин А-95, дизель та автогаз в Україні підтягуються з Minfin UA, а офіційний курс EUR, USD та PLN — напряму з API НБУ. Будь-яку ціну можна перевизначити вручну."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Які служби підтримує відстеження посилок?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Трекінг автоматично визначає формат номера для Нової Пошти, Укрпошти, Meest, DHL, UPS, FedEx, AliExpress/Cainiao, InPost та міжнародного формату S10, зберігає історію локально у браузері та відкриває офіційну сторінку перевірки в один клік."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
+  <link rel="stylesheet" href="/svitlo-dnipro/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./style.css?v=2.2">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;">
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge" id="i18nBadge">WEB TOOLS • DELIVERY CALCULATOR</span>
+          </div>
+        </a>
+      </div>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="headerNav">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+      <div class="header-right-area" id="headerNav"></div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <!-- Print-only brand header -->
+      <div class="print-brand-header" aria-hidden="true">
+        <div class="print-brand-left">
+          <img src="/favicon.svg" alt="KRAY DIGITAL" width="36" height="36">
+          <div>
+            <div class="print-brand-name">KRAY <span>DIGITAL</span></div>
+            <div class="print-brand-sub" id="printBrandSub">Розрахунок доставки вантажів</div>
+          </div>
+        </div>
+        <div class="print-brand-date" id="printBrandDate"></div>
+      </div>
+
+      <section class="hero-header">
+        <div>
+          <h1 id="i18nTitle">Калькулятор доставки вантажів і трекінг посилок онлайн</h1>
+          <p class="hero-subtitle" id="i18nSubtitle">Оберіть тип авто (легкова, 1.5–20 т), розрахуйте відстань по карті та вартість із живими цінами на пальне, міжнародні тарифи й відстеження посилок по Україні та світу.</p>
+        </div>
+        <div class="format-badges">
+          <span class="fmt-pill" id="i18nPillVehicles">7 класів авто</span>
+          <span class="fmt-pill" id="i18nPillFuel">Живе пальне + НБУ</span>
+          <span class="fmt-pill" id="i18nPillTrack">10+ служб трекінгу</span>
+        </div>
+      </section>
+
+      <!-- Live Fuel Rates Bar -->
+      <section class="panel-card rates-bar" aria-label="Актуальні ціни на пальне">
+        <div class="rates-pills" id="ratesPills">
+          <span class="rate-chip" data-fuel-pill="a95"><span class="rc-lbl">А-95</span> <b class="mono" id="rateA95">—</b></span>
+          <span class="rate-chip" data-fuel-pill="dt"><span class="rc-lbl" id="lblRateDt">ДП</span> <b class="mono" id="rateDt">—</b></span>
+          <span class="rate-chip" data-fuel-pill="lpg"><span class="rc-lbl" id="lblRateLpg">Газ</span> <b class="mono" id="rateLpg">—</b></span>
+          <span class="rate-chip" data-fuel-pill="cng"><span class="rc-lbl" id="lblRateCng">Метан</span> <b class="mono" id="rateCng">—</b></span>
+          <span class="rate-chip" data-fuel-pill="ev"><span class="rc-lbl" id="lblRateEv">Електро</span> <b class="mono" id="rateEv">—</b></span>
+        </div>
+        <div class="rates-meta">
+          <span class="rates-source" id="ratesSourceTxt">Завантаження тарифів…</span>
+          <button type="button" class="btn-ghost btn-sm" id="btnRefreshRates" title="Оновити">↻ <span id="i18nBtnRefresh">Оновити</span></button>
+        </div>
+      </section>
+
+      <!-- Top Mode Tabs -->
+      <div class="mode-tabs" role="tablist" aria-label="Режими сервісу">
+        <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="domestic">
+          <span aria-hidden="true">🚚</span> <span id="i18nTabDomestic">Вантажоперевезення (Україна)</span>
+        </button>
+        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="intl">
+          <span aria-hidden="true">🌍</span> <span id="i18nTabIntl">Міжнародні тарифи</span>
+        </button>
+        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="track">
+          <span aria-hidden="true">📦</span> <span id="i18nTabTrack">Відстеження посилок</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: DOMESTIC FREIGHT -->
+      <section class="mode-pane is-active" data-pane="domestic">
+        <div class="calc-grid">
+          <!-- Left: Vehicle Selector -->
+          <aside class="panel-card vehicle-panel">
+            <h2 class="panel-label" id="i18nVehTitle">Тип транспорту</h2>
+            <div class="vehicle-grid" id="vehicleGrid" role="tablist" aria-label="Тип транспорту"></div>
+          </aside>
+
+          <!-- Right: Route, Params & Breakdown -->
+          <section class="panel-card work-panel">
+            <div class="work-header">
+              <div>
+                <h2 class="work-title" id="activeVehTitle">1.5 т</h2>
+                <div class="work-sub" id="activeVehSub">Бус / Газель / Sprinter</div>
+              </div>
+              <button type="button" class="btn-ghost btn-sm" id="btnResetDomestic">↺ <span id="i18nBtnReset">Скинути</span></button>
+            </div>
+
+            <div class="trip-toggle" role="tablist" aria-label="Тип маршруту">
+              <button type="button" class="trip-btn is-active" role="tab" aria-selected="true" data-trip="intercity">🛣️ <span id="i18nTripIntercity">Міжмісто</span></button>
+              <button type="button" class="trip-btn" role="tab" aria-selected="false" data-trip="city">🏙️ <span id="i18nTripCity">По місту (погодинно)</span></button>
+            </div>
+
+            <div id="intercityWrap">
+            <!-- Route Bar -->
+            <div class="route-box">
+              <div class="route-inputs">
+                <div class="dc-field city-ac-wrap">
+                  <label for="cityFrom" id="i18nFromLbl">Звідки</label>
+                  <div class="input-with-geo">
+                    <input type="text" id="cityFrom" class="dc-input" autocomplete="off" spellcheck="false" placeholder="Дніпро" value="Дніпро">
+                    <button type="button" class="geo-btn" id="btnGeoFrom" title="Визначити моє місцезнаходження" aria-label="Use my location">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                    </button>
+                  </div>
+                  <div class="city-suggest" id="suggestFrom" role="listbox" hidden></div>
+                </div>
+                <button type="button" class="swap-btn" id="btnSwapCities" title="Поміняти місцями" aria-label="Swap">⇄</button>
+                <div class="dc-field city-ac-wrap">
+                  <label for="cityTo" id="i18nToLbl">Куди</label>
+                  <input type="text" id="cityTo" class="dc-input" autocomplete="off" spellcheck="false" placeholder="Київ" value="Київ">
+                  <div class="city-suggest" id="suggestTo" role="listbox" hidden></div>
+                </div>
+                <button type="button" class="dc-primary-btn" id="btnCalcRoute">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+                  <span id="i18nBtnRoute">Маршрут</span>
+                </button>
+              </div>
+              <div class="route-error" id="routeError" role="alert" hidden></div>
+              <div class="quick-routes" id="quickRoutesDom"></div>
+              <div class="route-map-wrap" id="routeMapWrap" hidden>
+                <div id="routeMap" class="route-map"></div>
+                <div class="route-map-badge" id="routeMapBadge"></div>
+                <button type="button" class="map-close-btn" id="btnCloseMap" title="Сховати карту" aria-label="Hide map">×</button>
+              </div>
+            </div>
+
+            <!-- Empty prompt until user clicks "Маршрут" -->
+            <div class="route-prompt" id="routePrompt">
+              <div class="rp-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 7.05 11.5 7.35 11.76a1 1 0 0 0 1.3 0C12.95 21.5 20 15.4 20 10a8 8 0 0 0-8-8Z"/></svg>
+              </div>
+              <div class="rp-text">
+                <div class="rp-title" id="i18nRoutePromptTitle">Вкажіть міста або натисніть «Маршрут»</div>
+                <div class="rp-sub" id="i18nRoutePromptSub">Можна визначити місто відправлення за геолокацією (кнопка прицілу біля поля «Звідки») або обрати швидкий напрямок. Після побудови маршруту тут відкриється карта, параметри та розрахунок вартості.</div>
+              </div>
+            </div>
+
+            <!-- Hidden until user clicks "Маршрут" or a quick route -->
+            <div id="domesticCalcBlock" hidden>
+            <!-- Params Grid -->
+            <div class="params-grid">
+              <div class="dc-field">
+                <label for="distInput" id="i18nDistLbl">Відстань (км)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="distInput" class="dc-input mono" min="0" step="any" placeholder="0" value="482">
+                  <span class="in-suf" id="sufKm1">км</span>
+                </div>
+              </div>
+              <div class="dc-field">
+                <label for="fuelTypeSelect" id="i18nFuelTypeLbl">Тип пального</label>
+                <select id="fuelTypeSelect" class="dc-select">
+                  <option value="dt">Дизель (ДП)</option>
+                  <option value="a95">Бензин А-95</option>
+                  <option value="lpg">Автогаз (LPG)</option>
+                  <option value="cng">Метан (CNG)</option>
+                </select>
+              </div>
+              <div class="dc-field">
+                <label for="fuelPriceInput" id="i18nFuelPriceLbl">Ціна пального</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="fuelPriceInput" class="dc-input mono" min="0" step="0.01" placeholder="0">
+                  <span class="in-suf" id="sufPrice">₴/л</span>
+                </div>
+              </div>
+              <div class="dc-field">
+                <label for="consumptionInput" id="i18nConsLbl">Витрата на 100 км</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="consumptionInput" class="dc-input mono" min="0" step="0.1" placeholder="0">
+                  <span class="in-suf" id="sufLiters">л</span>
+                </div>
+              </div>
+              <div class="dc-field">
+                <label for="rateKmInput" id="i18nRateKmLbl">Ставка водій / аморт.</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="rateKmInput" class="dc-input mono" min="0" step="0.5" placeholder="0">
+                  <span class="in-suf" id="sufRateKm">₴/км</span>
+                </div>
+              </div>
+              <div class="dc-field">
+                <label for="dispatchInput" id="i18nDispatchLbl">Подача авто</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="dispatchInput" class="dc-input mono" min="0" step="50" placeholder="0">
+                  <span class="in-suf">₴</span>
+                </div>
+              </div>
+              <div class="dc-field">
+                <label for="cargoWeightInput" id="i18nCargoWLbl">Вага вантажу</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="cargoWeightInput" class="dc-input mono" min="0" step="0.1" placeholder="1.5">
+                  <span class="in-suf" id="sufTon">т</span>
+                </div>
+              </div>
+              <div class="dc-field">
+                <label for="extrasInput" id="i18nExtrasLbl">Додатково (вантажники, платні дороги)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="extrasInput" class="dc-input mono" min="0" step="50" placeholder="0">
+                  <span class="in-suf">₴</span>
+                </div>
+              </div>
+              <div class="dc-field">
+                <label for="marginInput" id="i18nMarginLbl">Націнка / запас (%)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="marginInput" class="dc-input mono" min="0" max="200" step="1" placeholder="0">
+                  <span class="in-suf">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="options-row">
+              <label class="chk-pill">
+                <input type="checkbox" id="roundTripChk">
+                <span id="i18nRoundTrip">Туди й назад (×2 км)</span>
+              </label>
+              <label class="chk-pill">
+                <input type="checkbox" id="includeFuelInRate" checked>
+                <span id="i18nIncFuel">Додавати пальне до ставки ₴/км</span>
+              </label>
+              <button type="button" class="dc-primary-btn btn-add-spec" id="btnAddToSpec">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <span id="i18nBtnAddSpec">У розрахунок</span>
+              </button>
+            </div>
+
+            <!-- Results -->
+            <div class="result-grid">
+              <div class="res-box is-primary">
+                <div class="res-lbl" id="i18nResTotal">Разом за доставку</div>
+                <div class="res-val mono" id="resTotalUah">0 ₴</div>
+                <div class="res-sub mono" id="resTotalFx">≈ 0 € · 0 $</div>
+              </div>
+              <div class="res-box">
+                <div class="res-lbl" id="i18nResFuel">Витрати на пальне</div>
+                <div class="res-val mono" id="resFuelCost">0 ₴</div>
+                <div class="res-sub mono" id="resFuelLiters">0.0 л · 0%</div>
+              </div>
+              <div class="res-box">
+                <div class="res-lbl" id="i18nResPerKm">Ціна за 1 км</div>
+                <div class="res-val mono" id="resPerKm">0.00 ₴/км</div>
+                <div class="res-sub mono" id="resPerKmFx">0.00 €/км</div>
+              </div>
+              <div class="res-box">
+                <div class="res-lbl" id="i18nResPerTon">Ціна за 1 тонну</div>
+                <div class="res-val mono" id="resPerTon">—</div>
+                <div class="res-sub mono" id="resEta">Орієнт. час: —</div>
+              </div>
+            </div>
+
+            <!-- Cost Breakdown Bar -->
+            <div class="breakdown-wrap">
+              <div class="breakdown-bar" id="breakdownBar" aria-label="Структура вартості">
+                <span class="seg seg-fuel" id="segFuel" style="width:0%"></span>
+                <span class="seg seg-driver" id="segDriver" style="width:0%"></span>
+                <span class="seg seg-extra" id="segExtra" style="width:0%"></span>
+                <span class="seg seg-margin" id="segMargin" style="width:0%"></span>
+              </div>
+              <div class="breakdown-legend">
+                <span><i class="dot dot-fuel"></i><span id="legFuel">Паливо: 0 ₴</span></span>
+                <span><i class="dot dot-driver"></i><span id="legDriver">Ставка: 0 ₴</span></span>
+                <span><i class="dot dot-extra"></i><span id="legExtra">Подача / доп.: 0 ₴</span></span>
+                <span><i class="dot dot-margin"></i><span id="legMargin">Націнка: 0 ₴</span></span>
+              </div>
+            </div>
+            </div><!-- /#domesticCalcBlock -->
+            </div><!-- /#intercityWrap -->
+
+            <!-- Hourly In-City Delivery Mode -->
+            <div id="cityModeBlock" hidden>
+              <div class="route-box city-mode-box">
+                <div class="dc-field city-ac-wrap">
+                  <label for="cityModeName" id="i18nCityModeLbl">Місто доставки</label>
+                  <div class="input-with-geo">
+                    <input type="text" id="cityModeName" class="dc-input" autocomplete="off" spellcheck="false" placeholder="Дніпро" value="Дніпро">
+                    <button type="button" class="geo-btn" id="btnGeoCity" title="Визначити моє місцезнаходження" aria-label="Use my location">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+                    </button>
+                  </div>
+                  <div class="city-suggest" id="suggestCityMode" role="listbox" hidden></div>
+                </div>
+              </div>
+
+              <div class="params-grid">
+                <div class="dc-field">
+                  <label for="cityHours" id="i18nCityHrsLbl">Тривалість роботи</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityHours" class="dc-input mono" min="0.5" step="0.5" value="2">
+                    <span class="in-suf" id="sufCityHrs">год</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityMinHours" id="i18nCityMinHrsLbl">Мін. замовлення</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityMinHours" class="dc-input mono" min="1" step="0.5" value="2">
+                    <span class="in-suf" id="sufCityMinHrs">год</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityRateHour" id="i18nCityRateHLbl">Ставка авто</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityRateHour" class="dc-input mono" min="0" step="10" value="520">
+                    <span class="in-suf" id="sufCityRateH">₴/год</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityDispatch" id="i18nCityDispLbl">Подача авто</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityDispatch" class="dc-input mono" min="0" step="50" value="520">
+                    <span class="in-suf">₴</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityLoaders" id="i18nCityLoadersLbl">Вантажники</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityLoaders" class="dc-input mono" min="0" max="20" step="1" value="0">
+                    <span class="in-suf" id="sufCityLoaders">ос.</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityLoaderRate" id="i18nCityLoaderRateLbl">Ставка вантажника</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityLoaderRate" class="dc-input mono" min="0" step="20" value="300">
+                    <span class="in-suf" id="sufCityLoaderRate">₴/год</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityOutKm" id="i18nCityOutKmLbl">Виїзд за місто</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityOutKm" class="dc-input mono" min="0" step="1" value="0">
+                    <span class="in-suf" id="sufCityOutKm">км</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityExtras" id="i18nCityExtrasLbl">Доп. послуги (поверхи, гідроборт)</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityExtras" class="dc-input mono" min="0" step="50" value="0">
+                    <span class="in-suf">₴</span>
+                  </div>
+                </div>
+                <div class="dc-field">
+                  <label for="cityMargin" id="i18nCityMarginLbl">Націнка / запас (%)</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cityMargin" class="dc-input mono" min="0" max="200" step="1" value="0">
+                    <span class="in-suf">%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="options-row">
+                <label class="chk-pill">
+                  <input type="checkbox" id="cityOutRoundTrip" checked>
+                  <span id="i18nCityOutRT">Виїзд за місто туди й назад (×2 км)</span>
+                </label>
+                <button type="button" class="dc-primary-btn btn-add-spec" id="btnAddCityToSpec">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                  <span id="i18nBtnAddCitySpec">У розрахунок</span>
+                </button>
+              </div>
+
+              <div class="result-grid">
+                <div class="res-box is-primary">
+                  <div class="res-lbl" id="i18nCityResTotLbl">Разом по місту</div>
+                  <div class="res-val mono" id="cityResTotal">0 ₴</div>
+                  <div class="res-sub mono" id="cityResTotalFx">≈ 0 € · 0 $</div>
+                </div>
+                <div class="res-box">
+                  <div class="res-lbl" id="i18nCityResAutoLbl">Авто (подача + години)</div>
+                  <div class="res-val mono" id="cityResAuto">0 ₴</div>
+                  <div class="res-sub mono" id="cityResBillable">—</div>
+                </div>
+                <div class="res-box">
+                  <div class="res-lbl" id="i18nCityResLoadersLbl">Вантажники</div>
+                  <div class="res-val mono" id="cityResLoaders">0 ₴</div>
+                  <div class="res-sub mono" id="cityResLoadersSub">—</div>
+                </div>
+                <div class="res-box">
+                  <div class="res-lbl" id="i18nCityResOutLbl">Виїзд за місто</div>
+                  <div class="res-val mono" id="cityResOut">0 ₴</div>
+                  <div class="res-sub mono" id="cityResOutSub">—</div>
+                </div>
+              </div>
+
+              <div class="breakdown-wrap">
+                <div class="breakdown-bar" aria-label="Структура вартості">
+                  <span class="seg seg-driver" id="citySegAuto" style="width:0%"></span>
+                  <span class="seg seg-fuel" id="citySegLoaders" style="width:0%"></span>
+                  <span class="seg seg-extra" id="citySegOut" style="width:0%"></span>
+                  <span class="seg seg-margin" id="citySegMargin" style="width:0%"></span>
+                </div>
+                <div class="breakdown-legend">
+                  <span><i class="dot dot-driver"></i><span id="cityLegAuto">Авто: 0 ₴</span></span>
+                  <span><i class="dot dot-fuel"></i><span id="cityLegLoaders">Вантажники: 0 ₴</span></span>
+                  <span><i class="dot dot-extra"></i><span id="cityLegOut">Виїзд / доп.: 0 ₴</span></span>
+                  <span><i class="dot dot-margin"></i><span id="cityLegMargin">Націнка: 0 ₴</span></span>
+                </div>
+              </div>
+            </div><!-- /#cityModeBlock -->
+          </section>
+        </div>
+
+        <!-- Saved Calculations Table -->
+        <section class="panel-card history-card" id="specCard" hidden>
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" id="i18nSpecTitle">📋 Кошторис та історія розрахунків</h2>
+              <div class="details-hint" id="i18nSpecHint">Зберігається локально у браузері. Можна скопіювати CSV або роздрукувати в PDF.</div>
+            </div>
+            <div class="history-actions">
+              <button type="button" class="btn-ghost btn-sm" id="btnCopyCsv">📄 <span id="i18nBtnCsv">Копіювати CSV</span></button>
+              <button type="button" class="btn-ghost btn-sm" id="btnPrintPdf">🖨️ <span id="i18nBtnPdf">Друк / PDF</span></button>
+              <button type="button" class="btn-ghost btn-sm btn-danger-ghost" id="btnClearSpec">🗑️ <span id="i18nBtnClear">Очистити</span></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th id="thRoute">Маршрут</th>
+                  <th id="thVeh">Транспорт</th>
+                  <th id="thKm">Відстань</th>
+                  <th id="thFuel">Паливо</th>
+                  <th id="thRateKm">₴/км</th>
+                  <th id="thTotal">Разом</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="specBody"></tbody>
+              <tfoot id="specFoot" hidden>
+                <tr>
+                  <td colspan="2" id="i18nTotalRow">Разом:</td>
+                  <td class="mono" id="totSpecKm">0 км</td>
+                  <td class="mono" id="totSpecFuel">0 ₴</td>
+                  <td class="mono">—</td>
+                  <td class="mono" id="totSpecCost">0 ₴</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 2: INTERNATIONAL TARIFFS -->
+      <section class="mode-pane" data-pane="intl" hidden>
+        <div class="intl-auto-banner" id="intlAutoBanner" hidden>
+          <span class="iab-text" id="intlAutoText"></span>
+          <button type="button" class="btn-ghost btn-sm" id="btnBackToMap">← <span id="i18nBtnBackMap">Внутрішній розрахунок</span></button>
+        </div>
+        <div class="route-map-wrap intl-map-wrap" id="intlRouteMapWrap" hidden>
+          <div id="intlRouteMap" class="route-map"></div>
+          <div class="route-map-badge" id="intlRouteMapBadge"></div>
+          <button type="button" class="map-close-btn" id="btnCloseIntlMap" title="Сховати карту" aria-label="Hide map">×</button>
+        </div>
+        <div class="intl-grid">
+          <!-- FTL / Road Freight -->
+          <div class="panel-card">
+            <div class="work-header">
+              <div>
+                <h2 class="work-title" id="i18nIntlRoadTitle">🌍 Міжнародні автоперевезення (FTL / EUR)</h2>
+                <div class="work-sub" id="i18nIntlRoadSub">Орієнтовні ринкові тарифи з перерахунком за живим курсом НБУ. Усі значення можна змінювати вручну.</div>
+              </div>
+            </div>
+            <div class="params-grid intl-params-4col">
+              <div class="dc-field span-2">
+                <label for="intlCorridor" id="i18nCorridorLbl">Напрямок</label>
+                <select id="intlCorridor" class="dc-select"></select>
+              </div>
+              <div class="dc-field">
+                <label for="intlVehicle" id="i18nIntlVehLbl">Клас авто</label>
+                <select id="intlVehicle" class="dc-select"></select>
+              </div>
+              <div class="dc-field">
+                <label for="intlLoadType" id="i18nIntlLoadLbl">Тип завантаження</label>
+                <select id="intlLoadType" class="dc-select">
+                  <option value="1">FTL — повна машина (100%)</option>
+                  <option value="0.55">LTL — збірний (½ машини)</option>
+                  <option value="0.28">LTL — палета / догруз (¼)</option>
+                </select>
+              </div>
+              <div class="dc-field">
+                <label for="intlKm" id="i18nIntlKmLbl">Відстань (км)</label>
+                <input type="number" id="intlKm" class="dc-input mono" min="0" step="10">
+              </div>
+              <div class="dc-field">
+                <label for="intlRateEurKm" id="i18nIntlRateLbl">Ставка (€/км)</label>
+                <input type="number" id="intlRateEurKm" class="dc-input mono" min="0" step="0.05">
+              </div>
+              <div class="dc-field">
+                <label for="intlBorderFee" id="i18nIntlBorderLbl">Митниця / дозволи (€)</label>
+                <input type="number" id="intlBorderFee" class="dc-input mono" min="0" step="10">
+              </div>
+              <div class="dc-field">
+                <label for="intlBorderHours" id="i18nIntlBorderHrsLbl">Простій на кордоні (год)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="intlBorderHours" class="dc-input mono" min="0" max="240" step="1" value="12">
+                  <span class="in-suf" id="sufBorderHrs">год</span>
+                </div>
+              </div>
+            </div>
+            <div class="result-grid result-3col">
+              <div class="res-box is-primary">
+                <div class="res-lbl" id="i18nIntlTotEur">Вартість (EUR)</div>
+                <div class="res-val mono" id="resIntlEur">0 €</div>
+                <div class="res-sub mono" id="resIntlUah">0 ₴</div>
+              </div>
+              <div class="res-box">
+                <div class="res-lbl" id="i18nIntlTotUsd">Еквівалент (USD)</div>
+                <div class="res-val mono" id="resIntlUsd">0 $</div>
+                <div class="res-sub mono" id="resIntlPln">0 zł</div>
+              </div>
+              <div class="res-box">
+                <div class="res-lbl" id="i18nIntlDays">Орієнт. строк</div>
+                <div class="res-val mono" id="resIntlDaysVal">—</div>
+                <div class="res-sub" id="resIntlNote">З урахуванням кордону</div>
+                <div class="res-sub mono" id="resIntlDriveEta"></div>
+              </div>
+            </div>
+            <div class="tariff-table-wrap">
+              <div class="panel-label" id="i18nTariffRefTitle">Довідкова таблиця коридорів (для 20 т FTL, €)</div>
+              <div class="table-wrap">
+                <table class="history-table compact-table">
+                  <thead>
+                    <tr>
+                      <th id="thCor">Коридор</th>
+                      <th id="thCorKm">км</th>
+                      <th id="thCorRate">€/км</th>
+                      <th id="thCorBorder">Кордон</th>
+                      <th id="thCorTot">Орієнтир</th>
+                      <th id="thCorDays">Дні</th>
+                    </tr>
+                  </thead>
+                  <tbody id="corridorsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PARCEL TRACKING (NO API KEYS) -->
+      <section class="mode-pane" data-pane="track" hidden>
+        <div class="panel-card track-card">
+          <div class="work-header">
+            <div>
+              <h2 class="work-title" id="i18nTrackTitle">📦 Відстеження посилок — Україна та світ</h2>
+              <div class="work-sub" id="i18nTrackSub">Автоматично визначає службу за форматом трек-номера (Нова Пошта, Укрпошта, Meest, DHL, UPS, FedEx, AliExpress, InPost та інші) і відкриває офіційну сторінку перевірки в один клік.</div>
+            </div>
+          </div>
+          <div class="track-form">
+            <div class="dc-field track-num-field">
+              <label for="trackInput" id="i18nTrackNumLbl">Трек-номер / ТТН</label>
+              <input type="text" id="trackInput" class="dc-input mono" placeholder="20450000000000 / RB123456789UA / 1Z999AA10123456784" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="dc-field track-note-field">
+              <label for="trackNote" id="i18nTrackNoteLbl">Підпис (необов'язково)</label>
+              <input type="text" id="trackNote" class="dc-input" placeholder="Напр.: Замовлення зі складу">
+            </div>
+            <button type="button" class="dc-primary-btn track-submit-btn" id="btnCheckTrack">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span id="i18nBtnTrack">Перевірити</span>
+            </button>
+          </div>
+          <div class="track-samples">
+            <span id="i18nSamplesLbl">Приклади форматів:</span>
+            <button type="button" class="sample-chip" id="sampleNp" data-sample="20450712345678">Нова Пошта</button>
+            <button type="button" class="sample-chip" id="sampleUp" data-sample="RB123456789UA">Укрпошта (S10)</button>
+            <button type="button" class="sample-chip" data-sample="CV123456789UA">Meest</button>
+            <button type="button" class="sample-chip" data-sample="1Z999AA10123456784">UPS</button>
+            <button type="button" class="sample-chip" data-sample="1234567890">DHL</button>
+            <button type="button" class="sample-chip" data-sample="LP00123456789012">AliExpress / Cainiao</button>
+          </div>
+
+          <div class="track-result" id="trackResult" hidden></div>
+
+          <div class="track-history-wrap" id="trackHistoryWrap" hidden>
+            <div class="section-head">
+              <h3 class="section-title" id="i18nTrackHistTitle">Збережені посилки</h3>
+              <button type="button" class="btn-ghost btn-sm btn-danger-ghost" id="btnClearTracks">🗑️ <span id="i18nBtnClearTr">Очистити список</span></button>
+            </div>
+            <div class="track-history-list" id="trackHistoryList"></div>
+          </div>
+        </div>
+
+        <!-- International Parcel Volumetric Estimator -->
+        <div class="panel-card parcel-est-card">
+          <div class="work-header">
+            <div>
+              <h2 class="work-title" id="i18nIntlParcelTitle">📦 Міжнародна посилка (об'ємна вага)</h2>
+              <div class="work-sub" id="i18nIntlParcelSub">Оцінка розрахункової ваги (фактична vs об'ємна Д×Ш×В/5000) та орієнтовних тарифів перевізників.</div>
+            </div>
+          </div>
+          <div class="params-grid">
+            <div class="dc-field">
+              <label for="parcelZone" id="i18nZoneLbl">Зона доставки</label>
+              <select id="parcelZone" class="dc-select">
+                <option value="eu">Європа (PL, DE, CZ, RO…)</option>
+                <option value="uk">Велика Британія (UK)</option>
+                <option value="us">США / Канада</option>
+                <option value="asia">Китай / Азія / Туреччина</option>
+              </select>
+            </div>
+            <div class="dc-field">
+              <label for="parcelWeight" id="i18nPWLbl">Фактична вага (кг)</label>
+              <input type="number" id="parcelWeight" class="dc-input mono" min="0.1" step="0.1" value="2">
+            </div>
+            <div class="dc-field">
+              <label for="parcelL" id="i18nPLLbl">Довжина (см)</label>
+              <input type="number" id="parcelL" class="dc-input mono" min="1" step="1" value="30">
+            </div>
+            <div class="dc-field">
+              <label for="parcelW" id="i18nPWLbl2">Ширина (см)</label>
+              <input type="number" id="parcelW" class="dc-input mono" min="1" step="1" value="20">
+            </div>
+            <div class="dc-field">
+              <label for="parcelH" id="i18nPHLbl">Висота (см)</label>
+              <input type="number" id="parcelH" class="dc-input mono" min="1" step="1" value="15">
+            </div>
+            <div class="dc-field">
+              <label id="i18nChargeableLbl">Розрахункова вага</label>
+              <div class="chargeable-pill mono" id="chargeableWeightVal">2.00 кг</div>
+            </div>
+          </div>
+          <div class="vol-hint" id="volHint">Фактична: 2.00 кг · Об'ємна: 1.80 кг → до оплати більша.</div>
+          <div class="carrier-est-list" id="carrierEstList"></div>
+          <p class="tiny-disclaimer" id="i18nIntlDisclaimer">* Тарифи мають довідковий характер. Точну ціну підтверджуйте у відповідного перевізника перед відправленням.</p>
+        </div>
+      </section>
+
+      <!-- SEO Content -->
+      <section class="seo-section">
+        <div class="panel-card seo-card">
+          <h2 id="i18nSeoH2">Як точно порахувати вартість доставки вантажу та відстежити посилку</h2>
+          <p class="seo-lead" id="i18nSeoLead">Калькулятор розраховує собівартість і ринкову ціну вантажоперевезень для 7 популярних типів авто (легкова, 1.5 т, 3 т, 5 т, 7 т, 10 т, 20 т) з урахуванням реальної відстані по автошляхах, актуальних цін на А-95, дизель і газ в Україні та офіційних курсів EUR/USD/PLN НБУ.</p>
+          <div class="seo-grid">
+            <div class="seo-col">
+              <h3 id="i18nSeoC1T">⛽ Динамічні ціни на пальне</h3>
+              <p id="i18nSeoC1P">Дані про середні ціни на бензин А-95, дизельне паливо та пропан-бутан автоматично оновлюються з Minfin UA, а для метану (CNG) підставляється актуальний тариф АГНКС. Для власної паливної картки чи АЗС можна вписати будь-яку ціну вручну.</p>
+            </div>
+            <div class="seo-col">
+              <h3 id="i18nSeoC2T">🗺️ Автомаршрут і міжнародні тарифи</h3>
+              <p id="i18nSeoC2P">Введіть два міста — сервіс визначить реальний дорожній кілометраж і час у дорозі через OpenStreetMap/OSRM та покаже маршрут на карті. Для Європи й Туреччини є таблиця коридорів у євро з перерахунком за курсом НБУ.</p>
+            </div>
+            <div class="seo-col">
+              <h3 id="i18nSeoC3T">📦 Трекінг без реєстрації</h3>
+              <p id="i18nSeoC3P">Миттєве розпізнавання ТТН Нової Пошти, Укрпошти, Meest, DHL, UPS, FedEx, AliExpress/Cainiao, InPost та міжнародного стандарту S10. Усі номери зберігаються лише у вашому браузері.</p>
+            </div>
+          </div>
+          <p class="seo-disclaimer" id="i18nDisclaimer">* Усі розрахунки є орієнтовними. Фактична вартість перевезення залежить від сезонності, типу кузова (тент, рефрижератор, борт), черг на кордоні та умов перевізника.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <datalist id="citiesList"></datalist>
+  <footer class="site-footer"></footer>
+  <div id="dcToast" class="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="/svitlo-dnipro/vendor/leaflet/leaflet.js"></script>
+  <script defer src="/shared/tools-menu.js?v=2.0"></script>
+  <script defer src="/shared/site-footer.js?v=1.3"></script>
+  <script defer src="./app.js?v=2.5"></script>
+</body>
+</html>

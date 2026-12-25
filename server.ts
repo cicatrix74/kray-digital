@@ -3954,11 +3954,445 @@ const TOOL_ROUTE_DIRS: [string, string][] = [
   ['timer-generator', 'public/timer-generator'],
   ['url-shortener', 'public/url-shortener'],
   ['metal-calculator', 'public/metal-calculator'],
+  ['delivery-calculator', 'public/delivery-calculator'],
 ];
 
 for (const [slug, relDir] of TOOL_ROUTE_DIRS) {
   registerMultilingualTool(slug, path.resolve(process.cwd(), relDir));
 }
+
+// === Delivery Calculator Live Fuel (Minfin UA), NBU Exchange Rates & OSRM Route Proxy ===
+const FALLBACK_DELIVERY_RATES = {
+  fuel: { a95: 75.84, a92: 72.75, dt: 88.14, lpg: 56.13, cng: 55.80, ev: 23.49, evHome: 4.32 },
+  fuelDate: '24.12.2026',
+  fuelSource: 'fallback',
+  cngSource: 'fallback',
+  evSource: 'fallback',
+  evPeriod: '',
+  rates: { EUR: 48.0318, USD: 44.9557, PLN: 10.8484 },
+  ratesDate: '25.12.2026',
+  ratesSource: 'fallback',
+};
+let deliveryRatesCache: { ts: number; data: any } | null = null;
+
+function parseMinfinFuelHtml(html: string) {
+  const fuel: Record<string, number> = {};
+  const map: Record<string, string> = { a95: 'a95', a92: 'a92', dt: 'dt', lpg: 'lpg' };
+  const rowRe = /\/ua\/markets\/fuel\/(a95|a92|dt|lpg)\/[\s\S]{0,220}?<big>([\d\s,.]+)<\/big>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = rowRe.exec(html)) !== null) {
+    const key = map[m[1].toLowerCase()];
+    const val = parseFloat(m[2].replace(/\s+/g, '').replace(',', '.'));
+    if (key && Number.isFinite(val) && val > 5 && val < 300) fuel[key] = Number(val.toFixed(2));
+  }
+  const dateM = /Середні ціни на пальне по Україні[^0-9]{0,25}(\d{2}\.\d{2}\.\d{4})/i.exec(html);
+  return { fuel, fuelDate: dateM ? dateM[1] : '' };
+}
+
+function parseUkravtogazCngHtml(html: string): number | null {
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const m = /за\s*1\s*куб\.?\s*м\.?[^0-9]{0,30}(\d{1,3})\s*грн\.?\s*(\d{1,2})\s*коп/i.exec(text);
+  if (!m) return null;
+  const val = parseFloat(`${m[1]}.${m[2].padStart(2, '0')}`);
+  return Number.isFinite(val) && val > 10 && val < 200 ? Number(val.toFixed(2)) : null;
+}
+
+async function fetchLiveEvboostDcPrice(): Promise<{ price: number | null; period: string }> {
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+  const blogResp = await fetch('https://www.evboost.com.ua/blog', {
+    headers: { 'User-Agent': ua },
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!blogResp.ok) return { price: null, period: '' };
+  const blogHtml = await blogResp.text();
+  const mLink = /href=["'](\/blog\/tsiny-na-zariadku-[a-z0-9-]+)["']/i.exec(blogHtml);
+  if (!mLink) return { price: null, period: '' };
+  const postResp = await fetch(`https://www.evboost.com.ua${mLink[1]}`, {
+    headers: { 'User-Agent': ua },
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!postResp.ok) return { price: null, period: '' };
+  const postHtml = await postResp.text();
+  const text = postHtml.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const mPrice = /Індекс\s+швидкого\s+заряджання\s+EVBOOST[\s\S]{0,160}?(\d{1,2}[,.]\d{1,2})\s*грн/i.exec(text)
+    || /DC\s*40\+[\s\S]{0,80}?(\d{1,2}[,.]\d{1,2})\s*грн/i.exec(text);
+  if (!mPrice) return { price: null, period: '' };
+  const val = parseFloat(mPrice[1].replace(',', '.'));
+  const mPeriod = /Україна,\s*([0-9–\-]+\s+[а-яіїєґ]+\s+20\d{2})/i.exec(text);
+  return {
+    price: Number.isFinite(val) && val > 5 && val < 100 ? Number(val.toFixed(2)) : null,
+    period: mPeriod ? mPeriod[1] : '',
+  };
+}
+
+app.get('/api/delivery-rates', async (_req, res) => {
+  const now = Date.now();
+  if (deliveryRatesCache && now - deliveryRatesCache.ts < 3 * 3600 * 1000) {
+    return res.json(deliveryRatesCache.data);
+  }
+  const out = {
+    ok: true,
+    fuel: { ...FALLBACK_DELIVERY_RATES.fuel },
+    fuelDate: FALLBACK_DELIVERY_RATES.fuelDate,
+    fuelSource: 'fallback',
+    cngSource: 'fallback',
+    evSource: 'fallback',
+    evPeriod: '',
+    rates: { ...FALLBACK_DELIVERY_RATES.rates },
+    ratesDate: FALLBACK_DELIVERY_RATES.ratesDate,
+    ratesSource: 'fallback',
+    updatedAt: new Date().toISOString(),
+  };
+
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+  const [fuelRes, nbuRes, cngRes, evRes, evHomeRes] = await Promise.allSettled([
+    fetch('https://index.minfin.com.ua/ua/markets/fuel/', {
+      headers: { 'User-Agent': ua },
+      signal: AbortSignal.timeout(7000),
+    }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+    fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json', {
+      signal: AbortSignal.timeout(7000),
+    }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+    fetch('https://ukravtogaz.com/', {
+      headers: { 'User-Agent': ua },
+      signal: AbortSignal.timeout(7000),
+    }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+    fetchLiveEvboostDcPrice(),
+    fetch('https://index.minfin.com.ua/ua/tariff/electric/', {
+      headers: { 'User-Agent': ua },
+      signal: AbortSignal.timeout(7000),
+    }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+  ]);
+
+  if (fuelRes.status === 'fulfilled') {
+    const parsed = parseMinfinFuelHtml(fuelRes.value);
+    if (parsed.fuel.a95 && parsed.fuel.dt) {
+      out.fuel = { ...out.fuel, ...parsed.fuel };
+      if (parsed.fuelDate) out.fuelDate = parsed.fuelDate;
+      out.fuelSource = 'minfin';
+    }
+  }
+  if (cngRes.status === 'fulfilled') {
+    const cngPrice = parseUkravtogazCngHtml(cngRes.value);
+    if (cngPrice) {
+      out.fuel.cng = cngPrice;
+      out.cngSource = 'ukravtogaz';
+    }
+  }
+  if (evRes.status === 'fulfilled' && evRes.value.price) {
+    out.fuel.ev = evRes.value.price;
+    out.evSource = 'evboost';
+    out.evPeriod = evRes.value.period;
+  }
+  if (evHomeRes.status === 'fulfilled') {
+    const t = evHomeRes.value.replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const mh = /для\s+населення\s+до\s+(\d{1,2}[,.]\d{1,2})\s*грн/i.exec(t);
+    if (mh) {
+      const hv = parseFloat(mh[1].replace(',', '.'));
+      if (Number.isFinite(hv) && hv > 1 && hv < 30) out.fuel.evHome = Number(hv.toFixed(2));
+    }
+  }
+  if (nbuRes.status === 'fulfilled' && Array.isArray(nbuRes.value)) {
+    const got: Record<string, number> = {};
+    let d = '';
+    for (const row of nbuRes.value as any[]) {
+      if (row && (row.cc === 'EUR' || row.cc === 'USD' || row.cc === 'PLN') && Number(row.rate) > 0) {
+        got[row.cc] = Number(row.rate);
+        if (row.exchangedate && !d) d = String(row.exchangedate);
+      }
+    }
+    if (got.EUR && got.USD) {
+      out.rates = { ...out.rates, ...got };
+      if (d) out.ratesDate = d;
+      out.ratesSource = 'nbu';
+    }
+  }
+
+  deliveryRatesCache = { ts: now, data: out };
+  res.setHeader('Cache-Control', 'public, max-age=1800');
+  res.json(out);
+});
+
+const deliveryRouteCache = new Map<string, { ts: number; data: any }>();
+
+async function geocodeCityNominatim(query: string) {
+  const q = String(query || '').trim().slice(0, 80);
+  if (!q) return null;
+  const headers = { 'User-Agent': 'KrayDigitalDeliveryCalc/1.0 (+https://kraydigital.com/delivery-calculator/)' };
+  const urls = [
+    `https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(q)}&format=json&addressdetails=1&limit=5&accept-language=uk`,
+    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&addressdetails=1&limit=10&accept-language=uk`,
+  ];
+  for (const url of urls) {
+    const resp = await fetch(url, { headers, signal: AbortSignal.timeout(6000) });
+    if (!resp.ok) continue;
+    const list: any = await resp.json();
+    if (!Array.isArray(list) || !list.length) continue;
+    const best = list.find((it) => it && it.class !== 'waterway' && it.addresstype !== 'river') || null;
+    if (!best) continue;
+    const lat = parseFloat(best.lat);
+    const lon = parseFloat(best.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const countryCode = String(best.address?.country_code || '').toUpperCase();
+    return { name: String(best.name || best.display_name || q).split(',')[0].trim(), displayName: String(best.display_name || q), lat, lon, countryCode };
+  }
+  return null;
+}
+
+async function lookupCountryCode(lat: number, lon: number): Promise<string> {
+  try {
+    const u = `https://nominatim.openstreetmap.org/reverse?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&format=json&zoom=3`;
+    const r = await fetch(u, {
+      headers: { 'User-Agent': 'KrayDigitalDeliveryCalc/1.0 (+https://kraydigital.com/delivery-calculator/)' },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!r.ok) return '';
+    const j: any = await r.json();
+    return String(j?.address?.country_code || '').toUpperCase();
+  } catch {
+    return '';
+  }
+}
+
+app.get('/api/delivery-route', async (req, res) => {
+  try {
+    let fLat = parseFloat(String(req.query.fromLat || ''));
+    let fLon = parseFloat(String(req.query.fromLon || ''));
+    let tLat = parseFloat(String(req.query.toLat || ''));
+    let tLon = parseFloat(String(req.query.toLon || ''));
+    let fromName = String(req.query.from || '').trim().slice(0, 80);
+    let toName = String(req.query.to || '').trim().slice(0, 80);
+    let fromCC = String(req.query.fromCountry || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+    let toCC = String(req.query.toCountry || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+
+    const hasFromCoords = Number.isFinite(fLat) && Number.isFinite(fLon) && Math.abs(fLat) <= 90 && Math.abs(fLon) <= 180;
+    const hasToCoords = Number.isFinite(tLat) && Number.isFinite(tLon) && Math.abs(tLat) <= 90 && Math.abs(tLon) <= 180;
+
+    if (!hasFromCoords) {
+      const g = await geocodeCityNominatim(fromName);
+      if (!g) return res.status(404).json({ ok: false, error: 'from_not_found' });
+      fLat = g.lat; fLon = g.lon; fromName = fromName || g.name; fromCC = fromCC || g.countryCode || '';
+    }
+    if (!hasToCoords) {
+      const g = await geocodeCityNominatim(toName);
+      if (!g) return res.status(404).json({ ok: false, error: 'to_not_found' });
+      tLat = g.lat; tLon = g.lon; toName = toName || g.name; toCC = toCC || g.countryCode || '';
+    }
+
+    const cacheKey = `${fLat.toFixed(3)},${fLon.toFixed(3)}:${tLat.toFixed(3)},${tLon.toFixed(3)}`;
+    const cached = deliveryRouteCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < 24 * 3600 * 1000) {
+      return res.json(cached.data);
+    }
+
+    if (!fromCC || !toCC) {
+      const [rFrom, rTo] = await Promise.all([
+        fromCC ? Promise.resolve(fromCC) : lookupCountryCode(fLat, fLon),
+        toCC ? Promise.resolve(toCC) : lookupCountryCode(tLat, tLon),
+      ]);
+      fromCC = rFrom; toCC = rTo;
+    }
+
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fLon.toFixed(5)},${fLat.toFixed(5)};${tLon.toFixed(5)},${tLat.toFixed(5)}?overview=simplified&geometries=geojson`;
+    const rResp = await fetch(osrmUrl, { signal: AbortSignal.timeout(7000) });
+    if (!rResp.ok) return res.status(502).json({ ok: false, error: 'osrm_unavailable' });
+    const rJson: any = await rResp.json();
+    const route = rJson?.routes?.[0];
+    if (!route || !Number.isFinite(route.distance)) return res.status(404).json({ ok: false, error: 'route_not_found' });
+
+    const coords = Array.isArray(route.geometry?.coordinates)
+      ? route.geometry.coordinates.map((c: [number, number]) => [Number(c[1].toFixed(4)), Number(c[0].toFixed(4))])
+      : [];
+    const crossBorder = Boolean(fromCC && toCC && fromCC !== toCC);
+    const data = {
+      ok: true,
+      distanceKm: Number((route.distance / 1000).toFixed(1)),
+      durationMin: Math.round((route.duration || 0) / 60),
+      from: { name: fromName, lat: Number(fLat.toFixed(5)), lon: Number(fLon.toFixed(5)), countryCode: fromCC },
+      to: { name: toName, lat: Number(tLat.toFixed(5)), lon: Number(tLon.toFixed(5)), countryCode: toCC },
+      crossBorder,
+      geometry: coords,
+      source: 'osrm',
+    };
+    if (deliveryRouteCache.size > 300) deliveryRouteCache.clear();
+    deliveryRouteCache.set(cacheKey, { ts: Date.now(), data });
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.json(data);
+  } catch {
+    res.status(502).json({ ok: false, error: 'route_failed' });
+  }
+});
+
+const deliveryReverseCache = new Map<string, { ts: number; data: any }>();
+
+app.get('/api/delivery-reverse', async (req, res) => {
+  try {
+    const lat = parseFloat(String(req.query.lat || ''));
+    const lon = parseFloat(String(req.query.lon || ''));
+    const rawLang = String(req.query.lang || 'uk').toLowerCase();
+    const lang = rawLang === 'ru' || rawLang === 'en' ? rawLang : 'uk';
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      return res.status(400).json({ ok: false, error: 'invalid_coords' });
+    }
+    const key = `${lat.toFixed(2)},${lon.toFixed(2)}:${lang}`;
+    const cached = deliveryReverseCache.get(key);
+    if (cached && Date.now() - cached.ts < 24 * 3600 * 1000) {
+      return res.json(cached.data);
+    }
+    const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&format=json&zoom=10&accept-language=${lang}`;
+    const resp = await fetch(revUrl, {
+      headers: { 'User-Agent': 'KrayDigitalDeliveryCalc/1.0 (+https://kraydigital.com/delivery-calculator/)' },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!resp.ok) return res.status(502).json({ ok: false, error: 'reverse_unavailable' });
+    const json: any = await resp.json();
+    const addr = json?.address || {};
+    const city = String(addr.city || addr.town || addr.village || addr.municipality || addr.county || json?.name || '').trim();
+    if (!city) return res.status(404).json({ ok: false, error: 'city_not_found' });
+    const countryCode = String(addr.country_code || '').toUpperCase();
+    const data = { ok: true, city, countryCode, lat: Number(lat.toFixed(5)), lon: Number(lon.toFixed(5)), displayName: String(json?.display_name || city) };
+    if (deliveryReverseCache.size > 300) deliveryReverseCache.clear();
+    deliveryReverseCache.set(key, { ts: Date.now(), data });
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.json(data);
+  } catch {
+    res.status(502).json({ ok: false, error: 'reverse_failed' });
+  }
+});
+
+const deliveryCityCache = new Map<string, { ts: number; data: any }>();
+
+app.get('/api/delivery-city', async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 80);
+    const rawLang = String(req.query.lang || 'uk').toLowerCase();
+    const lang = rawLang === 'ru' || rawLang === 'en' ? rawLang : 'uk';
+    if (q.length < 2) return res.json({ ok: true, items: [] });
+
+    const key = `${q.toLowerCase()}:${lang}`;
+    const cached = deliveryCityCache.get(key);
+    if (cached && Date.now() - cached.ts < 24 * 3600 * 1000) {
+      return res.json(cached.data);
+    }
+
+    const pickBilingual = (nd: any, fallbackName: string) => {
+      const ukN = String(nd?.['name:uk'] || '').trim();
+      const ruN = String(nd?.['name:ru'] || '').trim();
+      const enN = String(nd?.['name:en'] || nd?.int_name || '').trim();
+      const locN = String(nd?.name || fallbackName || '').trim();
+      const primary = lang === 'en' ? (enN || locN) : (lang === 'ru' ? (ruN || ukN || locN) : (ukN || ruN || locN));
+      const alt = lang === 'en'
+        ? ([ukN, ruN, locN].find((x) => x && x.toLowerCase() !== primary.toLowerCase() && /[а-яіїєґё]/i.test(x)) || '')
+        : ([enN, locN].find((x) => x && x.toLowerCase() !== primary.toLowerCase() && /[a-z]/i.test(x)) || '');
+      return { name: primary || fallbackName, altName: alt };
+    };
+
+    const uaHeaders = { 'User-Agent': 'KrayDigitalDeliveryCalc/1.0 (+https://kraydigital.com/delivery-calculator/)' };
+    const langParam = lang === 'en' ? '&lang=en' : '';
+    const [nomRes, pRes] = await Promise.allSettled([
+      fetch(`https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(q)}&format=json&addressdetails=1&namedetails=1&limit=4&accept-language=${lang}`, {
+        headers: uaHeaders,
+        signal: AbortSignal.timeout(4500),
+      }).then((r) => (r.ok ? r.json() : [])),
+      fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=10&layer=city${langParam}`, {
+        headers: uaHeaders,
+        signal: AbortSignal.timeout(5000),
+      }).then((r) => (r.ok ? r.json() : null)),
+    ]);
+
+    const items: any[] = [];
+    const pushUnique = (cand: any) => {
+      const dup = items.some((x) =>
+        (x.name.toLowerCase() === cand.name.toLowerCase() && x.countryCode === cand.countryCode && x.region === cand.region) ||
+        (Math.abs(x.lat - cand.lat) < 0.12 && Math.abs(x.lon - cand.lon) < 0.12)
+      );
+      if (!dup) items.push(cand);
+    };
+
+    if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
+      for (const it of nomRes.value) {
+        if (!it || it.class === 'waterway' || it.addresstype === 'river') continue;
+        const lat = parseFloat(it.lat);
+        const lon = parseFloat(it.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        const addr = it.address || {};
+        const { name, altName } = pickBilingual(it.namedetails, String(addr.city || addr.town || addr.village || it.name || '').trim());
+        if (!name) continue;
+        const region = String(addr.state || addr.region || addr.county || '').trim();
+        const country = String(addr.country || '').trim();
+        pushUnique({ name, altName, region: [region, country].filter(Boolean).join(', '), countryCode: String(addr.country_code || '').toUpperCase(), lat: Number(lat.toFixed(5)), lon: Number(lon.toFixed(5)) });
+      }
+    }
+
+    const photonItems: any[] = [];
+    if (pRes.status === 'fulfilled' && pRes.value && Array.isArray(pRes.value.features)) {
+      for (const f of pRes.value.features) {
+        const p = f?.properties || {};
+        if (p.osm_value === 'municipality' || p.osm_value === 'administrative') continue;
+        const rawName = String(p.name || '').trim();
+        if (!rawName) continue;
+        const coords = f?.geometry?.coordinates;
+        if (!Array.isArray(coords) || coords.length < 2) continue;
+        const lon = parseFloat(coords[0]);
+        const lat = parseFloat(coords[1]);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        const region = String(p.state || p.county || '').trim();
+        const country = String(p.country || '').trim();
+        const osmId = p.osm_type && p.osm_id ? `${String(p.osm_type).toUpperCase()}${p.osm_id}` : '';
+        photonItems.push({
+          name: rawName,
+          altName: '',
+          region: [region, country].filter(Boolean).join(', '),
+          countryCode: String(p.countrycode || '').toUpperCase(),
+          lat: Number(lat.toFixed(5)),
+          lon: Number(lon.toFixed(5)),
+          _osmId: osmId,
+        });
+        if (photonItems.length >= 6) break;
+      }
+    }
+
+    const needLookup = photonItems.filter((c) => !items.some((x) => Math.abs(x.lat - c.lat) < 0.12 && Math.abs(x.lon - c.lon) < 0.12) && /^[NWR]\d+$/.test(c._osmId));
+    if (needLookup.length) {
+      try {
+        const lResp = await fetch(`https://nominatim.openstreetmap.org/lookup?osm_ids=${needLookup.map((x) => x._osmId).join(',')}&format=json&namedetails=1&accept-language=${lang}`, {
+          headers: uaHeaders,
+          signal: AbortSignal.timeout(4000),
+        });
+        if (lResp.ok) {
+          const lList: any = await lResp.json();
+          if (Array.isArray(lList)) {
+            const byId = new Map<string, any>();
+            for (const row of lList) {
+              const t = row?.osm_type === 'relation' ? 'R' : (row?.osm_type === 'way' ? 'W' : 'N');
+              if (row?.osm_id) byId.set(`${t}${row.osm_id}`, row);
+            }
+            for (const it of photonItems) {
+              const row = byId.get(it._osmId);
+              if (!row) continue;
+              const bi = pickBilingual(row.namedetails, it.name);
+              it.name = bi.name;
+              it.altName = bi.altName;
+            }
+          }
+        }
+      } catch {}
+    }
+    for (const it of photonItems) {
+      delete it._osmId;
+      pushUnique(it);
+      if (items.length >= 6) break;
+    }
+
+    const data = { ok: true, items: items.slice(0, 6) };
+    if (deliveryCityCache.size > 400) deliveryCityCache.clear();
+    deliveryCityCache.set(key, { ts: Date.now(), data });
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.json(data);
+  } catch {
+    res.status(502).json({ ok: false, items: [] });
+  }
+});
 
 app.post('/api/shorten', express.json(), async (req, res) => {
   const { url, alias, provider } = req.body || {};

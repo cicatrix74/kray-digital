@@ -112,6 +112,13 @@
       uk: 'Калькулятор металопрокату',
       ru: 'Калькулятор металлопроката',
       en: 'Metal Weight Calculator'
+    },
+    {
+      href: '/delivery-calculator/',
+      icon: '🚚',
+      uk: 'Калькулятор доставки та трекінг',
+      ru: 'Калькулятор доставки и трекинг',
+      en: 'Delivery Calculator & Tracker'
     }
   ];
 
