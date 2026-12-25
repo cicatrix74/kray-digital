@@ -2306,19 +2306,40 @@ function deduplicateAddressResults(items) {
             if (!kind) continue;
             let region = '';
             let label = '';
-            for (const loc of THREAT_LOCATIONS_CF) {
-              if (Array.isArray(loc.patterns) && loc.patterns.some((p) => lower.includes(p))) {
-                region = loc.oblast || '';
-                label = loc.label || loc.oblast || '';
+            // Match explicit oblast prefix before district substrings (e.g. "Запоріжжя: ... Соколівку" != Дніпро Сокіл)
+            const obPrefixes = [
+              ['запоріжжя', 'Запорізька область'], ['запорізьк', 'Запорізька область'],
+              ['дніпропетровщин', 'Дніпропетровська область'], ['дніпропетровськ', 'Дніпропетровська область'],
+              ['харківщин', 'Харківська область'], ['харківськ', 'Харківська область'],
+              ['донеччин', 'Донецька область'], ['донецьк', 'Донецька область'],
+              ['сумщин', 'Сумська область'], ['сумськ', 'Сумська область'],
+              ['чернігівщин', 'Чернігівська область'], ['чернігівськ', 'Чернігівська область'],
+              ['полтавщин', 'Полтавська область'], ['полтавськ', 'Полтавська область'],
+              ['миколаївщин', 'Миколаївська область'], ['миколаївськ', 'Миколаївська область'],
+              ['одещин', 'Одеська область'], ['одеськ', 'Одеська область'],
+              ['херсонщин', 'Херсонська область'], ['херсонськ', 'Херсонська область'],
+              ['київщин', 'Київська область'], ['київськ', 'Київська область'],
+              ['кіровоградщин', 'Кіровоградська область'], ['черкащин', 'Черкаська область'],
+              ['вінниччин', 'Вінницька область'], ['житомирщин', 'Житомирська область'],
+              ['рівненщин', 'Рівненська область'], ['волин', 'Волинська область'],
+              ['львівщин', 'Львівська область'], ['хмельниччин', 'Хмельницька область'],
+              ['тернопільщин', 'Тернопільська область'], ['прикарпатт', 'Івано-Франківська область'],
+              ['буковин', 'Чернівецька область'], ['закарпатт', 'Закарпатська область'],
+            ];
+            const headPart = lower.slice(0, 40);
+            for (const [pfx, ob] of obPrefixes) {
+              if (headPart.includes(pfx)) {
+                region = ob;
+                label = ob;
                 break;
               }
             }
-            if (!region && Array.isArray(THREAT_LOCATIONS_CF)) {
-              for (const loc of THREAT_LOCATIONS_CF) {
-                const obKey = String(loc.oblast || '').replace(/\s*область/i, '').trim().toLowerCase();
-                if (obKey.length >= 4 && lower.includes(obKey.slice(0, Math.max(4, obKey.length - 2)))) {
-                  region = loc.oblast || '';
-                  label = loc.oblast || '';
+            for (const loc of THREAT_LOCATIONS_CF) {
+              if (region && loc.oblast !== region) continue;
+              if (Array.isArray(loc.patterns) && loc.patterns.some((p) => lower.includes(p))) {
+                if (!region) region = loc.oblast || '';
+                if (!String(loc.label || '').startsWith('Дніпро (') || lower.includes('м. дніпр') || lower.includes('у дніпрі')) {
+                  label = loc.label || loc.oblast || '';
                   break;
                 }
               }
