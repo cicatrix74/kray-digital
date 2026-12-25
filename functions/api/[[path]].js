@@ -2268,6 +2268,76 @@ function deduplicateAddressResults(items) {
         });
       }
     }
+    // Pull last 4h aerial events from @kpszsu even on cold Worker isolates or after 25m active TTL
+    try {
+      let tlKpszsu = [];
+      const tlCache = globalThis.__tlKpszsuCache;
+      if (tlCache && now - tlCache.ts < 60000) {
+        tlKpszsu = tlCache.items;
+      } else {
+        const tgResp = await fetch('https://t.me/s/kpszsu', {
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+          signal: AbortSignal.timeout(3500),
+        });
+        if (tgResp.ok) {
+          const html = await tgResp.text();
+          const blocks = html.split('tgme_widget_message_wrap').slice(-25).reverse();
+          for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            const tm = b.match(/<time[^>]*datetime="([^"]+)"/i);
+            const tx = b.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
+            if (!tm || !tx) continue;
+            const ms = Date.parse(tm[1]);
+            if (!Number.isFinite(ms) || ms < cutoffMs) continue;
+            const cleanText = decodeHtmlEntitiesCF(
+              tx[1].replace(/<br\s*\/?>/gi, ' ').replace(/<\/p>/gi, ' ').replace(/<[^>]+>/g, ' ')
+            ).replace(/\s+/g, ' ').trim();
+            if (!cleanText || cleanText.length < 8) continue;
+            const lower = cleanText.toLowerCase();
+            let kind = '';
+            if (/баліст|іскандер|кинджал|с-300|с-400/.test(lower)) kind = 'ballistic';
+            else if (/крилат|ракет|калібр|х-101|х-59|х-22/.test(lower)) kind = 'missile';
+            else if (/реактив.*бпла|реактив.*дрон/.test(lower)) kind = 'jet_drone';
+            else if (/каб|керован.*авіабомб/.test(lower)) kind = 'kab';
+            else if (/розвід/.test(lower)) kind = 'recon';
+            else if (/вибух/.test(lower)) kind = 'explosion';
+            else if (/бпла|шахед|дрон|мопед/.test(lower)) kind = 'drone';
+            else if (/відбій/.test(lower)) kind = 'off';
+            if (!kind) continue;
+            let region = '';
+            let label = '';
+            for (const loc of THREAT_LOCATIONS_CF) {
+              if (Array.isArray(loc.patterns) && loc.patterns.some((p) => lower.includes(p))) {
+                region = loc.oblast || '';
+                label = loc.label || loc.oblast || '';
+                break;
+              }
+            }
+            if (!region && Array.isArray(THREAT_LOCATIONS_CF)) {
+              for (const loc of THREAT_LOCATIONS_CF) {
+                const obKey = String(loc.oblast || '').replace(/\s*область/i, '').trim().toLowerCase();
+                if (obKey.length >= 4 && lower.includes(obKey.slice(0, Math.max(4, obKey.length - 2)))) {
+                  region = loc.oblast || '';
+                  label = loc.oblast || '';
+                  break;
+                }
+              }
+            }
+            tlKpszsu.push({
+              id: `kpszsu_tl_${i}_${ms}`,
+              eventType: kind === 'off' ? 'alert_off' : 'threat',
+              region,
+              kind: kind === 'off' ? undefined : kind,
+              label: label || region,
+              text: cleanText.slice(0, 140),
+              at: new Date(ms).toISOString(),
+            });
+          }
+          globalThis.__tlKpszsuCache = { ts: now, items: tlKpszsu };
+        }
+      }
+      for (const ev of tlKpszsu) pushUnique(ev);
+    } catch {}
     events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
     return new Response(JSON.stringify({
       success: true,
@@ -2567,7 +2637,7 @@ function deduplicateAddressResults(items) {
     return results;
   };
 
-  const getKyivDayInfoCF = (ms = Date.now()) => {
+  function getKyivDayInfoCF(ms = Date.now()) {
     const fmt = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Europe/Kyiv',
       year: 'numeric',
