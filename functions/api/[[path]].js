@@ -5633,18 +5633,40 @@ function deduplicateAddressResults(items) {
         ]);
         fromCC = rF; toCC = rT;
       }
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fLon.toFixed(5)},${fLat.toFixed(5)};${tLon.toFixed(5)},${tLat.toFixed(5)}?overview=simplified&geometries=geojson`;
-      const rResp = await fetch(osrmUrl);
-      if (!rResp.ok) return new Response(JSON.stringify({ ok: false, error: 'osrm_unavailable' }), { status: 502, headers: corsHeaders });
-      const rJson = await rResp.json();
-      const route = rJson && rJson.routes && rJson.routes[0];
-      if (!route || !Number.isFinite(route.distance)) {
-        return new Response(JSON.stringify({ ok: false, error: 'route_not_found' }), { status: 404, headers: corsHeaders });
+      const uaHeaders = { 'User-Agent': 'KrayDigitalDeliveryCalc/1.0 (+https://kraydigital.com/delivery-calculator/)' };
+      const osrmPath = `${fLon.toFixed(5)},${fLat.toFixed(5)};${tLon.toFixed(5)},${tLat.toFixed(5)}?overview=simplified&geometries=geojson`;
+      const routeUrls = [
+        `https://routing.openstreetmap.de/routed-car/route/v1/driving/${osrmPath}`,
+        `https://router.project-osrm.org/route/v1/driving/${osrmPath}`,
+      ];
+      let route = null;
+      let routeSource = 'osrm';
+      for (const rUrl of routeUrls) {
+        try {
+          const rResp = await fetch(rUrl, { headers: uaHeaders });
+          if (!rResp.ok) continue;
+          const rJson = await rResp.json();
+          const cand = rJson && rJson.routes && rJson.routes[0];
+          if (cand && Number.isFinite(cand.distance)) {
+            route = cand;
+            routeSource = rUrl.includes('openstreetmap.de') ? 'fossgis' : 'osrm';
+            break;
+          }
+        } catch {}
+      }
+      const crossBorder = Boolean(fromCC && toCC && fromCC !== toCC);
+      if (!route) {
+        return new Response(JSON.stringify({
+          ok: false,
+          error: 'osrm_unavailable',
+          from: { name: fromName, lat: Number(fLat.toFixed(5)), lon: Number(fLon.toFixed(5)), countryCode: fromCC },
+          to: { name: toName, lat: Number(tLat.toFixed(5)), lon: Number(tLon.toFixed(5)), countryCode: toCC },
+          crossBorder,
+        }), { status: 503, headers: corsHeaders });
       }
       const coords = Array.isArray(route.geometry && route.geometry.coordinates)
         ? route.geometry.coordinates.map((c) => [Number(c[1].toFixed(4)), Number(c[0].toFixed(4))])
         : [];
-      const crossBorder = Boolean(fromCC && toCC && fromCC !== toCC);
       return new Response(JSON.stringify({
         ok: true,
         distanceKm: Number((route.distance / 1000).toFixed(1)),
@@ -5653,7 +5675,7 @@ function deduplicateAddressResults(items) {
         to: { name: toName, lat: Number(tLat.toFixed(5)), lon: Number(tLon.toFixed(5)), countryCode: toCC },
         crossBorder,
         geometry: coords,
-        source: 'osrm',
+        source: routeSource,
       }), { headers: { ...corsHeaders, 'Cache-Control': 'public, max-age=86400' } });
     } catch {
       return new Response(JSON.stringify({ ok: false, error: 'route_failed' }), { status: 502, headers: corsHeaders });

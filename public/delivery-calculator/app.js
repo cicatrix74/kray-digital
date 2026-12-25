@@ -1156,8 +1156,8 @@
         if (tcc) sp.set('toCountry', tcc);
       }
       const resp = await fetch(`/api/delivery-route?${sp.toString()}`);
-      const data = await resp.json();
-      if (!resp.ok || !data.ok) {
+      let data = await resp.json().catch(() => null);
+      if (!resp.ok || !data?.ok) {
         if (data?.error === 'from_not_found') {
           setFieldValidity('cityFrom', 'invalid');
           showRouteError(dict.errFromNotFound(fromVal));
@@ -1170,7 +1170,37 @@
           el('cityTo')?.focus();
           return;
         }
-        throw new Error(data?.error || 'route_error');
+        // Fallback: call public CORS-enabled OSRM directly from browser if edge proxy is blocked
+        const fbFrom = data?.from || (fGeo ? { name: fromVal, lat: fGeo.lat, lon: fGeo.lon, countryCode: fGeo.cc || '' } : null);
+        const fbTo = data?.to || (tGeo ? { name: toVal, lat: tGeo.lat, lon: tGeo.lon, countryCode: tGeo.cc || '' } : null);
+        if (fbFrom && fbTo && Number.isFinite(fbFrom.lat) && Number.isFinite(fbTo.lat)) {
+          const p = `${fbFrom.lon.toFixed(5)},${fbFrom.lat.toFixed(5)};${fbTo.lon.toFixed(5)},${fbTo.lat.toFixed(5)}?overview=simplified&geometries=geojson`;
+          for (const u of [
+            `https://routing.openstreetmap.de/routed-car/route/v1/driving/${p}`,
+            `https://router.project-osrm.org/route/v1/driving/${p}`,
+          ]) {
+            try {
+              const rr = await fetch(u);
+              if (!rr.ok) continue;
+              const rj = await rr.json();
+              const rt = rj?.routes?.[0];
+              if (rt && Number.isFinite(rt.distance)) {
+                data = {
+                  ok: true,
+                  distanceKm: Number((rt.distance / 1000).toFixed(1)),
+                  durationMin: Math.round((rt.duration || 0) / 60),
+                  from: fbFrom,
+                  to: fbTo,
+                  crossBorder: Boolean(fbFrom.countryCode && fbTo.countryCode && fbFrom.countryCode !== fbTo.countryCode),
+                  geometry: Array.isArray(rt.geometry?.coordinates) ? rt.geometry.coordinates.map((c) => [Number(c[1].toFixed(4)), Number(c[0].toFixed(4))]) : [],
+                  source: 'client-osrm',
+                };
+                break;
+              }
+            } catch {}
+          }
+        }
+        if (!data?.ok) throw new Error(data?.error || 'route_error');
       }
       setFieldValidity('cityFrom', 'valid');
       setFieldValidity('cityTo', 'valid');

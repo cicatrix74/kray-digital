@@ -4193,17 +4193,43 @@ app.get('/api/delivery-route', async (req, res) => {
       fromCC = rFrom; toCC = rTo;
     }
 
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fLon.toFixed(5)},${fLat.toFixed(5)};${tLon.toFixed(5)},${tLat.toFixed(5)}?overview=simplified&geometries=geojson`;
-    const rResp = await fetch(osrmUrl, { signal: AbortSignal.timeout(7000) });
-    if (!rResp.ok) return res.status(502).json({ ok: false, error: 'osrm_unavailable' });
-    const rJson: any = await rResp.json();
-    const route = rJson?.routes?.[0];
-    if (!route || !Number.isFinite(route.distance)) return res.status(404).json({ ok: false, error: 'route_not_found' });
+    const osrmPath = `${fLon.toFixed(5)},${fLat.toFixed(5)};${tLon.toFixed(5)},${tLat.toFixed(5)}?overview=simplified&geometries=geojson`;
+    const routeUrls = [
+      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${osrmPath}`,
+      `https://router.project-osrm.org/route/v1/driving/${osrmPath}`,
+    ];
+    let route: any = null;
+    let routeSource = 'osrm';
+    for (const rUrl of routeUrls) {
+      try {
+        const rResp = await fetch(rUrl, {
+          headers: { 'User-Agent': 'KrayDigitalDeliveryCalc/1.0 (+https://kraydigital.com/delivery-calculator/)' },
+          signal: AbortSignal.timeout(6500),
+        });
+        if (!rResp.ok) continue;
+        const rJson: any = await rResp.json();
+        const cand = rJson?.routes?.[0];
+        if (cand && Number.isFinite(cand.distance)) {
+          route = cand;
+          routeSource = rUrl.includes('openstreetmap.de') ? 'fossgis' : 'osrm';
+          break;
+        }
+      } catch {}
+    }
+    const crossBorder = Boolean(fromCC && toCC && fromCC !== toCC);
+    if (!route) {
+      return res.status(503).json({
+        ok: false,
+        error: 'osrm_unavailable',
+        from: { name: fromName, lat: Number(fLat.toFixed(5)), lon: Number(fLon.toFixed(5)), countryCode: fromCC },
+        to: { name: toName, lat: Number(tLat.toFixed(5)), lon: Number(tLon.toFixed(5)), countryCode: toCC },
+        crossBorder,
+      });
+    }
 
     const coords = Array.isArray(route.geometry?.coordinates)
       ? route.geometry.coordinates.map((c: [number, number]) => [Number(c[1].toFixed(4)), Number(c[0].toFixed(4))])
       : [];
-    const crossBorder = Boolean(fromCC && toCC && fromCC !== toCC);
     const data = {
       ok: true,
       distanceKm: Number((route.distance / 1000).toFixed(1)),
@@ -4212,7 +4238,7 @@ app.get('/api/delivery-route', async (req, res) => {
       to: { name: toName, lat: Number(tLat.toFixed(5)), lon: Number(tLon.toFixed(5)), countryCode: toCC },
       crossBorder,
       geometry: coords,
-      source: 'osrm',
+      source: routeSource,
     };
     if (deliveryRouteCache.size > 300) deliveryRouteCache.clear();
     deliveryRouteCache.set(cacheKey, { ts: Date.now(), data });
