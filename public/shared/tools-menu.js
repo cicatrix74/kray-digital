@@ -435,24 +435,32 @@
         width: 48px;
         height: 48px;
         border-radius: 9999px;
-        background: rgba(25, 35, 59, 0.88);
+        background: rgba(38, 42, 54, 0.85);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(59, 73, 75, 0.55);
-        color: #22d3ee;
+        border: 1px solid rgba(59, 73, 75, 0.3);
+        color: #00f0ff;
         display: none;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-        transition: transform 0.2s ease, border-color 0.2s ease;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s ease;
+        padding: 0;
       }
       .kray-scroll-top-btn.is-visible {
         display: flex;
       }
+      .kray-scroll-top-btn svg {
+        width: 20px;
+        height: 20px;
+        transition: transform 0.2s ease;
+      }
       .kray-scroll-top-btn:hover {
-        transform: scale(1.08);
-        border-color: #22d3ee;
+        transform: scale(1.1);
+      }
+      .kray-scroll-top-btn:hover svg {
+        transform: translateY(-2px);
       }
       .kray-scroll-top-btn:active {
         transform: scale(0.95);
@@ -726,7 +734,7 @@
       topBtn.id = 'krayScrollTopBtn';
       topBtn.className = 'kray-scroll-top-btn';
       topBtn.setAttribute('aria-label', lang === 'en' ? 'Back to top' : (lang === 'ru' ? 'Наверх' : 'Вгору'));
-      topBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
+      topBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>';
       document.body.appendChild(topBtn);
 
       let ticking = false;

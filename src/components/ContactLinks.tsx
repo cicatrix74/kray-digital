@@ -93,6 +93,10 @@ export function AnimatedPhoneIcon({
 }) {
   return (
     <span className="relative inline-flex items-center justify-center shrink-0">
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-full bg-brand-primary-container/35 cta-phone-wave pointer-events-none"
+      />
       <Phone className={`${className} text-brand-primary-container animate-phone-ring relative z-10`} />
     </span>
   );
@@ -200,7 +204,7 @@ export function PhoneLink({ className = '', popoverPosition = 'bottom', showIcon
         onClick={handleCallClick}
         disabled={isLoading}
         aria-label={callLabel}
-        className={`inline-flex items-center justify-center gap-2 text-brand-on-surface hover:text-brand-primary-container transition-colors group cursor-pointer disabled:opacity-60 ${className}`}
+        className={`inline-flex items-center justify-center gap-2 text-brand-on-surface group cursor-pointer disabled:opacity-60 ${className}`}
       >
         {showIcon && <AnimatedPhoneIcon />}
         <span className="font-semibold tracking-tight whitespace-nowrap">

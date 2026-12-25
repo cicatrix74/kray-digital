@@ -120,7 +120,7 @@ export default function FounderSection({ onScrollToContact, onSelectService }: F
               <button
                 type="button"
                 onClick={onScrollToContact}
-                className="bg-brand-primary-container text-[#00363a] font-bold text-xs py-3 px-6 rounded-lg hover:brightness-110 transition-all cursor-pointer"
+                className="cta-btn-shine cta-delay-1 bg-brand-primary-container text-[#00363a] font-bold text-xs py-3 px-6 rounded-lg cursor-pointer"
               >
                 {c.ctaPrimary}
               </button>
@@ -128,7 +128,7 @@ export default function FounderSection({ onScrollToContact, onSelectService }: F
                 href="https://t.me/kray_digital_dev"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 border border-cyan-400/35 text-cyan-300 hover:bg-cyan-500/10 font-semibold text-xs py-3 px-5 rounded-lg transition-all"
+                className="cta-btn-outline-shine group inline-flex items-center justify-center gap-1.5 border border-cyan-400/35 text-cyan-300 font-semibold text-xs py-3 px-5 rounded-lg"
               >
                 <Send className="w-3.5 h-3.5" />
                 {c.ctaTg}

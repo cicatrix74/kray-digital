@@ -347,7 +347,230 @@
     }
   }
 
+  function mountTechGridBackground() {
+    if (document.getElementById('kray-tech-bg')) return;
+    const rawPath = (window.location.pathname || '/').toLowerCase();
+    // Skip React landing routes (already rendered by <TechGridBackground />)
+    if (
+      rawPath === '/' ||
+      rawPath === '/index.html' ||
+      rawPath === '/ru' ||
+      rawPath === '/ru/' ||
+      rawPath === '/ru/index.html' ||
+      rawPath === '/en' ||
+      rawPath === '/en/' ||
+      rawPath === '/en/index.html'
+    ) return;
+    // Excluded pages
+    if (/(^|\/)(karta-trevog|svitlo-dnipro)(\/|$)/.test(rawPath)) return;
+
+    document.body.classList.add('kray-has-tech-bg');
+
+    if (!document.getElementById('kray-tech-bg-styles')) {
+      const st = document.createElement('style');
+      st.id = 'kray-tech-bg-styles';
+      st.textContent = `
+        body.kray-has-tech-bg {
+          background-color: #0a0d14 !important;
+          background-image: none !important;
+        }
+        body.kray-has-tech-bg::before,
+        body.kray-has-tech-bg::after {
+          display: none !important;
+          content: none !important;
+        }
+        body.kray-has-tech-bg > main,
+        body.kray-has-tech-bg > .main-content,
+        body.kray-has-tech-bg > footer {
+          position: relative;
+        }
+        #kray-tech-bg {
+          position: fixed;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          z-index: 0;
+          overflow: hidden;
+          user-select: none;
+          background: #0a0d14;
+        }
+        .kray-tbg-photo-wrap {
+          display: none;
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          pointer-events: none;
+        }
+        .kray-tbg-photo {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: top center;
+          opacity: 0;
+          filter: grayscale(1) contrast(1.25);
+          transform: scale(1.02);
+          transition: opacity 0.7s ease-out;
+        }
+        .kray-tbg-photo.is-loaded {
+          opacity: 0.2;
+        }
+        .kray-tbg-grad-v {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, #0a0d14, rgba(10, 13, 20, 0.75), rgba(10, 13, 20, 0.6));
+        }
+        .kray-tbg-grad-h {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to right, #0a0d14, transparent, rgba(10, 13, 20, 0.85));
+        }
+        .kray-tbg-grid {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          opacity: 0.14;
+          color: #22d3ee;
+        }
+        .kray-tbg-glow-1 {
+          display: none;
+          position: absolute;
+          top: 0;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 1000px;
+          height: 550px;
+          opacity: 0.4;
+          border-radius: 9999px;
+          pointer-events: none;
+          background: radial-gradient(circle, rgba(77, 208, 225, 0.35) 0%, rgba(13, 71, 161, 0.18) 45%, transparent 70%);
+        }
+        .kray-tbg-glow-2 {
+          display: none;
+          position: absolute;
+          top: 80px;
+          right: -10%;
+          width: 600px;
+          height: 450px;
+          opacity: 0.25;
+          border-radius: 9999px;
+          pointer-events: none;
+          background: radial-gradient(circle, rgba(0, 188, 212, 0.28) 0%, rgba(38, 166, 154, 0.12) 50%, transparent 70%);
+        }
+        .kray-tbg-spotlight {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 700px;
+          height: 700px;
+          border-radius: 9999px;
+          pointer-events: none;
+          opacity: 0.3;
+          will-change: transform;
+          transition: transform 0.2s ease-out;
+          transform: translate3d(-1000px, -1000px, 0);
+          background: radial-gradient(circle, rgba(77, 208, 225, 0.35) 0%, rgba(77, 208, 225, 0.08) 40%, transparent 70%);
+        }
+        .kray-tbg-vignette {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          background: radial-gradient(ellipse 90% 80% at 50% 25%, transparent 40%, #0a0d14 90%);
+        }
+        @media (min-width: 768px) {
+          .kray-tbg-photo-wrap,
+          .kray-tbg-glow-1,
+          .kray-tbg-glow-2 {
+            display: block;
+          }
+        }
+        @media print {
+          #kray-tech-bg {
+            display: none !important;
+          }
+          body.kray-has-tech-bg {
+            background: #fff !important;
+          }
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    const bg = document.createElement('div');
+    bg.id = 'kray-tech-bg';
+    bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = `
+      <div class="kray-tbg-photo-wrap">
+        <div class="kray-tbg-grad-v"></div>
+        <div class="kray-tbg-grad-h"></div>
+      </div>
+      <svg class="kray-tbg-grid" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="kray-small-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+            <path d="M 16 0 L 0 0 0 16" fill="none" stroke="currentColor" stroke-width="0.5" stroke-opacity="0.4" />
+          </pattern>
+          <pattern id="kray-main-grid" width="64" height="64" patternUnits="userSpaceOnUse">
+            <rect width="64" height="64" fill="url(#kray-small-grid)" />
+            <path d="M 64 0 L 0 0 0 64" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.9" />
+            <circle cx="0" cy="0" r="1.5" fill="currentColor" fill-opacity="0.9" />
+            <circle cx="64" cy="64" r="1.5" fill="currentColor" fill-opacity="0.9" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#kray-main-grid)" />
+      </svg>
+      <div class="kray-tbg-glow-1"></div>
+      <div class="kray-tbg-glow-2"></div>
+      <div class="kray-tbg-spotlight"></div>
+      <div class="kray-tbg-vignette"></div>
+    `;
+    document.body.insertBefore(bg, document.body.firstChild);
+
+    if (window.matchMedia && window.matchMedia('(min-width: 768px)').matches) {
+      const photoWrap = bg.querySelector('.kray-tbg-photo-wrap');
+      if (photoWrap) {
+        const img = document.createElement('img');
+        img.className = 'kray-tbg-photo';
+        img.alt = '';
+        img.decoding = 'async';
+        img.width = 1280;
+        img.height = 720;
+        img.addEventListener('load', () => img.classList.add('is-loaded'));
+        window.setTimeout(() => {
+          img.src = 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&fm=webp&q=65&w=1280';
+          photoWrap.insertBefore(img, photoWrap.firstChild);
+          if (img.complete && img.naturalWidth > 0) img.classList.add('is-loaded');
+        }, 120);
+      }
+    }
+
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      const spot = bg.querySelector('.kray-tbg-spotlight');
+      if (spot) {
+        let ticking = false;
+        window.addEventListener(
+          'mousemove',
+          (e) => {
+            if (ticking) return;
+            ticking = true;
+            window.requestAnimationFrame(() => {
+              spot.style.transform = `translate3d(${e.clientX - 350}px, ${e.clientY - 350}px, 0)`;
+              ticking = false;
+            });
+          },
+          { passive: true }
+        );
+      }
+    }
+  }
+
   function mount() {
+    mountTechGridBackground();
+
     const currentPath = window.location.pathname.replace(/index\.html$/, '');
     if (currentPath === '/') return;
 

@@ -672,7 +672,7 @@ export default function FAQ({ onScrollToContact, onOpenCalculator }: FAQProps) {
             {onOpenCalculator && (
               <button
                 onClick={() => onOpenCalculator('')}
-                className="px-5 py-3 rounded-lg bg-brand-surface-container-high border border-brand-outline-variant/30 text-brand-on-surface text-xs md:text-sm font-semibold hover:border-brand-primary-container/40 transition-all cursor-pointer"
+                className="cta-btn-outline-shine px-5 py-3 rounded-lg bg-brand-surface-container-high border border-brand-outline-variant/30 text-brand-on-surface text-xs md:text-sm font-semibold cursor-pointer"
               >
                 {labels.stillHaveQuestions.btnCalc[language]}
               </button>
@@ -681,7 +681,7 @@ export default function FAQ({ onScrollToContact, onOpenCalculator }: FAQProps) {
             {onScrollToContact && (
               <button
                 onClick={onScrollToContact}
-                className="px-6 py-3 rounded-lg bg-brand-primary-container text-[#00363a] text-xs md:text-sm font-extrabold hover:brightness-110 transition-all shadow-glow flex items-center gap-2 cursor-pointer"
+                className="cta-btn-shine cta-delay-1 group px-6 py-3 rounded-lg bg-brand-primary-container text-[#00363a] text-xs md:text-sm font-extrabold flex items-center gap-2 cursor-pointer"
               >
                 <span>{labels.stillHaveQuestions.btnConsult[language]}</span>
                 <ArrowRight className="w-4 h-4" />

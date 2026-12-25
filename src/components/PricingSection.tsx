@@ -681,10 +681,10 @@ export default function PricingSection({ onSelectService, onScrollToContact }: P
                         : `${card.name} (${displayPrice}, ${speedLbl})`
                     );
                   }}
-                  className={`w-full py-3 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  className={`w-full py-3 px-4 rounded-lg text-xs sm:text-sm font-bold cursor-pointer ${
                     card.featured
-                      ? 'bg-[#36e284] hover:brightness-110 text-[#041b11] shadow-lg shadow-emerald-500/20'
-                      : 'bg-[#1f2630] hover:bg-[#2a3340] text-white border border-white/10'
+                      ? 'cta-btn-emerald-shine cta-delay-2 bg-[#36e284] text-[#041b11]'
+                      : 'cta-btn-subtle bg-[#1f2630] text-white border border-white/10'
                   }`}
                 >
                   {card.cta}

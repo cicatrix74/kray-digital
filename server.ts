@@ -2353,6 +2353,93 @@ app.get('/api/alerts-timeline', async (_req, res) => {
     }
   }
 
+  // Mirror prod Cloudflare behavior: pull last 4h aerial events from @kpszsu (60s cache)
+  try {
+    const g = globalThis as any;
+    let tlKpszsu: AlertTransitionEvent[] = [];
+    if (g.__tlKpszsuCache && now - g.__tlKpszsuCache.ts < 60000) {
+      tlKpszsu = g.__tlKpszsuCache.items;
+    } else {
+      const tgResp = await fetch('https://t.me/s/kpszsu', {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (tgResp.ok) {
+        const html = await tgResp.text();
+        const blocks = html.split('tgme_widget_message_wrap').slice(-25).reverse();
+        const obPrefixes: [string, string][] = [
+          ['запоріжжя', 'Запорізька область'], ['запорізьк', 'Запорізька область'],
+          ['дніпропетровщин', 'Дніпропетровська область'], ['дніпропетровськ', 'Дніпропетровська область'],
+          ['харківщин', 'Харківська область'], ['харківськ', 'Харківська область'],
+          ['донеччин', 'Донецька область'], ['донецьк', 'Донецька область'],
+          ['сумщин', 'Сумська область'], ['сумськ', 'Сумська область'],
+          ['чернігівщин', 'Чернігівська область'], ['чернігівськ', 'Чернігівська область'],
+          ['полтавщин', 'Полтавська область'], ['полтавськ', 'Полтавська область'],
+          ['миколаївщин', 'Миколаївська область'], ['миколаївськ', 'Миколаївська область'],
+          ['одещин', 'Одеська область'], ['одеськ', 'Одеська область'],
+          ['херсонщин', 'Херсонська область'], ['херсонськ', 'Херсонська область'],
+          ['київщин', 'Київська область'], ['київськ', 'Київська область'],
+          ['кіровоградщин', 'Кіровоградська область'], ['черкащин', 'Черкаська область'],
+          ['вінниччин', 'Вінницька область'], ['житомирщин', 'Житомирська область'],
+          ['рівненщин', 'Рівненська область'], ['волин', 'Волинська область'],
+          ['львівщин', 'Львівська область'], ['хмельниччин', 'Хмельницька область'],
+          ['тернопільщин', 'Тернопільська область'], ['прикарпатт', 'Івано-Франківська область'],
+          ['буковин', 'Чернівецька область'], ['закарпатт', 'Закарпатська область'],
+        ];
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          const tm = b.match(/<time[^>]*datetime="([^"]+)"/i);
+          const tx = b.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
+          if (!tm || !tx) continue;
+          const ms = Date.parse(tm[1]);
+          if (!Number.isFinite(ms) || ms < cutoffMs) continue;
+          const cleanText = decodeHtmlEntities(
+            tx[1].replace(/<br\s*\/?>/gi, ' ').replace(/<\/p>/gi, ' ').replace(/<[^>]+>/g, ' ')
+          ).replace(/\s+/g, ' ').trim();
+          if (!cleanText || cleanText.length < 8) continue;
+          const lower = cleanText.toLowerCase();
+          let kind = '';
+          if (/баліст|іскандер|кинджал|с-300|с-400/.test(lower)) kind = 'ballistic';
+          else if (/крилат|ракет|калібр|х-101|х-59|х-22/.test(lower)) kind = 'missile';
+          else if (/реактив.*бпла|реактив.*дрон/.test(lower)) kind = 'jet_drone';
+          else if (/каб|керован.*авіабомб/.test(lower)) kind = 'kab';
+          else if (/розвід/.test(lower)) kind = 'recon';
+          else if (/вибух/.test(lower)) kind = 'explosion';
+          else if (/бпла|шахед|дрон|мопед/.test(lower)) kind = 'drone';
+          else if (/відбій/.test(lower)) kind = 'off';
+          if (!kind) continue;
+          let region = '';
+          let label = '';
+          const headPart = lower.slice(0, 40);
+          for (const [pfx, ob] of obPrefixes) {
+            if (headPart.includes(pfx)) { region = ob; label = ob; break; }
+          }
+          for (const loc of THREAT_LOCATIONS) {
+            if (region && loc.oblast !== region) continue;
+            if (Array.isArray(loc.patterns) && loc.patterns.some((p) => lower.includes(p))) {
+              if (!region) region = loc.oblast || '';
+              if (!String(loc.label || '').startsWith('Дніпро (') || lower.includes('м. дніпр') || lower.includes('у дніпрі')) {
+                label = loc.label || loc.oblast || '';
+                break;
+              }
+            }
+          }
+          tlKpszsu.push({
+            id: `kpszsu_tl_${i}_${ms}`,
+            eventType: kind === 'off' ? 'alert_off' : 'threat',
+            region,
+            kind: kind === 'off' ? undefined : kind,
+            label: label || region,
+            text: cleanText.slice(0, 140),
+            at: new Date(ms).toISOString(),
+          });
+        }
+        g.__tlKpszsuCache = { ts: now, items: tlKpszsu };
+      }
+    }
+    for (const ev of tlKpszsu) pushUnique(ev);
+  } catch {}
+
   events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   res.json({
     success: true,

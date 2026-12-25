@@ -448,7 +448,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full mt-6 bg-brand-primary-container text-[#00363a] font-bold text-xs sm:text-sm py-4 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                      className="cta-btn-shine cta-delay-2 group w-full mt-6 bg-brand-primary-container text-[#00363a] font-bold text-xs sm:text-sm py-4 rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {isSubmitting ? (
                         <div className="w-4 h-4 border-2 border-[#00363a] border-t-transparent rounded-full animate-spin" />
@@ -463,7 +463,7 @@ export default function ContactCTA({ onSubmitLead }: ContactCTAProps) {
                       href="https://t.me/kray_digital_dev"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full mt-2.5 py-2.5 px-4 rounded-xl border border-cyan-500/30 bg-cyan-500/5 hover:bg-cyan-500/15 text-cyan-300 font-semibold text-xs flex items-center justify-center gap-2 transition-all"
+                      className="cta-btn-outline-shine group w-full mt-2.5 py-2.5 px-4 rounded-xl border border-cyan-500/30 bg-cyan-500/5 text-cyan-300 font-semibold text-xs flex items-center justify-center gap-2"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {language === 'ru'

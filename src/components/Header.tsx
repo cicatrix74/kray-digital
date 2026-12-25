@@ -177,7 +177,7 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
           </span>
           <div className="flex items-center gap-4">
             <PhoneLink
-              className="text-xs px-3.5 py-1.5 rounded-lg border border-brand-outline-variant/30 bg-[#171b27]/80 hover:border-brand-primary-container/50"
+              className="cta-phone-attract cta-delay-1 text-xs px-3.5 py-1.5 rounded-lg border border-brand-outline-variant/30 bg-[#171b27]/90"
             />
             <div className="flex items-center gap-1.5" aria-label="Language switcher">
               {langLinks.map((item, idx) => {
@@ -257,7 +257,7 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
         {/* Right Actions Container: Phone + CTA + Hamburger Button */}
         <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
           <PhoneLink
-            className="hidden md:inline-flex lg:hidden text-xs px-3 py-2 rounded-xl border border-brand-outline-variant/25 bg-[#171b27]/70 hover:border-brand-primary-container/40"
+            className="cta-phone-attract cta-delay-1 hidden md:inline-flex lg:hidden text-xs px-3 py-2 rounded-xl border border-brand-outline-variant/25 bg-[#171b27]/85"
           />
 
           {/* Action CTA Button */}
@@ -266,7 +266,7 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
               setIsMobileMenuOpen(false);
               onOpenCalculator();
             }}
-            className="hidden sm:inline-flex bg-brand-primary-container text-[#00363a] font-bold text-xs md:text-sm px-4 py-2 md:px-5 md:py-2.5 rounded-xl hover:brightness-110 active:scale-95 transition-all shadow-glow cursor-pointer"
+            className="cta-btn-shine hidden sm:inline-flex bg-brand-primary-container text-[#00363a] font-bold text-xs md:text-sm px-4 py-2 md:px-5 md:py-2.5 rounded-xl cursor-pointer"
             id="header-cta-calc"
           >
             {t.header.getEstimate}
@@ -320,7 +320,7 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
                   setIsMobileMenuOpen(false);
                   onOpenCalculator();
                 }}
-                className="w-full bg-brand-primary-container text-[#00363a] font-bold text-sm py-3.5 rounded-xl text-center shadow-glow transition-all active:scale-[0.98] cursor-pointer"
+                className="cta-btn-shine cta-delay-2 w-full bg-brand-primary-container text-[#00363a] font-bold text-sm py-3.5 rounded-xl text-center cursor-pointer"
               >
                 {t.header.getEstimate}
               </button>

@@ -235,7 +235,7 @@ export default function Hero({ onOpenCalculator, onOpenCases, onQuickLead }: Her
                     />
                     <button
                       type="submit"
-                      className="px-5 py-2.5 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/40 text-cyan-200 font-bold text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer"
+                      className="cta-btn-outline-pulse cta-delay-2 px-5 py-2.5 rounded-lg bg-cyan-400/20 border border-cyan-400/50 text-cyan-100 font-bold text-xs sm:text-sm whitespace-nowrap cursor-pointer"
                     >
                       {language === 'ru' ? 'Получить расчёт' : language === 'en' ? 'Get Estimate' : 'Отримати розрахунок'}
                     </button>

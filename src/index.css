@@ -405,6 +405,334 @@ div[class*="netlify-feedback"] {
   will-change: transform, opacity;
 }
 
+/* =========================================================
+   Refined CTA Button Animations (GPU-composited)
+   Calm, premium always-on animations (no hover required)
+   ========================================================= */
+@keyframes cta-sheen-sweep {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  68% {
+    transform: translate3d(135%, 0, 0) skewX(-20deg);
+    opacity: 1;
+  }
+  76%, 100% {
+    transform: translate3d(135%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes cta-cyan-sonar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.38), 0 0 14px -4px rgba(0, 240, 255, 0.45);
+  }
+  55% {
+    box-shadow: 0 0 0 6px rgba(0, 240, 255, 0), 0 0 22px -2px rgba(0, 240, 255, 0.62);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0), 0 0 14px -4px rgba(0, 240, 255, 0.45);
+  }
+}
+
+@keyframes cta-emerald-sonar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(54, 226, 132, 0.34), 0 0 14px -4px rgba(54, 226, 132, 0.32);
+  }
+  55% {
+    box-shadow: 0 0 0 6px rgba(54, 226, 132, 0), 0 0 22px -2px rgba(54, 226, 132, 0.52);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(54, 226, 132, 0), 0 0 14px -4px rgba(54, 226, 132, 0.32);
+  }
+}
+
+@keyframes cta-phone-sonar {
+  0% {
+    border-color: rgba(0, 240, 255, 0.28);
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.32), 0 0 8px -3px rgba(0, 240, 255, 0.16);
+  }
+  55% {
+    border-color: rgba(0, 240, 255, 0.62);
+    box-shadow: 0 0 0 4px rgba(0, 240, 255, 0), 0 0 15px -2px rgba(0, 240, 255, 0.36);
+  }
+  100% {
+    border-color: rgba(0, 240, 255, 0.28);
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0), 0 0 8px -3px rgba(0, 240, 255, 0.16);
+  }
+}
+
+@keyframes cta-outline-sonar {
+  0% {
+    border-color: rgba(34, 211, 238, 0.35);
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.28), 0 0 8px -4px rgba(0, 240, 255, 0.14);
+  }
+  55% {
+    border-color: rgba(0, 240, 255, 0.68);
+    box-shadow: 0 0 0 5px rgba(0, 240, 255, 0), 0 0 16px -3px rgba(0, 240, 255, 0.36);
+  }
+  100% {
+    border-color: rgba(34, 211, 238, 0.35);
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0), 0 0 8px -4px rgba(0, 240, 255, 0.14);
+  }
+}
+
+@keyframes cta-secondary-glow {
+  0%, 100% {
+    border-color: rgba(34, 211, 238, 0.28);
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0);
+  }
+  50% {
+    border-color: rgba(0, 240, 255, 0.52);
+    box-shadow: 0 0 12px -4px rgba(0, 240, 255, 0.24);
+  }
+}
+
+@keyframes cta-subtle-glow {
+  0%, 100% {
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0);
+  }
+  50% {
+    border-color: rgba(0, 240, 255, 0.32);
+    box-shadow: 0 0 10px -4px rgba(0, 240, 255, 0.18);
+  }
+}
+
+@keyframes cta-phone-wave {
+  0% {
+    transform: scale3d(0.95, 0.95, 1);
+    opacity: 0.42;
+  }
+  75%, 100% {
+    transform: scale3d(1.75, 1.75, 1);
+    opacity: 0;
+  }
+}
+
+.cta-phone-wave {
+  animation: cta-phone-wave 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.cta-btn-shine,
+.cta-btn-emerald-shine,
+.cta-phone-attract,
+.cta-btn-outline-pulse,
+.cta-btn-outline-shine,
+.cta-btn-subtle {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cta-btn-shine::after,
+.cta-btn-emerald-shine::after,
+.cta-phone-attract::after,
+.cta-btn-outline-pulse::after,
+.cta-btn-outline-shine::after,
+.cta-btn-subtle::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 95%;
+  pointer-events: none;
+  transform: translate3d(-130%, 0, 0) skewX(-20deg);
+  will-change: transform, opacity;
+  z-index: 1;
+}
+
+/* Primary Cyan CTA */
+.cta-btn-shine {
+  animation: cta-cyan-sonar 3.8s ease-in-out infinite;
+}
+
+.cta-btn-shine::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 22%,
+    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0.08) 78%,
+    transparent 100%
+  );
+  animation: cta-sheen-sweep 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cta-btn-shine:hover:not(:disabled) {
+  transform: scale3d(1.045, 1.045, 1);
+}
+
+.cta-btn-shine:active:not(:disabled) {
+  transform: scale3d(0.975, 0.975, 1);
+}
+
+/* Featured Pricing Emerald CTA */
+.cta-btn-emerald-shine {
+  animation: cta-emerald-sonar 4.2s ease-in-out infinite;
+}
+
+.cta-btn-emerald-shine::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 22%,
+    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0.08) 78%,
+    transparent 100%
+  );
+  animation: cta-sheen-sweep 8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cta-btn-emerald-shine:hover:not(:disabled) {
+  transform: scale3d(1.04, 1.04, 1);
+}
+
+.cta-btn-emerald-shine:active:not(:disabled) {
+  transform: scale3d(0.975, 0.975, 1);
+}
+
+/* Top-bar Call Button */
+.cta-phone-attract {
+  animation: cta-phone-sonar 4s ease-in-out infinite;
+}
+
+.cta-phone-attract::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 240, 255, 0.05) 22%,
+    rgba(0, 240, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.09) 62%,
+    rgba(0, 240, 255, 0.04) 78%,
+    transparent 100%
+  );
+  animation: cta-sheen-sweep 8.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cta-phone-attract:hover:not(:disabled) {
+  transform: scale3d(1.045, 1.045, 1);
+}
+
+.cta-phone-attract:active:not(:disabled) {
+  transform: scale3d(0.975, 0.975, 1);
+}
+
+/* Hero Quick Estimate Button */
+.cta-btn-outline-pulse {
+  animation: cta-outline-sonar 4.2s ease-in-out infinite;
+}
+
+.cta-btn-outline-pulse::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 240, 255, 0.06) 22%,
+    rgba(0, 240, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.1) 62%,
+    rgba(0, 240, 255, 0.05) 78%,
+    transparent 100%
+  );
+  animation: cta-sheen-sweep 8.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cta-btn-outline-pulse:hover:not(:disabled) {
+  transform: scale3d(1.04, 1.04, 1);
+}
+
+.cta-btn-outline-pulse:active:not(:disabled) {
+  transform: scale3d(0.975, 0.975, 1);
+}
+
+/* Secondary Outline & Telegram Buttons (calm always-on glow + wide slow sheen) */
+.cta-btn-outline-shine {
+  animation: cta-secondary-glow 4.8s ease-in-out infinite;
+}
+
+.cta-btn-outline-shine::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 240, 255, 0.04) 22%,
+    rgba(0, 240, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.07) 64%,
+    rgba(0, 240, 255, 0.03) 78%,
+    transparent 100%
+  );
+  animation: cta-sheen-sweep 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Non-featured Pricing Buttons (ultra-subtle always-on glow + wide slow sheen) */
+.cta-btn-subtle {
+  animation: cta-subtle-glow 5.4s ease-in-out infinite;
+}
+
+.cta-btn-subtle::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 240, 255, 0.03) 22%,
+    rgba(0, 240, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.05) 64%,
+    rgba(0, 240, 255, 0.02) 78%,
+    transparent 100%
+  );
+  animation: cta-sheen-sweep 9.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cta-btn-outline-shine:hover:not(:disabled),
+.cta-btn-subtle:hover:not(:disabled) {
+  transform: scale3d(1.03, 1.03, 1);
+}
+
+.cta-btn-outline-shine:active:not(:disabled),
+.cta-btn-subtle:active:not(:disabled) {
+  transform: scale3d(0.975, 0.975, 1);
+}
+
+.cta-btn-shine:disabled,
+.cta-btn-emerald-shine:disabled,
+.cta-phone-attract:disabled,
+.cta-btn-outline-pulse:disabled,
+.cta-btn-outline-shine:disabled,
+.cta-btn-subtle:disabled {
+  animation: none !important;
+  transform: none !important;
+}
+
+.cta-btn-shine:disabled::after,
+.cta-btn-emerald-shine:disabled::after,
+.cta-phone-attract:disabled::after,
+.cta-btn-outline-pulse:disabled::after,
+.cta-btn-outline-shine:disabled::after,
+.cta-btn-subtle:disabled::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+/* Stagger delays so nearby CTAs breathe smoothly out of phase */
+.cta-delay-1,
+.cta-delay-1::after {
+  animation-delay: 0.7s;
+}
+
+.cta-delay-2,
+.cta-delay-2::after {
+  animation-delay: 1.4s;
+}
+
+.cta-delay-3,
+.cta-delay-3::after {
+  animation-delay: 2.1s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-aurora-spin,
   .animate-aurora-spin-reverse,
