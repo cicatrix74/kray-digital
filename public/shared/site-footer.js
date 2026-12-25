@@ -257,7 +257,8 @@
     'url-shortener': { uk: 'Скорочувач посилань', ru: 'Сокращатель ссылок', en: 'URL Shortener', isTool: true },
     'text-cleaner': { uk: 'Очищувач тексту після ШІ', ru: 'Очиститель текста после ИИ', en: 'AI Text Cleaner', isTool: true },
     'metal-calculator': { uk: 'Калькулятор металопрокату', ru: 'Калькулятор металлопроката', en: 'Metal Weight Calculator', isTool: true },
-    'delivery-calculator': { uk: 'Калькулятор доставки', ru: 'Калькулятор доставки', en: 'Delivery Calculator', isTool: true }
+    'delivery-calculator': { uk: 'Калькулятор доставки', ru: 'Калькулятор доставки', en: 'Delivery Calculator', isTool: true },
+    'doc-generator': { uk: 'Генератор бланків і накладних', ru: 'Генератор бланков и накладных', en: 'Document Generator', isTool: true }
   };
 
   function mountBreadcrumbs(lang) {

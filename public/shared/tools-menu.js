@@ -119,6 +119,14 @@
       uk: 'Калькулятор доставки та трекінг',
       ru: 'Калькулятор доставки и трекинг',
       en: 'Delivery Calculator & Tracker'
+    },
+    {
+      href: '/doc-generator/',
+      icon: '🧾',
+      uk: 'Генератор бланків і накладних',
+      ru: 'Генератор бланков и накладных (UA)',
+      en: 'UA Accounting Docs Generator',
+      ukOnly: true
     }
   ];
 
@@ -565,14 +573,20 @@
     const wrap = document.createElement('div');
     wrap.className = 'kray-menu-wrap';
 
+    const currentToolMeta = TOOLS.find((t) => t.href === basePath);
+    const isUkOnlyRoute = Boolean(currentToolMeta && currentToolMeta.ukOnly);
+
     const langSwitch = document.createElement('div');
     langSwitch.className = 'kray-lang-switch';
     langSwitch.setAttribute('aria-label', 'Language switcher');
-    [
-      { code: 'uk', label: 'UA', href: `${basePath}${suffix}` },
-      { code: 'ru', label: 'RU', href: `/ru${basePath}${suffix}` },
-      { code: 'en', label: 'EN', href: `/en${basePath}${suffix}` }
-    ].forEach((item) => {
+    const langItems = isUkOnlyRoute
+      ? [{ code: 'uk', label: 'UA', href: `${basePath}${suffix}` }]
+      : [
+          { code: 'uk', label: 'UA', href: `${basePath}${suffix}` },
+          { code: 'ru', label: 'RU', href: `/ru${basePath}${suffix}` },
+          { code: 'en', label: 'EN', href: `/en${basePath}${suffix}` }
+        ];
+    langItems.forEach((item) => {
       const a = document.createElement('a');
       a.href = item.href;
       a.textContent = item.label;
@@ -614,7 +628,7 @@
 
     for (const tool of TOOLS) {
       const a = document.createElement('a');
-      a.href = `${langPrefix}${tool.href}`;
+      a.href = tool.ukOnly ? tool.href : `${langPrefix}${tool.href}`;
       a.className = 'kray-tool-item'
         + (basePath === tool.href ? ' is-active' : '')
         + (tool.desktopOnly ? ' kray-desktop-only' : '');

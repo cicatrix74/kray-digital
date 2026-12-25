@@ -149,6 +149,14 @@ export default function Footer(_props: FooterProps) {
         : language === 'en'
           ? '🚚 Delivery Calculator & Tracker'
           : '🚚 Калькулятор доставки та трекінг'
+    },
+    {
+      href: '/doc-generator/',
+      label: language === 'ru'
+        ? '🧾 Генератор бланков и накладных (UA)'
+        : language === 'en'
+          ? '🧾 UA Accounting Docs Generator'
+          : '🧾 Генератор бланків і накладних'
     }
   ];
 

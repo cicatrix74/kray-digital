@@ -134,12 +134,13 @@ for (const { lang, fileName, extraPaths, notFoundFileName, canonicalUrl } of lan
     )
     .replace(rootPlaceholder, () => {
       const pfx = lang === 'uk' ? '' : `/${lang}`;
-      const homeLinks: { slug: string; uk: string; ru: string; en: string }[] = [
+      const homeLinks: { slug: string; uk: string; ru: string; en: string; ukOnly?: boolean }[] = [
         { slug: 'karta-trevog', uk: 'Карта повітряних тривог України онлайн', ru: 'Карта воздушных тревог Украины онлайн', en: 'Ukraine Air Raid Alerts Map Live' },
         { slug: 'svitlo-dnipro', uk: 'Графіки відключень світла Дніпро (ДТЕК)', ru: 'Графики отключений света Днепр (ДТЭК)', en: 'Dnipro Power Outage Schedule (DTEK)' },
         { slug: 'metal-calculator', uk: 'Калькулятор ваги металопрокату онлайн', ru: 'Калькулятор веса металлопроката онлайн', en: 'Online Metal Weight Calculator' },
         { slug: 'site-audit', uk: 'Аналіз сайту онлайн — SEO та швидкість', ru: 'Анализ сайта онлайн — SEO и скорость', en: 'Online Website Audit — SEO & Speed' },
         { slug: 'delivery-calculator', uk: 'Калькулятор доставки вантажів і трекінг посилок', ru: 'Калькулятор доставки грузов и трекинг посылок', en: 'Freight Delivery Calculator & Parcel Tracker' },
+        { slug: 'doc-generator', uk: 'Генератор бухгалтерських бланків і накладних (UA)', ru: 'Генератор бухгалтерских бланков и накладных (UA)', en: 'Ukrainian Accounting Docs Generator (UA)', ukOnly: true },
         { slug: 'konvertor-webp', uk: 'Конвертер зображень WebP / AVIF', ru: 'Конвертер изображений WebP / AVIF', en: 'WebP & AVIF Image Converter' },
         { slug: 'photoeditor', uk: 'Онлайн фоторедактор', ru: 'Онлайн фоторедактор', en: 'Online Photo Editor' },
         { slug: 'pdf-to-jpg', uk: 'Конвертер PDF у JPG / PNG', ru: 'Конвертер PDF в JPG / PNG', en: 'PDF to JPG / PNG Converter' },
@@ -166,7 +167,7 @@ for (const { lang, fileName, extraPaths, notFoundFileName, canonicalUrl } of lan
           ? 'Custom website development, landing pages, e-commerce stores, and web applications: clean fast code, responsive UI, technical SEO, PageSpeed 90+ performance, and free browser-based online utilities.'
           : 'Розробка сайтів під ключ, лендінгів, інтернет-магазинів і веб-додатків в Україні: швидкий код, адаптивний дизайн, базова SEO-оптимізація, швидкість PageSpeed 90+ та власні безкоштовні онлайн-сервіси.';
       const linksList = homeLinks
-        .map((item) => `<li><a href="${pfx}/${item.slug}/">${item[lang]}</a></li>`)
+        .map((item) => `<li><a href="${item.ukOnly ? '' : pfx}/${item.slug}/">${item[lang]}</a></li>`)
         .join('');
       const noscriptSeo = `<noscript><section><h2>${heading}</h2><p>${summary}</p><ul>${linksList}</ul></section></noscript>`;
       return `<div id="root">${appHtml}</div>\n    ${noscriptSeo}`;
@@ -205,6 +206,7 @@ for (const { lang, fileName, extraPaths, notFoundFileName, canonicalUrl } of lan
 
 interface ToolSeoEntry {
   slug: string;
+  ukOnly?: boolean;
   meta: Record<Lang, { title: string; description: string }>;
 }
 
@@ -499,6 +501,24 @@ const TOOL_PAGES: ToolSeoEntry[] = [
     },
   },
   {
+    slug: 'doc-generator',
+    ukOnly: true,
+    meta: {
+      uk: {
+        title: 'Генератор бухгалтерських бланків і накладних онлайн (PDF) | KRAY DIGITAL',
+        description: 'Безкоштовний онлайн генератор бухгалтерських документів України: рахунок-фактура, видаткова накладна, ТТН, акт виконаних робіт, фірмовий бланк листа, комерційна пропозиція, складський облік, інвентаризація, довіреність, ПКО (КО-1) та ВКО (КО-2). Логотип, печатка, підпис, сума прописом, експорт у PDF.',
+      },
+      ru: {
+        title: 'Генератор бухгалтерських бланків і накладних онлайн (PDF) | KRAY DIGITAL',
+        description: 'Безкоштовний онлайн генератор бухгалтерських документів України.',
+      },
+      en: {
+        title: 'Генератор бухгалтерських бланків і накладних онлайн (PDF) | KRAY DIGITAL',
+        description: 'Free Ukrainian accounting document generator (UA language only).',
+      },
+    },
+  },
+  {
     slug: 'cabinet',
     meta: {
       uk: {
@@ -522,33 +542,44 @@ for (const tool of TOOL_PAGES) {
   if (!fs.existsSync(srcPath)) continue;
   const rawHtml = fs.readFileSync(srcPath, 'utf-8');
 
-  const toolHreflangs = [
-    `<link rel="alternate" hreflang="uk" href="https://kraydigital.com/${tool.slug}/" />`,
-    `<link rel="alternate" hreflang="ru" href="https://kraydigital.com/ru/${tool.slug}/" />`,
-    `<link rel="alternate" hreflang="en" href="https://kraydigital.com/en/${tool.slug}/" />`,
-    `<link rel="alternate" hreflang="x-default" href="https://kraydigital.com/${tool.slug}/" />`,
-  ].join('\n  ');
+  const toolHreflangs = tool.ukOnly
+    ? ''
+    : [
+        `<link rel="alternate" hreflang="uk" href="https://kraydigital.com/${tool.slug}/" />`,
+        `<link rel="alternate" hreflang="ru" href="https://kraydigital.com/ru/${tool.slug}/" />`,
+        `<link rel="alternate" hreflang="en" href="https://kraydigital.com/en/${tool.slug}/" />`,
+        `<link rel="alternate" hreflang="x-default" href="https://kraydigital.com/${tool.slug}/" />`,
+      ].join('\n  ');
 
-  const variants: { lang: Lang; outRel: string; canonicalUrl: string; rewriteAssets: boolean }[] = [
-    {
-      lang: 'uk',
-      outRel: path.join(tool.slug, 'index.html'),
-      canonicalUrl: `https://kraydigital.com/${tool.slug}/`,
-      rewriteAssets: false,
-    },
-    {
-      lang: 'ru',
-      outRel: path.join('ru', tool.slug, 'index.html'),
-      canonicalUrl: `https://kraydigital.com/ru/${tool.slug}/`,
-      rewriteAssets: true,
-    },
-    {
-      lang: 'en',
-      outRel: path.join('en', tool.slug, 'index.html'),
-      canonicalUrl: `https://kraydigital.com/en/${tool.slug}/`,
-      rewriteAssets: true,
-    },
-  ];
+  const variants: { lang: Lang; outRel: string; canonicalUrl: string; rewriteAssets: boolean }[] = tool.ukOnly
+    ? [
+        {
+          lang: 'uk',
+          outRel: path.join(tool.slug, 'index.html'),
+          canonicalUrl: `https://kraydigital.com/${tool.slug}/`,
+          rewriteAssets: false,
+        },
+      ]
+    : [
+        {
+          lang: 'uk',
+          outRel: path.join(tool.slug, 'index.html'),
+          canonicalUrl: `https://kraydigital.com/${tool.slug}/`,
+          rewriteAssets: false,
+        },
+        {
+          lang: 'ru',
+          outRel: path.join('ru', tool.slug, 'index.html'),
+          canonicalUrl: `https://kraydigital.com/ru/${tool.slug}/`,
+          rewriteAssets: true,
+        },
+        {
+          lang: 'en',
+          outRel: path.join('en', tool.slug, 'index.html'),
+          canonicalUrl: `https://kraydigital.com/en/${tool.slug}/`,
+          rewriteAssets: true,
+        },
+      ];
 
   for (const v of variants) {
     const seo = tool.meta[v.lang];
@@ -575,12 +606,16 @@ for (const tool of TOOL_PAGES) {
     if (/<link\s+rel=["']canonical["']/i.test(outHtml)) {
       outHtml = outHtml.replace(
         /<link\s+rel=["']canonical["']\s+href=["'][^"']*["']\s*\/?>/i,
-        `<link rel="canonical" href="${v.canonicalUrl}" />\n  ${toolHreflangs}`,
+        toolHreflangs
+          ? `<link rel="canonical" href="${v.canonicalUrl}" />\n  ${toolHreflangs}`
+          : `<link rel="canonical" href="${v.canonicalUrl}" />`,
       );
     } else {
       outHtml = outHtml.replace(
         /<\/head>/i,
-        `  <link rel="canonical" href="${v.canonicalUrl}" />\n  ${toolHreflangs}\n</head>`,
+        toolHreflangs
+          ? `  <link rel="canonical" href="${v.canonicalUrl}" />\n  ${toolHreflangs}\n</head>`
+          : `  <link rel="canonical" href="${v.canonicalUrl}" />\n</head>`,
       );
     }
 
@@ -959,7 +994,7 @@ function localizeToolJsonLd(html: string, slug: string, lang: 'ru' | 'en', title
     }
 
     if (!outHtml.includes('kray-all-tools-nav')) {
-      const toolLinks: { slug: string; uk: string; ru: string; en: string }[] = [
+      const toolLinks: { slug: string; uk: string; ru: string; en: string; ukOnly?: boolean }[] = [
         { slug: '', uk: 'Головна KRAY DIGITAL', ru: 'Главная KRAY DIGITAL', en: 'KRAY DIGITAL Home' },
         { slug: 'karta-trevog', uk: 'Карта тривог України', ru: 'Карта тревог Украины', en: 'Ukraine Alerts Map' },
         { slug: 'svitlo-dnipro', uk: 'Графік світла Дніпро', ru: 'График света Днепр', en: 'Dnipro Power Outages' },
@@ -978,6 +1013,7 @@ function localizeToolJsonLd(html: string, slug: string, lang: 'ru' | 'en', title
         { slug: 'site-audit', uk: 'Аналіз сайту (1–100)', ru: 'Анализ сайта (1–100)', en: 'Website Audit' },
         { slug: 'metal-calculator', uk: 'Калькулятор металу', ru: 'Калькулятор металла', en: 'Metal Calculator' },
         { slug: 'delivery-calculator', uk: 'Калькулятор доставки', ru: 'Калькулятор доставки', en: 'Delivery Calculator' },
+        { slug: 'doc-generator', uk: 'Генератор бланків (UA)', ru: 'Генератор бланков (UA)', en: 'UA Accounting Docs', ukOnly: true },
       ];
       const navTitle =
         v.lang === 'ru'
@@ -989,7 +1025,7 @@ function localizeToolJsonLd(html: string, slug: string, lang: 'ru' | 'en', title
       const linksHtml = toolLinks
         .filter((item) => item.slug !== tool.slug)
         .map((item) => {
-          const href = item.slug ? `${prefix}/${item.slug}/` : `${prefix}/`;
+          const href = item.slug ? `${item.ukOnly ? '' : prefix}/${item.slug}/` : `${prefix}/`;
           const label = item[v.lang];
           return `<a href="${href}" style="color:#94a3b8;text-decoration:none;padding:4px 10px;border:1px solid rgba(148,163,184,0.2);border-radius:8px;font-size:12px;line-height:1.4;background:rgba(15,23,42,0.55);">${label}</a>`;
         })

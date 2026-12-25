@@ -40,6 +40,14 @@
 /timer-generator/*    /timer-generator/:splat    200
 /url-shortener    /url-shortener/index.html    200
 /url-shortener/*    /url-shortener/:splat    200
+/doc-generator    /doc-generator/index.html    200
+/doc-generator/*    /doc-generator/:splat    200
+/ru/doc-generator    /doc-generator/    301
+/ru/doc-generator/    /doc-generator/    301
+/ru/doc-generator/*    /doc-generator/    301
+/en/doc-generator    /doc-generator/    301
+/en/doc-generator/    /doc-generator/    301
+/en/doc-generator/*    /doc-generator/    301
 /ru    /ru/    301
 /en    /en/    301
 /*    /index.html    200

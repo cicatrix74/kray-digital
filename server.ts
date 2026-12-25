@@ -3961,6 +3961,272 @@ for (const [slug, relDir] of TOOL_ROUTE_DIRS) {
   registerMultilingualTool(slug, path.resolve(process.cwd(), relDir));
 }
 
+// UK-only tool: Accounting & Business Document Generator (/doc-generator/)
+const DOC_GENERATOR_DIR = path.resolve(process.cwd(), 'public/doc-generator');
+app.get('/doc-generator', (req, res) => {
+  if (!req.originalUrl.split('?')[0].endsWith('/')) {
+    return res.redirect(301, '/doc-generator/');
+  }
+  if (process.env.NODE_ENV === 'production') {
+    const distFile = path.resolve(process.cwd(), 'dist', 'doc-generator', 'index.html');
+    if (fs.existsSync(distFile)) return res.sendFile(distFile);
+  }
+  return res.sendFile(path.join(DOC_GENERATOR_DIR, 'index.html'));
+});
+app.use('/doc-generator', express.static(DOC_GENERATOR_DIR));
+for (const lang of ['ru', 'en'] as const) {
+  app.get([`/${lang}/doc-generator`, `/${lang}/doc-generator/*`], (_req, res) => {
+    return res.redirect(301, '/doc-generator/');
+  });
+}
+
+// === Doc Generator: Public Ukrainian EDRPOU (OKPO) Company Lookup ===
+const docCompanyCache = new Map<string, { ts: number; data: any }>();
+
+function docDecodeHtml(str: string): string {
+  return String(str || '')
+    .replace(/&nbsp;|&#xA0;|&#160;/gi, ' ')
+    .replace(/&quot;|&#34;/gi, '"')
+    .replace(/&#0?39;|&apos;/gi, "'")
+    .replace(/&laquo;/gi, '«')
+    .replace(/&raquo;/gi, '»')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&mdash;/gi, '—')
+    .replace(/&ndash;/gi, '–')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function docPrettifyQuotes(name: string): string {
+  const s = docDecodeHtml(name);
+  let open = true;
+  return s.replace(/"/g, () => {
+    const q = open ? '«' : '»';
+    open = !open;
+    return q;
+  });
+}
+
+function docTitleCaseUa(str: string): string {
+  const s = docDecodeHtml(str);
+  if (!s) return '';
+  const hasLower = /[a-zа-яіїєґ]/.test(s);
+  if (hasLower) return s;
+  return s
+    .toLowerCase()
+    .replace(/(^|[\s\-«("'])([a-zа-яіїєґ])/g, (_m, p1, p2) => p1 + p2.toUpperCase());
+}
+
+function docDetectOrgType(name: string, legalName: string): { type: string; directorTitle: string } {
+  const full = `${name} ${legalName}`.toUpperCase();
+  if (/^ФОП(?=$|[\s«"'.,])|ФІЗИЧНА ОСОБА/.test(full)) return { type: 'ФОП', directorTitle: 'ФОП' };
+  if (/^(?:АТ|ПАТ|ПРАТ)(?=$|[\s«"'.,])|АКЦІОНЕРНЕ ТОВАРИСТВО/.test(full)) return { type: 'АТ', directorTitle: 'Голова правління' };
+  if (/^ПП(?=$|[\s«"'.,])|ПРИВАТНЕ ПІДПРИЄМСТВО/.test(full)) return { type: 'ПП', directorTitle: 'Директор' };
+  if (/^(?:БО|ГО|БФ)(?=$|[\s«"'.,])|БЛАГОДІЙН|ГРОМАДСЬКА ОРГАНІЗАЦІЯ/.test(full)) return { type: 'БО', directorTitle: 'Керівник' };
+  return { type: 'ТОВ', directorTitle: 'Директор' };
+}
+
+function parsePravosvitCompany(html: string, edrpou: string) {
+  if (/cf-challenge|turnstile|recaptcha|hcaptcha|just a moment/i.test(html)) return null;
+  let org: any = null;
+  const ldMatches = html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi);
+  for (const m of ldMatches) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      if (parsed && parsed['@type'] === 'Organization' && parsed.identifier?.value === edrpou) {
+        org = parsed;
+        break;
+      }
+    } catch {}
+  }
+  if (!org || !org.name) return null;
+
+  const kv: Record<string, string> = {};
+  const rowRe = /<div\s+class="label-row"><span>([\s\S]*?)<\/span><b>([\s\S]*?)<\/b><\/div>/gi;
+  let rm: RegExpExecArray | null;
+  while ((rm = rowRe.exec(html)) !== null) {
+    const k = docDecodeHtml(rm[1].replace(/<[^>]+>/g, ' '));
+    const vRaw = rm[2].replace(/<div\s+class="meta"[^>]*>[\s\S]*?<\/div>/gi, ' ').replace(/<[^>]+>/g, ' ');
+    const v = docDecodeHtml(vRaw);
+    if (k && !kv[k]) kv[k] = v;
+  }
+
+  const name = docPrettifyQuotes(org.name || '');
+  const legalName = docPrettifyQuotes(org.legalName || org.name || '');
+  const { type, directorTitle } = docDetectOrgType(name, legalName);
+  const vatRaw = kv['Платник ПДВ'] || '';
+  const isVat = /^так(?=$|[\s,;.:!—–-])/i.test(vatRaw);
+  const vatDateMatch = vatRaw.match(/\d{2}\.\d{2}\.\d{4}/);
+  const taxStatus = isVat
+    ? `Платник ПДВ${vatDateMatch ? ` (з ${vatDateMatch[0]})` : ''}`
+    : '';
+  const address = docDecodeHtml(kv['Юридична адреса'] || org.address?.streetAddress || '');
+  const directorName = docTitleCaseUa(kv['Керівник'] || '');
+  const status = kv['Статус'] || '';
+  const kved = kv['Основний КВЕД'] || '';
+  const regDate = kv['Дата реєстрації'] || org.foundingDate || '';
+
+  return {
+    edrpou,
+    name,
+    legalName,
+    type,
+    address,
+    directorName,
+    directorTitle,
+    status,
+    vatRegistered: isVat,
+    taxStatus,
+    kved,
+    regDate,
+    source: 'pravosvit',
+  };
+}
+
+function parseVkursiCompany(html: string, edrpou: string) {
+  if (/cf-challenge|turnstile|recaptcha|hcaptcha|just a moment/i.test(html)) return null;
+  const h1Raw = ((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '').replace(/<[^>]+>/g, ' ');
+  const name = docPrettifyQuotes(h1Raw);
+  if (!name || /не знайдено|not found|404/i.test(name) || !html.includes(edrpou)) return null;
+
+  const kv: Record<string, string> = {};
+  const dtRe = /<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi;
+  let dm: RegExpExecArray | null;
+  while ((dm = dtRe.exec(html)) !== null) {
+    const k = docDecodeHtml(dm[1].replace(/<[^>]+>/g, ' '));
+    const v = docDecodeHtml(dm[2].replace(/<[^>]+>/g, ' '));
+    if (k && !kv[k]) kv[k] = v;
+  }
+
+  const legalName = docPrettifyQuotes(kv['Повна назва'] || name);
+  const { type, directorTitle } = docDetectOrgType(name, kv['Організаційно-правова форма'] || legalName);
+  const directorName = docTitleCaseUa(kv['Керівник'] || '');
+  if (!directorName && !kv['Статус']) return null;
+  const vatRaw = kv['ПДВ'] || '';
+  const isVat = /платник пдв/i.test(vatRaw) && !/не є платником|анульовано/i.test(vatRaw);
+  const vatDateMatch = vatRaw.match(/\d{2}\.\d{2}\.\d{4}/);
+  const taxStatus = isVat
+    ? `Платник ПДВ${vatDateMatch ? ` (з ${vatDateMatch[0]})` : ''}`
+    : '';
+  const address = docDecodeHtml(kv['Адреса'] || kv['Місцезнаходження'] || kv['Регіон'] || '');
+
+  return {
+    edrpou,
+    name,
+    legalName,
+    type,
+    address,
+    directorName,
+    directorTitle,
+    status: kv['Статус'] || '',
+    vatRegistered: isVat,
+    taxStatus,
+    kved: kv['Основний КВЕД'] || '',
+    regDate: kv['Дата реєстрації'] || '',
+    source: 'vkursi',
+  };
+}
+
+function parseYouControlEnrichment(html: string) {
+  if (/cf-challenge|turnstile|recaptcha|hcaptcha|just a moment/i.test(html)) return {};
+  const out: { ipn?: string; phone?: string; email?: string; web?: string } = {};
+
+  const ipnMatch = html.match(/Індивідуальний податковий номер:[\s\S]{0,80}?(\d{10,12})/i);
+  if (ipnMatch) out.ipn = ipnMatch[1];
+
+  const telLinkMatch = html.match(/href=["']tel:([+\d][\d\s\-()]{6,20})["'][^>]*class=["'][^"']*phone-catalog-style/i)
+    || html.match(/Контактна\s+інформація\s+юридичної\s+особи[\s\S]{0,450}?Телефон:\s*([+\d][\d\s\-()]{6,20})/i);
+  if (telLinkMatch && !telLinkMatch[1].includes('*')) {
+    out.phone = docDecodeHtml(telLinkMatch[1]);
+  }
+
+  const emailRow = html.match(/<td[^>]*>\s*E-mail:\s*<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
+  if (emailRow) {
+    const rawEmail = docDecodeHtml(emailRow[1].replace(/<div[\s\S]*?<\/div>/gi, ' ').replace(/<[^>]+>/g, ' '));
+    const em = rawEmail.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    if (em && !rawEmail.includes('*') && !/youcontrol/i.test(em[0])) {
+      out.email = em[0].toLowerCase();
+    }
+  }
+
+  const webRow = html.match(/<td[^>]*>\s*(?:Веб-?сайт|Сайт):\s*<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
+  if (webRow) {
+    const rawWeb = docDecodeHtml(webRow[1].replace(/<div[\s\S]*?<\/div>/gi, ' ').replace(/<[^>]+>/g, ' '));
+    const wm = rawWeb.match(/(?:https?:\/\/)?(?:www\.)?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s]*)?/i);
+    if (wm && !rawWeb.includes('*') && !/youcontrol/i.test(wm[0])) {
+      out.web = wm[0].replace(/^https?:\/\//i, '').replace(/\/$/, '');
+    }
+  }
+  return out;
+}
+
+app.get('/api/doc-company-lookup', async (req, res) => {
+  const raw = String(req.query.edrpou || '').replace(/\D+/g, '');
+  if (raw.length === 10) {
+    return res.status(400).json({
+      ok: false,
+      error: 'rnokpp_unsupported',
+      message: 'Пошук працює для 8-значного ЄДРПОУ (ОКПО) юридичних осіб. Особистий РНОКПП ФОП введіть вручну.',
+    });
+  }
+  if (!/^\d{8}$/.test(raw)) {
+    return res.status(400).json({
+      ok: false,
+      error: 'invalid_edrpou',
+      message: 'Введіть коректний 8-значний код ЄДРПОУ (ОКПО).',
+    });
+  }
+
+  const cacheKey = `v3:${raw}`;
+  const now = Date.now();
+  const cached = docCompanyCache.get(cacheKey);
+  if (cached && now - cached.ts < 12 * 3600 * 1000) {
+    return res.json({ ok: true, company: cached.data, cached: true });
+  }
+
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    'Accept-Language': 'uk,en;q=0.9',
+    'Accept': 'text/html,application/xhtml+xml',
+  };
+
+  const [pRes, ycRes] = await Promise.allSettled([
+    fetch(`https://pravosvit.com.ua/company/${raw}`, { headers, signal: AbortSignal.timeout(7000) }).then((r) => (r.ok ? r.text() : '')),
+    fetch(`https://youcontrol.com.ua/catalog/company_details/${raw}/`, { headers, signal: AbortSignal.timeout(7000) }).then((r) => (r.ok ? r.text() : '')),
+  ]);
+
+  let parsed: any = pRes.status === 'fulfilled' && pRes.value ? parsePravosvitCompany(pRes.value, raw) : null;
+  const enrich = ycRes.status === 'fulfilled' && ycRes.value ? parseYouControlEnrichment(ycRes.value) : {};
+
+  if (!parsed) {
+    try {
+      const vResp = await fetch(`https://vkursi.pro/card/${raw}`, { headers, signal: AbortSignal.timeout(7000) });
+      if (vResp.ok) {
+        const vHtml = await vResp.text();
+        parsed = parseVkursiCompany(vHtml, raw);
+      }
+    } catch {}
+  }
+
+  if (parsed) {
+    if (enrich.ipn && !parsed.ipn) parsed.ipn = enrich.ipn;
+    if (enrich.phone && !parsed.phone) parsed.phone = enrich.phone;
+    if (enrich.email && !parsed.email) parsed.email = enrich.email;
+    if (enrich.web && !parsed.web) parsed.web = enrich.web;
+    if (docCompanyCache.size > 250) docCompanyCache.clear();
+    docCompanyCache.set(cacheKey, { ts: now, data: parsed });
+    return res.json({ ok: true, company: parsed });
+  }
+
+  return res.status(404).json({
+    ok: false,
+    error: 'not_found',
+    message: `Компанію з ЄДРПОУ ${raw} не знайдено у відкритих реєстрах.`,
+  });
+});
+
 // === Delivery Calculator Live Fuel (Minfin UA), NBU Exchange Rates & OSRM Route Proxy ===
 const FALLBACK_DELIVERY_RATES = {
   fuel: { a95: 75.84, a92: 72.75, dt: 88.14, lpg: 56.13, cng: 55.80, ev: 23.49, evHome: 4.32 },

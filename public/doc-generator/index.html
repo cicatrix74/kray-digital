@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор бухгалтерських бланків і накладних онлайн (PDF) | KRAY DIGITAL</title>
+  <meta name="description" content="Безкоштовний онлайн генератор бухгалтерських документів України: рахунок-фактура, видаткова накладна, ТТН, акт виконаних робіт, фірмовий бланк листа, комерційна пропозиція, складський облік, інвентаризація, довіреність, ПКО (КО-1) та ВКО (КО-2). Логотип, печатка, підпис, сума прописом, експорт у PDF.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#080d18">
+  <link rel="canonical" href="https://kraydigital.com/doc-generator/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kraydigital.com/doc-generator/">
+  <meta property="og:title" content="Генератор бухгалтерських бланків і накладних онлайн (PDF) | KRAY DIGITAL">
+  <meta property="og:description" content="Створюйте рахунки, накладні, ТТН, акти, фірмові бланки, КО-1, КО-2 та складські форми з логотипом, печаткою і підписом. 100% локально у браузері, друк у PDF.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Генератор бухгалтерських бланків і накладних онлайн",
+        "url": "https://kraydigital.com/doc-generator/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UAH" },
+        "inLanguage": "uk"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Чи передаються реквізити компанії, ЄДРПОУ або IBAN на сервер?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ні. Генератор працює 100% локально у вашому браузері через localStorage. Усі профілі компаній, контрагенти, логотипи, печатки, підписи та архів документів залишаються виключно на вашому пристрої."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Як зберегти готовий документ у форматі PDF?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Натисніть кнопку «Завантажити / Друк PDF». У вікні друку браузера оберіть принтер «Зберегти як PDF» («Save as PDF»), формат паперу A4 та вимкніть колонтитули. Макет автоматично адаптовано під аркуш A4 без зайвих елементів сайту."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Які бухгалтерські та ділові форми підтримуються?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Доступно 11 готових українських шаблонів: рахунок-фактура, видаткова накладна, товарно-транспортна накладна (ТТН), акт виконаних робіт, фірмовий бланк листа, комерційна пропозиція, прибуткова накладна, інвентаризаційний опис, довіреність на ТМЦ, прибутковий (ПКО, форма № КО-1 з відривною квитанцією) та видатковий касовий ордер (ВКО, форма № КО-2)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Чи можна додати логотип, печатку та підпис директора?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Так. У вкладці «Компанія» можна завантажити логотип, прозору печатку та підпис (PNG, JPG, WebP або SVG). Зображення автоматично оптимізуються у браузері, а для печатки можна налаштувати розмір і прозорість накладання."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
+  <link rel="stylesheet" href="./style.css?v=1.4">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-container">
+      <div class="logo-area">
+        <a href="/" class="brand-logo" title="KRAY DIGITAL">
+          <div class="logo-favicon-icon" aria-hidden="true">
+            <img src="/favicon.svg" alt="KRAY DIGITAL" style="width:100%;height:100%;display:block;">
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">KRAY <span class="brand-highlight">DIGITAL</span></span>
+            <span class="page-badge">WEB TOOLS • DOC GENERATOR</span>
+          </div>
+        </a>
+      </div>
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Меню" aria-expanded="false" aria-controls="headerNav">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+      <div class="header-right-area" id="headerNav"></div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container workspace-shell">
+      <!-- Hero -->
+      <section class="hero-header">
+        <div>
+          <h1>Генератор бухгалтерських бланків і накладних</h1>
+          <p class="hero-subtitle">Введіть реквізити компанії один раз, завантажте логотип, печатку чи підпис — та миттєво формуйте рахунки, накладні, ТТН, акти, складські форми, ПКО/ВКО і фірмові бланки у форматі A4 PDF.</p>
+        </div>
+        <div class="format-badges">
+          <span class="fmt-pill fmt-privacy">🔒 100% локально у браузері</span>
+          <span class="fmt-pill">11 шаблонів UA / ДПС</span>
+          <span class="fmt-pill">Друк і експорт PDF</span>
+        </div>
+      </section>
+
+      <!-- Document Type Selector -->
+      <nav class="doc-type-bar" id="docTypeBar" aria-label="Вибір типу документа">
+        <button type="button" class="doc-type-btn is-active" data-doc-type="invoice"><span class="dt-ico">🧾</span><span>Рахунок-фактура</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="waybill"><span class="dt-ico">📦</span><span>Видаткова накладна</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="ttn"><span class="dt-ico">🚚</span><span>ТТН</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="act"><span class="dt-ico">✅</span><span>Акт виконаних робіт</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="letter"><span class="dt-ico">✉️</span><span>Бланк листа</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="proposal"><span class="dt-ico">💼</span><span>Комерційна пропозиція</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="stock_in"><span class="dt-ico">🏭</span><span>Прибуткова накладна</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="inventory"><span class="dt-ico">📋</span><span>Інвентаризація</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="poa"><span class="dt-ico">📝</span><span>Довіреність на ТМЦ</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="pko"><span class="dt-ico">💵</span><span>ПКО (КО-1)</span></button>
+        <button type="button" class="doc-type-btn" data-doc-type="vko"><span class="dt-ico">💸</span><span>ВКО (КО-2)</span></button>
+      </nav>
+
+      <!-- Mobile View Switcher -->
+      <div class="mobile-view-switch" id="mobileViewSwitch" role="tablist" aria-label="Перемикач режиму">
+        <button type="button" class="mv-btn is-active" data-view="editor">✏️ Редактор</button>
+        <button type="button" class="mv-btn" data-view="preview">📄 Прев'ю A4</button>
+      </div>
+
+      <!-- Main Split Workspace -->
+      <div class="dg-workspace" data-mobile-view="editor" id="dgWorkspace">
+        <!-- LEFT: Dark Editor Panel -->
+        <aside class="panel-card editor-panel" aria-label="Редактор документа">
+          <div class="editor-tabs" role="tablist">
+            <button type="button" class="ed-tab is-active" role="tab" aria-selected="true" data-tab="doc">Документ</button>
+            <button type="button" class="ed-tab" role="tab" aria-selected="false" data-tab="company">Компанія</button>
+            <button type="button" class="ed-tab" role="tab" aria-selected="false" data-tab="client">Контрагент</button>
+            <button type="button" class="ed-tab" role="tab" aria-selected="false" data-tab="design">Стиль</button>
+            <button type="button" class="ed-tab" role="tab" aria-selected="false" data-tab="archive">Архів <span class="tab-count" id="archiveCountBadge">0</span></button>
+          </div>
+
+          <!-- TAB: DOCUMENT -->
+          <div class="ed-pane is-active" data-pane="doc">
+            <div class="section-row">
+              <div class="section-title" id="activeDocLabel">Рахунок-фактура</div>
+              <button type="button" class="btn-ghost btn-xs" id="btnNextNumber" title="Наступний номер документа">№ +1</button>
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="docNumber">Номер документа</label>
+                <input type="text" id="docNumber" class="dg-input mono" placeholder="0001">
+              </div>
+              <div class="dg-field">
+                <label for="docDate">Дата документа</label>
+                <input type="date" id="docDate" class="dg-input mono">
+              </div>
+            </div>
+
+            <div class="field-grid grid-2" data-show-for="invoice waybill act stock_in proposal">
+              <div class="dg-field" data-show-for="invoice proposal">
+                <label for="docDueDate" id="lblDueDate">Дійсний до / оплатити до</label>
+                <input type="date" id="docDueDate" class="dg-input mono">
+              </div>
+              <div class="dg-field" data-show-for="invoice waybill act stock_in">
+                <label for="docBasis">Підстава / Договір</label>
+                <input type="text" id="docBasis" class="dg-input" placeholder="Договір № 12/2026 від 01.12.2026">
+              </div>
+            </div>
+
+            <div class="field-grid grid-3" data-show-for="invoice waybill ttn act proposal stock_in inventory poa pko vko">
+              <div class="dg-field">
+                <label for="docCurrency">Валюта</label>
+                <select id="docCurrency" class="dg-input">
+                  <option value="UAH">UAH (₴)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="USD">USD ($)</option>
+                </select>
+              </div>
+              <div class="dg-field" data-show-for="invoice waybill ttn act proposal stock_in pko vko">
+                <label for="docVatRate">ПДВ</label>
+                <select id="docVatRate" class="dg-input">
+                  <option value="0">Без ПДВ</option>
+                  <option value="20">ПДВ 20%</option>
+                  <option value="7">ПДВ 7%</option>
+                </select>
+              </div>
+              <div class="dg-field" data-show-for="invoice waybill act stock_in proposal">
+                <label for="docDiscount">Знижка (%)</label>
+                <input type="number" id="docDiscount" class="dg-input mono" min="0" max="100" step="0.5" value="0">
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: TTN -->
+            <div class="sub-block" data-show-for="ttn" hidden>
+              <div class="sub-block-title">🚚 ТТН — Форма № 1-ТН (Наказ № 1332 від 14.11.2024)</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="ttnPlaceIssue">Місце складання</label>
+                  <input type="text" id="ttnPlaceIssue" class="dg-input" placeholder="м. Дніпро">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnDeliveryKind">Вид перевезень</label>
+                  <input type="text" id="ttnDeliveryKind" class="dg-input" placeholder="Автомобільні перевезення вантажів">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnCarrier">Автомобільний перевізник (назва)</label>
+                  <input type="text" id="ttnCarrier" class="dg-input" placeholder="ТОВ «ТрансЛогістик Україна»">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnCarrierCode">ЄДРПОУ / РНОКПП перевізника</label>
+                  <input type="text" id="ttnCarrierCode" class="dg-input mono" maxlength="12" placeholder="39045122">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnDriver">Водій (ПІБ, № посвідчення)</label>
+                  <input type="text" id="ttnDriver" class="dg-input" placeholder="Коваленко Ігор Петрович, ВАА 123456">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnLoadingType">Спосіб навантаження</label>
+                  <input type="text" id="ttnLoadingType" class="dg-input" placeholder="Механізований / ручний">
+                </div>
+              </div>
+
+              <div class="sub-block-title" style="margin-top:4px;">📐 Транспортний засіб, габарити та вага (обов’язкові, ст. 48)</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="ttnVehicle">Автомобіль (марка, модель, тип, держ. №)</label>
+                  <input type="text" id="ttnVehicle" class="dg-input" placeholder="MAN TGX 18.440, тентований, AE 1234 BK">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnTrailer">Причіп / напівпричіп (марка, тип, держ. №)</label>
+                  <input type="text" id="ttnTrailer" class="dg-input" placeholder="Schmitz SKO 24, AE 5678 XX (або —)">
+                </div>
+              </div>
+              <div class="field-grid grid-3">
+                <div class="dg-field">
+                  <label for="ttnLength">Довжина авто, м</label>
+                  <input type="text" id="ttnLength" class="dg-input mono" placeholder="16,50">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnWidth">Ширина авто, м</label>
+                  <input type="text" id="ttnWidth" class="dg-input mono" placeholder="2,55">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnHeight">Висота авто, м</label>
+                  <input type="text" id="ttnHeight" class="dg-input mono" placeholder="4,00">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnTareWeight">Маса порожнього ТЗ, т</label>
+                  <input type="text" id="ttnTareWeight" class="dg-input mono" placeholder="14,50">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnGrossWeight">Заг. вага з вантажем, т</label>
+                  <input type="text" id="ttnGrossWeight" class="dg-input mono" placeholder="34,50">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnCapacity">Вантажопідйомність, т</label>
+                  <input type="text" id="ttnCapacity" class="dg-input mono" placeholder="20,00">
+                </div>
+              </div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="ttnTrailerDims">Габарити причепа (Д×Ш×В, м)</label>
+                  <input type="text" id="ttnTrailerDims" class="dg-input mono" placeholder="13,60 × 2,48 × 2,70">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnTrailerWeight">Маса причепа (порожн. / з вант., т)</label>
+                  <input type="text" id="ttnTrailerWeight" class="dg-input mono" placeholder="6,80 / 26,80">
+                </div>
+              </div>
+
+              <div class="sub-block-title" style="margin-top:4px;">📍 Пункти та супровідні документи</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="ttnPlaceLoad">Пункт навантаження (адреса)</label>
+                  <input type="text" id="ttnPlaceLoad" class="dg-input" placeholder="м. Дніпро, вул. Робоча, 15">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnPlaceUnload">Пункт розвантаження (адреса)</label>
+                  <input type="text" id="ttnPlaceUnload" class="dg-input" placeholder="м. Київ, вул. Хрещатик, 22">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnAccompDocs">Супровідні документи</label>
+                  <input type="text" id="ttnAccompDocs" class="dg-input" placeholder="Видаткова накладна № ..., сертифікат">
+                </div>
+                <div class="dg-field">
+                  <label for="ttnFreightCost">Вартість перевезення</label>
+                  <input type="text" id="ttnFreightCost" class="dg-input mono" placeholder="За договором / 12 500 грн">
+                </div>
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: Waybill / Act / Stock In -->
+            <div class="sub-block" data-show-for="waybill stock_in" hidden>
+              <div class="sub-block-title">🏬 Склад і відповідальні особи</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="stockPlace">Склад / місце складання</label>
+                  <input type="text" id="stockPlace" class="dg-input" placeholder="м. Дніпро, Основний склад №1">
+                </div>
+                <div class="dg-field" data-show-for="waybill">
+                  <label for="waybillProxy">За довіреністю (серія, №, дата)</label>
+                  <input type="text" id="waybillProxy" class="dg-input" placeholder="№ 14 від 20.12.2026 (або залиште порожнім)">
+                </div>
+                <div class="dg-field">
+                  <label for="personRelease" id="lblPersonRelease">Відпустив (посада, ПІБ)</label>
+                  <input type="text" id="personRelease" class="dg-input" placeholder="Комірник Бондар О.В.">
+                </div>
+                <div class="dg-field">
+                  <label for="personReceive" id="lblPersonReceive">Отримав (посада, ПІБ)</label>
+                  <input type="text" id="personReceive" class="dg-input" placeholder="Менеджер Мельник А.С.">
+                </div>
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: Act -->
+            <div class="sub-block" data-show-for="act" hidden>
+              <div class="sub-block-title">✅ Умови акту</div>
+              <div class="dg-field">
+                <label for="actPlace">Місце складання</label>
+                <input type="text" id="actPlace" class="dg-input" placeholder="м. Дніпро">
+              </div>
+              <div class="dg-field">
+                <label for="actSummary">Підсумкове формулювання</label>
+                <textarea id="actSummary" class="dg-input dg-textarea" rows="3" placeholder="Вищенаведені роботи (послуги) виконані повністю та вчасно. Сторони претензій одна до одної не мають."></textarea>
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: Letter -->
+            <div class="sub-block" data-show-for="letter" hidden>
+              <div class="sub-block-title">✉️ Реквізити фірмового листа</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="letterOutNum">Вих. №</label>
+                  <input type="text" id="letterOutNum" class="dg-input mono" placeholder="14/12-26">
+                </div>
+                <div class="dg-field">
+                  <label for="letterToWhom">Адресат (кому — посада, ПІБ)</label>
+                  <input type="text" id="letterToWhom" class="dg-input" placeholder="Директору ТОВ «...»">
+                </div>
+              </div>
+              <div class="dg-field">
+                <label for="letterSubject">Тема листа</label>
+                <input type="text" id="letterSubject" class="dg-input" placeholder="Про погодження умов співпраці на 2027 рік">
+              </div>
+              <div class="dg-field">
+                <label for="letterGreeting">Звернення</label>
+                <input type="text" id="letterGreeting" class="dg-input" placeholder="Шановний Олександре Івановичу!">
+              </div>
+              <div class="dg-field">
+                <label for="letterBody">Текст листа</label>
+                <textarea id="letterBody" class="dg-input dg-textarea" rows="7" placeholder="Введіть основний текст офіційного листа..."></textarea>
+              </div>
+              <div class="dg-field">
+                <label for="letterClosing">Заключна фраза</label>
+                <input type="text" id="letterClosing" class="dg-input" placeholder="З повагою,">
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: Commercial Proposal -->
+            <div class="sub-block" data-show-for="proposal" hidden>
+              <div class="sub-block-title">💼 Наповнення комерційної пропозиції</div>
+              <div class="dg-field">
+                <label for="kpTitle">Заголовок пропозиції</label>
+                <input type="text" id="kpTitle" class="dg-input" placeholder="Комерційна пропозиція">
+              </div>
+              <div class="dg-field">
+                <label for="kpIntro">Вступний текст</label>
+                <textarea id="kpIntro" class="dg-input dg-textarea" rows="3" placeholder="Дякуємо за звернення! Підготували для вас оптимальний розрахунок..."></textarea>
+              </div>
+              <div class="dg-field">
+                <label for="kpBenefits">Переваги / умови співпраці (по 1 пункту на рядок)</label>
+                <textarea id="kpBenefits" class="dg-input dg-textarea" rows="4" placeholder="Фіксована ціна та прозорий кошторис&#10;Офіційний договір та закриваючі документи&#10;Підтримка та гарантія якості 12 місяців"></textarea>
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: Inventory -->
+            <div class="sub-block" data-show-for="inventory" hidden>
+              <div class="sub-block-title">📋 Параметри інвентаризації</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="invWarehouse">Склад / об'єкт</label>
+                  <input type="text" id="invWarehouse" class="dg-input" placeholder="Основний склад № 1 (м. Дніпро)">
+                </div>
+                <div class="dg-field">
+                  <label for="invOrder">Підстава (наказ № і дата)</label>
+                  <input type="text" id="invOrder" class="dg-input" placeholder="Наказ № 45-О від 20.12.2026">
+                </div>
+                <div class="dg-field">
+                  <label for="invMol">Матеріально відповідальна особа</label>
+                  <input type="text" id="invMol" class="dg-input" placeholder="Бондар Олена Вікторівна">
+                </div>
+                <div class="dg-field">
+                  <label for="invChair">Голова комісії</label>
+                  <input type="text" id="invChair" class="dg-input" placeholder="Директор Сидоренко В.М.">
+                </div>
+              </div>
+              <div class="dg-field">
+                <label for="invMembers">Члени комісії (через кому)</label>
+                <input type="text" id="invMembers" class="dg-input" placeholder="Гол. бухгалтер Іванова Т.П., Менеджер Кравченко Д.О.">
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: POA -->
+            <div class="sub-block" data-show-for="poa" hidden>
+              <div class="sub-block-title">📝 Дані довіреності на отримання ТМЦ</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="poaValidUntil">Дійсна до</label>
+                  <input type="date" id="poaValidUntil" class="dg-input mono">
+                </div>
+                <div class="dg-field">
+                  <label for="poaDocRef">За документом (рахунок / договір)</label>
+                  <input type="text" id="poaDocRef" class="dg-input" placeholder="Рахунок № 0042 від 25.12.2026">
+                </div>
+                <div class="dg-field">
+                  <label for="poaPerson">Видано (ПІБ повністю, посада)</label>
+                  <input type="text" id="poaPerson" class="dg-input" placeholder="Мельнику Андрію Сергійовичу, водію-експедитору">
+                </div>
+                <div class="dg-field">
+                  <label for="poaPassport">Паспорт / ID-картка</label>
+                  <input type="text" id="poaPassport" class="dg-input" placeholder="Серія АН № 123456, виданий 12.05.2018">
+                </div>
+              </div>
+            </div>
+
+            <!-- Doc-specific fields: PKO / VKO -->
+            <div class="sub-block" data-show-for="pko vko" hidden>
+              <div class="sub-block-title" id="cashBlockTitle">💵 Касові реквізити (КО-1 / КО-2)</div>
+              <div class="field-grid grid-2">
+                <div class="dg-field">
+                  <label for="cashAmount">Сума</label>
+                  <input type="number" id="cashAmount" class="dg-input mono" min="0" step="0.01" placeholder="15400.00">
+                </div>
+                <div class="dg-field">
+                  <label for="cashCorAcc">Коресп. рахунок / субрахунок</label>
+                  <input type="text" id="cashCorAcc" class="dg-input mono" placeholder="361">
+                </div>
+                <div class="dg-field">
+                  <label for="cashAnalytic">Код аналітичного обліку</label>
+                  <input type="text" id="cashAnalytic" class="dg-input mono" placeholder="—">
+                </div>
+                <div class="dg-field">
+                  <label for="cashTargetCode">Код цільового призначення</label>
+                  <input type="text" id="cashTargetCode" class="dg-input mono" placeholder="—">
+                </div>
+              </div>
+              <div class="dg-field">
+                <label for="cashPerson" id="lblCashPerson">Прийнято від / Видати кому</label>
+                <input type="text" id="cashPerson" class="dg-input" placeholder="ФОП Петренко Олександр Іванович">
+              </div>
+              <div class="dg-field">
+                <label for="cashReason">Підстава (призначення платежу)</label>
+                <input type="text" id="cashReason" class="dg-input" placeholder="Оплата за товари згідно з рахунком № 0001">
+              </div>
+              <div class="dg-field">
+                <label for="cashAppendix">Додаток (перелік документів)</label>
+                <input type="text" id="cashAppendix" class="dg-input" placeholder="Видаткова накладна № 0001 від 25.12.2026">
+              </div>
+              <div class="field-grid grid-2" data-show-for="vko" hidden>
+                <div class="dg-field">
+                  <label for="cashPassport">Документ отримувача (паспорт/ID)</label>
+                  <input type="text" id="cashPassport" class="dg-input" placeholder="ID-картка № 001234567, орган 1215">
+                </div>
+                <div class="dg-field">
+                  <label for="cashCashier">Видав касир (ПІБ)</label>
+                  <input type="text" id="cashCashier" class="dg-input" placeholder="Іванова Т.П.">
+                </div>
+              </div>
+            </div>
+
+            <!-- Line Items Editor -->
+            <div class="sub-block" data-show-for="invoice waybill ttn act proposal stock_in inventory poa">
+              <div class="section-row">
+                <div class="sub-block-title" id="itemsSectionTitle">Позиції (товари / послуги)</div>
+                <div class="inline-actions">
+                  <button type="button" class="btn-ghost btn-xs" id="btnClearItems" title="Очистити всі позиції">Очистити</button>
+                  <button type="button" class="btn-accent btn-xs" id="btnAddItem">+ Додати рядок</button>
+                </div>
+              </div>
+              <div class="items-list" id="itemsEditorList"></div>
+              <div class="items-summary" id="itemsEditorSummary"></div>
+            </div>
+
+            <div class="dg-field" data-show-for="invoice waybill act stock_in proposal inventory poa">
+              <label for="docNotes">Примітка / додаткові умови</label>
+              <textarea id="docNotes" class="dg-input dg-textarea" rows="2" placeholder="Строк дії рахунку, умови оплати або поставки..."></textarea>
+            </div>
+          </div>
+
+          <!-- TAB: COMPANY PROFILES -->
+          <div class="ed-pane" data-pane="company">
+            <div class="profile-bar">
+              <select id="companyProfileSelect" class="dg-input" aria-label="Вибір профілю компанії"></select>
+              <button type="button" class="btn-ghost btn-xs" id="btnNewCompany" title="Новий профіль">+ Новий</button>
+              <button type="button" class="btn-danger btn-xs" id="btnDeleteCompany" title="Видалити профіль">✕</button>
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="compType">Орг.-правова форма</label>
+                <select id="compType" class="dg-input">
+                  <option value="ТОВ">ТОВ</option>
+                  <option value="ФОП">ФОП</option>
+                  <option value="ПП">ПП</option>
+                  <option value="АТ">АТ</option>
+                  <option value="БО">БО / ГО</option>
+                </select>
+              </div>
+              <div class="dg-field">
+                <label for="compEdrpou">ЄДРПОУ / РНОКПП <span class="val-badge" id="compEdrpouBadge"></span></label>
+                <div class="input-with-btn">
+                  <input type="text" id="compEdrpou" class="dg-input mono" maxlength="12" placeholder="12345678 або 10 цифр">
+                  <button type="button" class="btn-accent btn-xs lookup-btn" id="btnLookupComp" title="Підтягнути назву, адресу, керівника та статус ПДВ з ЄДР за 8-значним ЄДРПОУ">🔍 Знайти</button>
+                </div>
+              </div>
+            </div>
+            <div class="lookup-status" id="compLookupInfo" hidden></div>
+
+            <div class="dg-field">
+              <label for="compName">Повна назва компанії / ПІБ ФОП</label>
+              <input type="text" id="compName" class="dg-input" placeholder="ТОВ «КРАЙ СЕРВІС ГРУП»">
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="compIpn">ІПН (платника ПДВ, необов.)</label>
+                <input type="text" id="compIpn" class="dg-input mono" placeholder="123456789012">
+              </div>
+              <div class="dg-field">
+                <label for="compTaxStatus">Статус оподаткування</label>
+                <input type="text" id="compTaxStatus" class="dg-input" placeholder="Платник єдиного податку 3 групи, 5%">
+              </div>
+            </div>
+
+            <div class="dg-field">
+              <label for="compIban">Рахунок IBAN (UA) <span class="val-badge" id="compIbanBadge"></span></label>
+              <input type="text" id="compIban" class="dg-input mono" maxlength="36" placeholder="UA74 3052 9900 0002 6007 2335 6600 1">
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="compBank">Назва банку</label>
+                <input type="text" id="compBank" class="dg-input" placeholder="АТ КБ «ПРИВАТБАНК»">
+              </div>
+              <div class="dg-field">
+                <label for="compMfo">МФО / код банку</label>
+                <input type="text" id="compMfo" class="dg-input mono" placeholder="305299">
+              </div>
+            </div>
+
+            <div class="dg-field">
+              <label for="compAddress">Юридична / фактична адреса</label>
+              <input type="text" id="compAddress" class="dg-input" placeholder="49000, м. Дніпро, просп. Дмитра Яворницького, 50">
+            </div>
+
+            <div class="field-grid grid-3">
+              <div class="dg-field">
+                <label for="compPhone">Телефон</label>
+                <input type="text" id="compPhone" class="dg-input" placeholder="+380 (67) 000-00-00">
+              </div>
+              <div class="dg-field">
+                <label for="compEmail">E-mail</label>
+                <input type="email" id="compEmail" class="dg-input" placeholder="office@company.ua">
+              </div>
+              <div class="dg-field">
+                <label for="compWeb">Вебсайт</label>
+                <input type="text" id="compWeb" class="dg-input" placeholder="company.ua">
+              </div>
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="compDirectorTitle">Посада керівника</label>
+                <input type="text" id="compDirectorTitle" class="dg-input" placeholder="Директор">
+              </div>
+              <div class="dg-field">
+                <label for="compDirectorName">ПІБ керівника</label>
+                <input type="text" id="compDirectorName" class="dg-input" placeholder="Сидоренко Віктор Миколайович">
+              </div>
+              <div class="dg-field">
+                <label for="compAccountantTitle">Посада бухгалтера</label>
+                <input type="text" id="compAccountantTitle" class="dg-input" placeholder="Головний бухгалтер">
+              </div>
+              <div class="dg-field">
+                <label for="compAccountantName">ПІБ бухгалтера</label>
+                <input type="text" id="compAccountantName" class="dg-input" placeholder="Іванова Тетяна Павлівна">
+              </div>
+            </div>
+
+            <!-- Branding Uploads -->
+            <div class="sub-block">
+              <div class="sub-block-title">🖼️ Фірмовий логотип, печатка та підпис</div>
+              <p class="tiny-hint">Зображення стискаються локально у браузері (PNG/JPG/WebP/SVG). Для печатки та підпису рекомендуємо PNG із прозорим фоном.</p>
+              <div class="upload-grid">
+                <div class="upload-card">
+                  <div class="upload-lbl">Логотип компанії</div>
+                  <div class="upload-preview" id="logoPreview"><span class="up-empty">Немає</span></div>
+                  <div class="upload-btns">
+                    <label class="btn-ghost btn-xs upload-trigger">Завантажити<input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+                    <button type="button" class="btn-danger btn-xs" data-clear-asset="logo">✕</button>
+                  </div>
+                </div>
+                <div class="upload-card">
+                  <div class="upload-lbl">Печатка (PNG)</div>
+                  <div class="upload-preview" id="stampPreview"><span class="up-empty">Немає</span></div>
+                  <div class="upload-btns">
+                    <label class="btn-ghost btn-xs upload-trigger">Завантажити<input type="file" id="stampFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+                    <button type="button" class="btn-danger btn-xs" data-clear-asset="stamp">✕</button>
+                  </div>
+                </div>
+                <div class="upload-card">
+                  <div class="upload-lbl">Підпис (PNG)</div>
+                  <div class="upload-preview" id="sigPreview"><span class="up-empty">Немає</span></div>
+                  <div class="upload-btns">
+                    <label class="btn-ghost btn-xs upload-trigger">Завантажити<input type="file" id="sigFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+                    <button type="button" class="btn-danger btn-xs" data-clear-asset="signature">✕</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: CLIENT / COUNTERPARTY -->
+          <div class="ed-pane" data-pane="client">
+            <div class="profile-bar">
+              <select id="clientPresetSelect" class="dg-input" aria-label="Збережені контрагенти"></select>
+              <button type="button" class="btn-accent btn-xs" id="btnSaveClientPreset" title="Зберегти в список">Зберегти</button>
+              <button type="button" class="btn-danger btn-xs" id="btnDeleteClientPreset" title="Видалити контрагента">✕</button>
+            </div>
+
+            <div class="dg-field">
+              <label for="clientName">Назва контрагента / ПІБ ФОП</label>
+              <input type="text" id="clientName" class="dg-input" placeholder="ФОП Петренко Олександр Іванович">
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="clientEdrpou">ЄДРПОУ / РНОКПП <span class="val-badge" id="clientEdrpouBadge"></span></label>
+                <div class="input-with-btn">
+                  <input type="text" id="clientEdrpou" class="dg-input mono" maxlength="12" placeholder="8 або 10 цифр">
+                  <button type="button" class="btn-accent btn-xs lookup-btn" id="btnLookupClient" title="Підтягнути дані контрагента з ЄДР за 8-значним ЄДРПОУ">🔍 Знайти</button>
+                </div>
+              </div>
+              <div class="dg-field">
+                <label for="clientIpn">ІПН (ПДВ, необов.)</label>
+                <input type="text" id="clientIpn" class="dg-input mono" placeholder="—">
+              </div>
+            </div>
+            <div class="lookup-status" id="clientLookupInfo" hidden></div>
+
+            <div class="dg-field">
+              <label for="clientIban">IBAN контрагента <span class="val-badge" id="clientIbanBadge"></span></label>
+              <input type="text" id="clientIban" class="dg-input mono" maxlength="36" placeholder="UA...">
+            </div>
+
+            <div class="dg-field">
+              <label for="clientBank">Банк контрагента</label>
+              <input type="text" id="clientBank" class="dg-input" placeholder="АТ «Укрексімбанк»">
+            </div>
+
+            <div class="dg-field">
+              <label for="clientAddress">Адреса</label>
+              <input type="text" id="clientAddress" class="dg-input" placeholder="01001, м. Київ, вул. Хрещатик, 22">
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="clientPhone">Телефон</label>
+                <input type="text" id="clientPhone" class="dg-input" placeholder="+380 (50) 000-00-00">
+              </div>
+              <div class="dg-field">
+                <label for="clientEmail">E-mail</label>
+                <input type="email" id="clientEmail" class="dg-input" placeholder="client@example.ua">
+              </div>
+            </div>
+
+            <div class="dg-field">
+              <label for="clientDirector">Представник / керівник</label>
+              <input type="text" id="clientDirector" class="dg-input" placeholder="Петренко Олександр Іванович">
+            </div>
+
+            <div class="inline-actions">
+              <button type="button" class="btn-ghost btn-xs" id="btnSwapParties">⇄ Поміняти місцями з моєю компанією</button>
+            </div>
+          </div>
+
+          <!-- TAB: DESIGN / STYLE -->
+          <div class="ed-pane" data-pane="design">
+            <div class="dg-field">
+              <label>Кольорова тема документа</label>
+              <div class="theme-swatches" id="themeSwatches">
+                <button type="button" class="swatch is-active" data-theme="classic"><span style="background:#111827"></span>Ч/Б ДПС</button>
+                <button type="button" class="swatch" data-theme="navy"><span style="background:#1e3a8a"></span>Темно-синій</button>
+                <button type="button" class="swatch" data-theme="emerald"><span style="background:#065f46"></span>Смарагд</button>
+                <button type="button" class="swatch" data-theme="graphite"><span style="background:#334155"></span>Графіт</button>
+                <button type="button" class="swatch" data-theme="burgundy"><span style="background:#881337"></span>Бордовий</button>
+                <button type="button" class="swatch" data-theme="kray"><span style="background:#0284c7"></span>Блакитний</button>
+              </div>
+            </div>
+
+            <div class="dg-field">
+              <label for="styleFont">Шрифт документа</label>
+              <select id="styleFont" class="dg-input">
+                <option value="sans">Сучасний без засічок (Inter / Arial)</option>
+                <option value="serif">Офіційний з засічками (Times / Georgia)</option>
+              </select>
+            </div>
+
+            <div class="toggle-list">
+              <label class="dg-toggle"><input type="checkbox" id="optShowLogo" checked><span>Показувати логотип компанії</span></label>
+              <label class="dg-toggle"><input type="checkbox" id="optShowStamp" checked><span>Накладати печатку на лінію підпису</span></label>
+              <label class="dg-toggle"><input type="checkbox" id="optShowSig" checked><span>Показувати факсиміле підпису</span></label>
+              <label class="dg-toggle"><input type="checkbox" id="optShowWords" checked><span>Виводити суму прописом (UA)</span></label>
+              <label class="dg-toggle"><input type="checkbox" id="optShowWatermark"><span>Водяний знак «ЗРАЗОК»</span></label>
+            </div>
+
+            <div class="field-grid grid-2">
+              <div class="dg-field">
+                <label for="optStampSize">Розмір печатки: <b class="mono" id="lblStampSize">105</b> px</label>
+                <input type="range" id="optStampSize" min="65" max="155" value="105" class="dg-range">
+              </div>
+              <div class="dg-field">
+                <label for="optStampOpacity">Прозорість печатки: <b class="mono" id="lblStampOpacity">85</b>%</label>
+                <input type="range" id="optStampOpacity" min="35" max="100" value="85" class="dg-range">
+              </div>
+            </div>
+
+            <div class="info-callout">
+              <strong>Порада для PDF:</strong> натисніть <em>«Завантажити / Друк PDF»</em>, оберіть <em>«Зберегти як PDF»</em>, розмір <em>A4</em>, поля <em>За замовчуванням / Немає</em> та увімкніть <em>«Фонові зображення»</em>, щоб зберегти кольорову шапку КП або теми.
+            </div>
+          </div>
+
+          <!-- TAB: ARCHIVE & BACKUP -->
+          <div class="ed-pane" data-pane="archive">
+            <div class="section-row">
+              <input type="search" id="archiveSearch" class="dg-input" placeholder="Пошук за №, контрагентом, типом...">
+            </div>
+            <div class="inline-actions" style="margin-bottom:10px;">
+              <button type="button" class="btn-accent btn-xs" id="btnArchiveSave">💾 Зберегти поточний</button>
+              <button type="button" class="btn-ghost btn-xs" id="btnExportBackup">↓ Експорт JSON</button>
+              <label class="btn-ghost btn-xs upload-trigger">↑ Імпорт JSON<input type="file" id="importBackupInput" accept="application/json,.json" hidden></label>
+            </div>
+            <div class="archive-list" id="archiveList"></div>
+          </div>
+        </aside>
+
+        <!-- RIGHT: Live A4 Preview -->
+        <section class="preview-panel" aria-label="Попередній перегляд A4">
+          <div class="preview-toolbar">
+            <div class="pt-left">
+              <span class="pt-badge">A4</span>
+              <span class="pt-title" id="previewToolbarTitle">Рахунок-фактура № 0001</span>
+            </div>
+            <div class="pt-actions">
+              <div class="zoom-group" aria-label="Масштаб">
+                <button type="button" class="btn-ghost btn-xs" id="btnZoomOut" title="Зменшити">−</button>
+                <button type="button" class="btn-ghost btn-xs mono" id="btnZoomFit" title="Вписати по ширині">Авто</button>
+                <button type="button" class="btn-ghost btn-xs" id="btnZoomIn" title="Збільшити">+</button>
+              </div>
+              <button type="button" class="btn-ghost btn-sm" id="btnSaveDoc" title="Зберегти в архів браузера">💾 <span>Зберегти</span></button>
+              <button type="button" class="btn-ghost btn-sm" id="btnDuplicateDoc" title="Дублювати з новим номером">⧉ <span>Дубль</span></button>
+              <button type="button" class="btn-primary btn-sm" id="btnPrintPdf">🖨️ <span>Завантажити / Друк PDF</span></button>
+            </div>
+          </div>
+
+          <div class="preview-stage" id="previewStage">
+            <div class="paper-sizer" id="paperSizer">
+              <article class="doc-paper theme-classic font-sans" id="docPaper" aria-live="polite">
+                <!-- Rendered dynamically by app.js + docs-templates.js -->
+              </article>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- SEO & FAQ Section -->
+      <section class="seo-section">
+        <div class="panel-card seo-card">
+          <h2>Безкоштовний генератор бухгалтерських документів для ФОП та ТОВ в Україні</h2>
+          <p class="seo-lead">Інструмент допомагає підприємцям, бухгалтерам, логістам і менеджерам миттєво оформлювати первинні документи та ділові листи у чистому форматі A4 без Excel і складних облікових програм. Усі дані зберігаються виключно у вашому браузері.</p>
+          <div class="seo-grid">
+            <div class="seo-col">
+              <h3>🧾 Повний пакет первинних документів</h3>
+              <p>Рахунок-фактура з IBAN, видаткова накладна, товарно-транспортна накладна (ТТН), акт виконаних робіт, прибуткова накладна, інвентаризаційний опис з авторозрахунком нестачі/лишку, довіреність на ТМЦ, а також касові ордери ПКО (№ КО-1 з відривною квитанцією) та ВКО (№ КО-2).</p>
+            </div>
+            <div class="seo-col">
+              <h3>🏢 Профілі компаній та перевірка реквізитів</h3>
+              <p>Зберігайте кілька власних компаній (ФОП, ТОВ, ПП) та базу контрагентів. Вбудована перевірка рахунків IBAN (ISO 7064 Mod-97-10) та кодів ЄДРПОУ/РНОКПП допомагає уникнути помилок перед відправкою клієнту.</p>
+            </div>
+            <div class="seo-col">
+              <h3>🔒 Конфіденційність і резервні копії</h3>
+              <p>Ні реквізити, ні логотипи з печатками, ні суми договорів не надсилаються на сервер. Ви можете переносити всю базу профілів, клієнтів та архіву на інший комп'ютер через JSON-експорт та імпорт.</p>
+            </div>
+          </div>
+
+          <div class="seo-faq">
+            <h3>Часті запитання</h3>
+            <details open>
+              <summary>Як зберегти документ у PDF без зайвих полів сайту?</summary>
+              <p>Натисніть «Завантажити / Друк PDF», оберіть «Зберегти як PDF», формат паперу A4. У налаштуваннях друку вимкніть «Колонтитули» та (для кольорових тем) увімкніть «Фонові зображення».</p>
+            </details>
+            <details>
+              <summary>Чи підтримується ПДВ 20%, 7% та «Без ПДВ»?</summary>
+              <p>Так. Для всіх фінансових документів можна обрати «Без ПДВ» (типово для ФОП на єдиному податку), «ПДВ 20%» або «ПДВ 7%». Сума ПДВ і підсумок прописом розраховуються автоматично.</p>
+            </details>
+            <details>
+              <summary>Чи безпечно завантажувати печатку і підпис?</summary>
+              <p>Так, файли обробляються через HTML5 Canvas локально на вашому пристрої та зберігаються лише у вашому браузері (localStorage). На сервер нічого не передається.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer"></footer>
+  <div id="dgToast" class="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="/shared/tools-menu.js?v=2.1"></script>
+  <script defer src="/shared/site-footer.js?v=1.4"></script>
+  <script defer src="./docs-templates.js?v=1.5"></script>
+  <script defer src="./app.js?v=1.7"></script>
+</body>
+</html>

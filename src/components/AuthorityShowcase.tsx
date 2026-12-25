@@ -25,6 +25,7 @@ import {
   Search,
   Ruler,
   Truck,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -73,7 +74,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ще 13 готових онлайн-інструментів:',
+    moreTitle: 'Ще 14 готових онлайн-інструментів:',
     moreServices: [
       { slug: 'pdf-to-jpg', title: 'PDF у JPG', icon: FileText },
       { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders },
@@ -88,6 +89,7 @@ const COPY = {
       { slug: 'site-audit', title: 'Аналіз сайту', icon: Search },
       { slug: 'metal-calculator', title: 'Калькулятор металопрокату', icon: Ruler },
       { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck },
+      { slug: 'doc-generator', title: 'Генератор бланків і накладних', icon: FileSpreadsheet, ukOnly: true },
     ],
     stepsBadge: 'Прозорий процес',
     stepsTitle: '3 кроки до запуску вашого сайту',
@@ -162,7 +164,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ещё 13 готовых онлайн-инструментов:',
+    moreTitle: 'Ещё 14 готовых онлайн-инструментов:',
     moreServices: [
       { slug: 'pdf-to-jpg', title: 'PDF в JPG', icon: FileText },
       { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders },
@@ -177,6 +179,7 @@ const COPY = {
       { slug: 'site-audit', title: 'Анализ сайта', icon: Search },
       { slug: 'metal-calculator', title: 'Калькулятор металлопроката', icon: Ruler },
       { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck },
+      { slug: 'doc-generator', title: 'Генератор бланков (UA)', icon: FileSpreadsheet, ukOnly: true },
     ],
     stepsBadge: 'Прозрачный процесс',
     stepsTitle: '3 шага до запуска вашего сайта',
@@ -251,7 +254,7 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: '13 more live online tools:',
+    moreTitle: '14 more live online tools:',
     moreServices: [
       { slug: 'pdf-to-jpg', title: 'PDF to JPG', icon: FileText },
       { slug: 'photoeditor', title: 'Online Photo Editor', icon: Sliders },
@@ -266,6 +269,7 @@ const COPY = {
       { slug: 'site-audit', title: 'Website Audit', icon: Search },
       { slug: 'metal-calculator', title: 'Metal Weight Calculator', icon: Ruler },
       { slug: 'delivery-calculator', title: 'Delivery Calculator', icon: Truck },
+      { slug: 'doc-generator', title: 'UA Accounting Docs', icon: FileSpreadsheet, ukOnly: true },
     ],
     stepsBadge: 'Transparent workflow',
     stepsTitle: '3 Steps to Launch Your Website',
@@ -428,7 +432,7 @@ export default function AuthorityShowcase() {
             })}
           </div>
 
-          {/* Remaining 13 live tools */}
+          {/* Remaining 14 live tools */}
           <div className="mt-8 pt-6 border-t border-brand-outline-variant/10">
             <div className="text-center text-xs font-semibold uppercase tracking-wider text-brand-on-surface-variant mb-4">
               {c.moreTitle}
@@ -436,10 +440,11 @@ export default function AuthorityShowcase() {
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               {c.moreServices.map((item) => {
                 const MIcon = item.icon;
+                const itemHref = 'ukOnly' in item && item.ukOnly ? `/${item.slug}/` : `${langPrefix}/${item.slug}/`;
                 return (
                   <a
                     key={item.slug}
-                    href={`${langPrefix}/${item.slug}/`}
+                    href={itemHref}
                     className="group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-surface-container-low/60 border border-brand-outline-variant/15 hover:border-brand-primary-container/45 hover:bg-brand-surface-container-high/70 text-xs font-semibold text-brand-on-surface transition-all"
                   >
                     <MIcon className="w-3.5 h-3.5 text-brand-primary-container shrink-0" />
