@@ -15,7 +15,7 @@
       badge: 'WEB TOOLS • КАЛЬКУЛЯТОР МЕТАЛУ',
       pillProfiles: '10 профілів', pillMetals: '8 металів', pillStds: 'ГОСТ / ДСТУ / EN',
       btnEmbed: 'Вбудувати калькулятор на сайт', embedTitle: 'Налаштування та вбудовування на сайт',
-      embedDesc: 'Налаштуйте тему, кольори та видимі блоки під дизайн вашого сайту. Мініатюрний логотип KD із посиланням вбудований всередину фрейма — його неможливо прибрати плагінами чи скриптами.',
+      embedDesc: 'Налаштуйте тему, кольори та видимі блоки під дизайн вашого сайту.',
       embedLangLbl: 'Мова', btnCopyEmbed: 'Копіювати код', btnCloseEmbed: 'Закрити',
       embedCopied: 'Код вбудовування скопійовано', embedNote: 'Калькулятор металопрокату',
       cfgTheme: 'Тема', cfgDark: 'Темна', cfgLight: 'Світла', cfgAccent: 'Акцентний колір', cfgBg: 'Фон', cfgAuto: '↺ Авто',
@@ -96,7 +96,7 @@
       badge: 'WEB TOOLS • КАЛЬКУЛЯТОР МЕТАЛЛА',
       pillProfiles: '10 профилей', pillMetals: '8 металлов', pillStds: 'ГОСТ / ДСТУ / EN',
       btnEmbed: 'Встроить калькулятор на сайт', embedTitle: 'Настройка и встраивание на сайт',
-      embedDesc: 'Подберите тему, цвета и нужные блоки под дизайн вашего сайта. Миниатюрный логотип KD со ссылкой встроен внутрь фрейма — его невозможно убрать плагинами или скриптами.',
+      embedDesc: 'Подберите тему, цвета и нужные блоки под дизайн вашего сайта.',
       embedLangLbl: 'Язык', btnCopyEmbed: 'Копировать код', btnCloseEmbed: 'Закрыть',
       embedCopied: 'Код встраивания скопирован', embedNote: 'Калькулятор металлопроката',
       cfgTheme: 'Тема', cfgDark: 'Тёмная', cfgLight: 'Светлая', cfgAccent: 'Акцентный цвет', cfgBg: 'Фон', cfgAuto: '↺ Авто',
@@ -177,7 +177,7 @@
       badge: 'WEB TOOLS • METAL WEIGHT CALCULATOR',
       pillProfiles: '10 profiles', pillMetals: '8 metals', pillStds: 'GOST / DSTU / EN',
       btnEmbed: 'Embed calculator on site', embedTitle: 'Customize & Embed Calculator',
-      embedDesc: 'Match theme, colors, and visible blocks to your site. The tiny KD link badge is built directly inside the iframe and cannot be removed by plugins or scripts.',
+      embedDesc: 'Match theme, colors, and visible blocks to your site.',
       embedLangLbl: 'Language', btnCopyEmbed: 'Copy code', btnCloseEmbed: 'Close',
       embedCopied: 'Embed code copied', embedNote: 'Metal Weight Calculator',
       cfgTheme: 'Theme', cfgDark: 'Dark', cfgLight: 'Light', cfgAccent: 'Accent color', cfgBg: 'Background', cfgAuto: '↺ Auto',
@@ -525,9 +525,6 @@
     el('profileSelectMobile')?.setAttribute('aria-label', T.typeTitle);
     setText('i18nBtnCopyEmbed', T.btnCopyEmbed);
     setText('i18nBtnCloseEmbed', T.btnCloseEmbed);
-    const ebl = el('embedBrandLink');
-    const kdHref = `https://kraydigital.com/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
-    if (ebl) ebl.href = kdHref;
     setText('i18nPillProfiles', T.pillProfiles);
     setText('i18nPillMetals', T.pillMetals);
     setText('i18nPillStds', T.pillStds);
@@ -1102,7 +1099,7 @@
       navigator.clipboard?.writeText(csv).then(() => showToast(T.toastCopied)).catch(() => showToast(T.toastCopied));
     });
 
-    // Embed widget modal & snippet generator (with KD logo + link + auto-height)
+    // Embed widget modal & snippet generator (with auto-height)
     const isEmbed = document.documentElement.classList.contains('is-embed');
     let embedHeightRaf = 0;
     const postEmbedHeight = () => {
@@ -1125,86 +1122,6 @@
         const roTarget = document.querySelector('.main-content') || document.body;
         new ResizeObserver(postEmbedHeight).observe(roTarget);
       }
-      // Ensure tiny KD badge inside the cross-origin iframe stays intact
-      const kdUrl = `https://kraydigital.com/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
-      let observedBar = null;
-      let barObserver = null;
-      const setImp = (elNode, prop, val) => {
-        if (elNode.style.getPropertyValue(prop) !== val || elNode.style.getPropertyPriority(prop) !== 'important') {
-          elNode.style.setProperty(prop, val, 'important');
-        }
-      };
-      const ensureKdBadge = () => {
-        const host = document.querySelector('.main-content .container');
-        if (!host) return;
-        let bar = el('embedBrandBar');
-        if (!bar) {
-          bar = document.createElement('div');
-          bar.id = 'embedBrandBar';
-          bar.className = 'embed-brand-bar';
-          host.appendChild(bar);
-        }
-        if (bar.hidden) bar.hidden = false;
-        if (bar.className !== 'embed-brand-bar') bar.className = 'embed-brand-bar';
-        let a = bar.querySelector('a#embedBrandLink');
-        if (!a) {
-          a = document.createElement('a');
-          a.id = 'embedBrandLink';
-          a.href = kdUrl;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.title = 'KD';
-          a.setAttribute('aria-label', 'KD');
-          bar.innerHTML = '';
-          bar.appendChild(a);
-        }
-        if (a.hidden) a.hidden = false;
-        if (a.getAttribute('href') !== kdUrl) a.setAttribute('href', kdUrl);
-        if (a.style.getPropertyValue('opacity')) a.style.removeProperty('opacity');
-        let img = a.querySelector('img');
-        if (!img) {
-          img = document.createElement('img');
-          img.src = '/favicon.svg';
-          img.alt = 'KD';
-          img.width = 16;
-          img.height = 16;
-          a.appendChild(img);
-        }
-        if (img.hidden) img.hidden = false;
-        if (img.getAttribute('src') !== '/favicon.svg') img.setAttribute('src', '/favicon.svg');
-        setImp(bar, 'display', 'flex');
-        setImp(bar, 'visibility', 'visible');
-        setImp(bar, 'opacity', '1');
-        setImp(a, 'display', 'inline-flex');
-        setImp(a, 'visibility', 'visible');
-        setImp(a, 'pointer-events', 'auto');
-        setImp(img, 'display', 'block');
-        setImp(img, 'visibility', 'visible');
-        setImp(img, 'opacity', '1');
-        setImp(img, 'width', '16px');
-        setImp(img, 'height', '16px');
-        if (barObserver && observedBar !== bar) {
-          barObserver.disconnect();
-          barObserver.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'href', 'src'] });
-          observedBar = bar;
-        }
-      };
-      if (typeof MutationObserver !== 'undefined') {
-        const mainHost = document.querySelector('.main-content .container');
-        if (mainHost) {
-          let kdLock = false;
-          const runGuard = () => {
-            if (kdLock) return;
-            kdLock = true;
-            ensureKdBadge();
-            barObserver?.takeRecords();
-            kdLock = false;
-          };
-          barObserver = new MutationObserver(runGuard);
-          new MutationObserver(runGuard).observe(mainHost, { childList: true });
-        }
-      }
-      ensureKdBadge();
     }
 
     const embedModal = el('embedModal');
@@ -1346,7 +1263,7 @@
       if (!c.autoHeight) return frameLine;
       return [
         frameLine,
-        `<script>window.addEventListener('message',function(e){if((e.origin==='https://kraydigital.com'||e.origin==='https://www.kraydigital.com')&&e.data&&e.data.type==='kray-metal-calc-height'){var f=document.getElementById('kray-metal-calc');if(f&&e.data.height>280){f.style.minHeight='0';f.style.height=Math.ceil(e.data.height)+'px';}}});</script>`
+        `<script>window.addEventListener('message',function(e){var f=document.getElementById('kray-metal-calc');if(f&&e.source&&e.source===f.contentWindow&&e.data&&e.data.type==='kray-metal-calc-height'&&e.data.height>280&&isFinite(e.data.height)){f.style.minHeight='0';f.style.height=Math.ceil(e.data.height)+'px';}});</script>`
       ].join('\n');
     };
 

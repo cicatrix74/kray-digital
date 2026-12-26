@@ -534,31 +534,6 @@ body {
 }
 .btn-embed-open:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.16); color: #fff; }
 
-.embed-brand-bar {
-  display: none;
-  margin-top: 7px;
-  padding: 0 2px;
-  justify-content: flex-end;
-}
-.embed-brand-bar a {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  text-decoration: none;
-  opacity: 0.36;
-  filter: grayscale(0.55);
-  transition: opacity 0.16s, filter 0.16s;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
-.embed-brand-bar a:hover { opacity: 0.88; filter: none; }
-.embed-brand-bar img { width: 16px; height: 16px; border-radius: 4px; display: block !important; visibility: visible !important; }
-
 html.is-embed,
 html.is-embed body { background: var(--bg); background-image: none; min-height: auto; width: 100%; max-width: 100%; overflow-x: clip; }
 html.is-embed .site-header,
@@ -578,7 +553,6 @@ html.is-embed .mat-field,
 html.is-embed .calc-field,
 html.is-embed .dim-field,
 html.is-embed .table-wrap { min-width: 0; max-width: 100%; }
-html.is-embed .embed-brand-bar { display: flex !important; visibility: visible !important; opacity: 1 !important; }
 @media (max-width: 560px) {
   html.is-embed .container { padding: 0 4px; }
   html.is-embed .main-content { padding: 4px 0; }
@@ -640,8 +614,6 @@ html.theme-light .info-formula { color: color-mix(in srgb, var(--accent) 70%, #0
 html.theme-light .btn-ghost { background: #fff; color: #0f172a; }
 html.theme-light .history-table td.mono-strong { color: #0f172a; }
 html.theme-light .history-table tfoot td { color: #0f172a; background: #f1f5f9; }
-html.theme-light .embed-brand-bar a { opacity: 0.32; }
-html.theme-light .embed-brand-bar a:hover { opacity: 0.85; }
 
 html.hide-price .mat-price-field,
 html.hide-price #resCostBox,
