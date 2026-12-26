@@ -1147,17 +1147,33 @@
         nameEl.textContent = '';
         nameEl.hidden = true;
       }
-      rootEl.classList.remove('has-custom-print-brand');
+      rootEl.classList.remove('has-custom-print-brand', 'has-wordmark-logo');
       const hasBrand = Boolean(cleanBrand);
       if (hasBrand && nameEl) {
         nameEl.textContent = cleanBrand;
-        nameEl.hidden = false;
+        nameEl.hidden = Boolean(cleanLogo);
       }
       if (cleanLogo && imgEl) {
+        rootEl.classList.add('has-wordmark-logo');
+        imgEl.onload = () => {
+          const isIcon = imgEl.naturalHeight > 0 && imgEl.naturalWidth <= imgEl.naturalHeight * 1.35;
+          if (isIcon && hasBrand && nameEl) {
+            nameEl.hidden = false;
+            rootEl.classList.remove('has-wordmark-logo');
+          } else {
+            if (nameEl) nameEl.hidden = true;
+            rootEl.classList.add('has-wordmark-logo');
+          }
+        };
         imgEl.onerror = () => {
           imgEl.hidden = true;
           imgEl.removeAttribute('src');
-          if (!hasBrand) rootEl.classList.remove('has-custom-print-brand');
+          rootEl.classList.remove('has-wordmark-logo');
+          if (hasBrand && nameEl) {
+            nameEl.hidden = false;
+          } else {
+            rootEl.classList.remove('has-custom-print-brand');
+          }
         };
         imgEl.src = cleanLogo;
         imgEl.hidden = false;
