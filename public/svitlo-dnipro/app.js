@@ -418,17 +418,79 @@ function showScheduleUpdateToast(message, targetDay) {
 
 function updateDailyScheduleChangesBadge(data) {
   const badge = document.getElementById('scheduleChangesBadge');
+  const staleBadge = document.getElementById('staleDataBadge');
   const countBadge = document.getElementById('scheduleChangesCountBadge');
   const lang = (window.i18n && window.i18n.current) || 'uk';
+  const todayObj = data && data.today ? data.today : null;
+  const updatedTime = (todayObj && todayObj.lastUpdate)
+    || (systemStatus && systemStatus.lastSync)
+    || '—';
+  let ageMin = (todayObj && typeof todayObj.dataAgeMinutes === 'number')
+    ? todayObj.dataAgeMinutes
+    : ((systemStatus && typeof systemStatus.dataAgeMinutes === 'number') ? systemStatus.dataAgeMinutes : null);
+  const isoTs = (todayObj && todayObj.dataUpdatedAt) || (systemStatus && systemStatus.dataUpdatedAt) || null;
+  if (ageMin === null && isoTs) {
+    const ms = Date.parse(isoTs);
+    if (Number.isFinite(ms)) ageMin = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  }
+  const isUnavailable = Boolean(todayObj && todayObj.status === 'Unavailable');
+  const isStale = Boolean(
+    isUnavailable
+    || (todayObj && todayObj.isDataStale)
+    || (systemStatus && systemStatus.isDataStale)
+    || (ageMin !== null && ageMin >= 90)
+  );
   if (badge) {
-    const updatedTime = (data && data.today && data.today.lastUpdate)
-      || (systemStatus && systemStatus.lastSync)
-      || '—';
     const lbl = lang === 'en' ? 'Updated:' : (lang === 'ru' ? 'Обновлено:' : 'Оновлено:');
     badge.title = lang === 'en'
       ? 'Last DTEK/YASNO schedule update time'
       : (lang === 'ru' ? 'Время последнего обновления графика ДТЭК/YASNO' : 'Час останнього оновлення графіка ДТЕК/YASNO');
     badge.innerHTML = `${lbl} <strong>${updatedTime}</strong>`;
+    badge.style.borderColor = isStale ? 'rgba(245, 158, 11, 0.55)' : '';
+  }
+  if (staleBadge) {
+    const vStatus = (todayObj && todayObj.verificationStatus) || (systemStatus && systemStatus.verificationStatus) || '';
+    if (isUnavailable || vStatus === 'unavailable') {
+      staleBadge.hidden = false;
+      staleBadge.style.borderColor = 'rgba(245, 158, 11, 0.55)';
+      staleBadge.style.background = 'rgba(245, 158, 11, 0.14)';
+      staleBadge.style.color = '#fbbf24';
+      staleBadge.textContent = lang === 'en'
+        ? '⚠️ DTEK/YASNO unavailable'
+        : (lang === 'ru' ? '⚠️ ДТЭК/YASNO временно недоступен' : '⚠️ ДТЕК/YASNO тимчасово недоступний');
+    } else if (vStatus === 'mismatch') {
+      staleBadge.hidden = false;
+      staleBadge.style.borderColor = 'rgba(245, 158, 11, 0.55)';
+      staleBadge.style.background = 'rgba(245, 158, 11, 0.14)';
+      staleBadge.style.color = '#fbbf24';
+      staleBadge.textContent = lang === 'en'
+        ? '⚠️ DTEK & YASNO differ — newer shown'
+        : (lang === 'ru' ? '⚠️ Расхождение ДТЭК и YASNO — новее' : '⚠️ Розбіжність ДТЕК і YASNO — новіше');
+    } else if (vStatus === 'verified') {
+      staleBadge.hidden = false;
+      staleBadge.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+      staleBadge.style.background = 'rgba(16, 185, 129, 0.14)';
+      staleBadge.style.color = '#6ee7b7';
+      staleBadge.textContent = lang === 'en'
+        ? '✓ Verified: DTEK + YASNO'
+        : (lang === 'ru' ? '✓ Сверено: ДТЭК + YASNO' : '✓ Звірено: ДТЕК + YASNO');
+    } else if (isStale) {
+      const ageLabel = ageMin !== null
+        ? (ageMin >= 60
+          ? (lang === 'en' ? `${Math.round(ageMin / 60)}h ago` : (lang === 'ru' ? `${Math.round(ageMin / 60)} ч назад` : `${Math.round(ageMin / 60)} год тому`))
+          : (lang === 'en' ? `${ageMin}m ago` : (lang === 'ru' ? `${ageMin} мин назад` : `${ageMin} хв тому`)))
+        : '';
+      staleBadge.hidden = false;
+      staleBadge.style.borderColor = 'rgba(245, 158, 11, 0.55)';
+      staleBadge.style.background = 'rgba(245, 158, 11, 0.14)';
+      staleBadge.style.color = '#fbbf24';
+      staleBadge.textContent = lang === 'en'
+        ? `⚠️ Single source${ageLabel ? ` (${ageLabel})` : ''}`
+        : (lang === 'ru' ? `⚠️ Один источник${ageLabel ? ` (${ageLabel})` : ''}` : `⚠️ Одне джерело${ageLabel ? ` (${ageLabel})` : ''}`);
+    } else {
+      staleBadge.hidden = true;
+      staleBadge.textContent = '';
+    }
   }
   if (countBadge) {
     const serverCount = Number((data && data.scheduleChangesToday) || 0);
@@ -767,15 +829,28 @@ function renderFullMatrixTable() {
 
   if (matrixStatusBadge) {
     const isWaitingTomorrow = currentDayView === 'tomorrow' && scheduleData.tomorrow && scheduleData.tomorrow.status === 'WaitingForSchedule';
+    const isTodayUnavailable = currentDayView === 'today' && scheduleData.today && scheduleData.today.status === 'Unavailable';
+    const totalCount = allSubgroups.length;
+    const affectedCount = allSubgroups.filter(g => (activeMatrix[g] || []).some(st => st === 'off' || st === 'off-first' || st === 'off-second' || st === 'maybe')).length;
+    const lang = (window.i18n && window.i18n.current) || 'uk';
     if (isEmergency && currentDayView === 'today') {
       matrixStatusBadge.textContent = window.i18n ? window.i18n.t('matrixStatusEmergency') : '🚨 Аварійні відключення: графіки не діють!';
       matrixStatusBadge.style.background = 'rgba(239, 68, 68, 0.25)';
       matrixStatusBadge.style.color = '#fca5a5';
+    } else if (isTodayUnavailable) {
+      matrixStatusBadge.textContent = lang === 'en' ? '⚠️ Data temporarily unavailable' : (lang === 'ru' ? '⚠️ Данные временно недоступны' : '⚠️ Дані тимчасово недоступні');
+      matrixStatusBadge.style.background = 'rgba(245, 158, 11, 0.2)';
+      matrixStatusBadge.style.color = '#fbbf24';
     } else if (isWaitingTomorrow) {
-      const lang = (window.i18n && window.i18n.current) || 'ua';
       matrixStatusBadge.textContent = lang === 'en' ? '⏳ Tomorrow: schedule pending' : (lang === 'ru' ? '⏳ Завтра: график ещё не опубликован' : '⏳ Завтра: графік ще не опубліковано');
       matrixStatusBadge.style.background = 'rgba(148, 163, 184, 0.18)';
       matrixStatusBadge.style.color = '#cbd5e1';
+    } else if (affectedCount > 0) {
+      matrixStatusBadge.textContent = lang === 'en'
+        ? `🟠 Scheduled cuts: ${affectedCount}/${totalCount} groups`
+        : (lang === 'ru' ? `🟠 По графику: отключения в ${affectedCount}/${totalCount} группах` : `🟠 За графіком: відключення у ${affectedCount}/${totalCount} групах`);
+      matrixStatusBadge.style.background = 'rgba(245, 158, 11, 0.2)';
+      matrixStatusBadge.style.color = '#fbbf24';
     } else {
       matrixStatusBadge.textContent = window.i18n ? window.i18n.t('matrixStatusNormal') : '🟢 Сьогодні: без відключень';
       matrixStatusBadge.style.background = 'rgba(16, 185, 129, 0.2)';
@@ -1369,7 +1444,9 @@ function updateLiveStatusCard() {
   const currentSlot = scheduleData.today.hours[currentHour];
 
   const hours = scheduleData.today.hours;
+  const isTodayUnavailable = Boolean(scheduleData.today && scheduleData.today.status === 'Unavailable');
   const isTodayMissing = !scheduleData.today
+    || isTodayUnavailable
     || scheduleData.today.status === 'WaitingForSchedule'
     || hours.every(h => !h || h.status === 'neutral');
 
@@ -1386,7 +1463,12 @@ function updateLiveStatusCard() {
 
   statusCard.className = 'current-status-card';
   if (countdownBlock) countdownBlock.className = 'countdown-block';
-  if ((isTodayMissing || effectiveStatus === 'neutral') && !testStatus) {
+  if (isTodayUnavailable && !testStatus) {
+    statusCard.classList.add('status-maybe');
+    if (countdownBlock) countdownBlock.classList.add('zone-maybe');
+    statusIcon.textContent = '⚠️';
+    statusTitle.textContent = lang === 'en' ? 'Data temporarily unavailable' : (lang === 'ru' ? 'Данные временно недоступны' : 'Дані тимчасово недоступні');
+  } else if ((isTodayMissing || effectiveStatus === 'neutral') && !testStatus) {
     statusCard.classList.add('status-maybe');
     if (countdownBlock) countdownBlock.classList.add('zone-maybe');
     statusIcon.textContent = '❓';
@@ -1453,6 +1535,7 @@ function updateLiveStatusCard() {
     if (diffMs > 0) {
       countdownTimer.style.fontSize = '';
       countdownTimer.style.color = '';
+      countdownTimer.style.whiteSpace = '';
       const diffSec = Math.floor(diffMs / 1000);
       const hoursLeft = String(Math.floor(diffSec / 3600)).padStart(2, '0');
       const minsLeft = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
@@ -1462,15 +1545,39 @@ function updateLiveStatusCard() {
       const nextStatusKey = nextStatus === 'off' ? 'countdownNextOff' : (nextStatus === 'maybe' ? 'countdownNextMaybe' : 'countdownNextOn');
       const fallbackNextName = nextStatus === 'off' ? 'відключення світла (червона зона)' : (nextStatus === 'maybe' ? 'можливе відключення (жовта зона)' : 'увімкнення світла (зелена зона)');
       const stName = window.i18n ? (window.i18n.t(nextStatusKey) || getStatusName(nextStatus).toLowerCase()) : fallbackNextName;
-      if (window.i18n) {
-        const tpl = window.i18n.t('countdownExpectedAt') || 'О {time}:00 очікується {status}';
-        countdownSub.textContent = tpl.replace('{time}:00', timeFmt).replace('{time}', timeFmt).replace('{status}', stName);
-      } else {
-        countdownSub.textContent = `О ${timeFmt} очікується ${stName}`;
-      }
+      const badgeCls = nextStatus === 'off' ? 'is-off' : (nextStatus === 'maybe' ? 'is-warn' : 'is-ok');
+      const lang = (window.i18n && window.i18n.current) || 'uk';
+      const leadBefore = lang === 'en' ? 'At ' : (lang === 'ru' ? 'В ' : 'О ');
+      const leadAfter = lang === 'en' ? ' expected' : (lang === 'ru' ? ' ожидается' : ' очікується');
+      countdownSub.classList.add('is-inline');
+      countdownSub.innerHTML = '';
+      const mainSpan = document.createElement('span');
+      mainSpan.className = 'cs-main';
+      mainSpan.appendChild(document.createTextNode(leadBefore));
+      const tSpan = document.createElement('span');
+      tSpan.className = 'cs-time';
+      tSpan.textContent = timeFmt;
+      mainSpan.appendChild(tSpan);
+      mainSpan.appendChild(document.createTextNode(leadAfter));
+      countdownSub.appendChild(mainSpan);
+      const badgeSpan = document.createElement('span');
+      badgeSpan.className = `cs-badge ${badgeCls}`;
+      badgeSpan.textContent = stName;
+      countdownSub.appendChild(badgeSpan);
     }
+  } else if (isTodayUnavailable) {
+    const lang = (window.i18n && window.i18n.current) || 'uk';
+    countdownSub.classList.remove('is-blinking', 'is-inline');
+    countdownLabel.textContent = window.i18n ? window.i18n.t('countdownPowerStatus') : 'Статус електропостачання:';
+    countdownTimer.textContent = window.i18n ? window.i18n.t('countdownUnavailable') : 'ДАНІ НЕДОСТУПНІ';
+    countdownTimer.style.fontSize = '22px';
+    countdownTimer.style.color = '#fbbf24';
+    countdownSub.textContent = window.i18n
+      ? window.i18n.t('countdownUnavailableSub')
+      : (lang === 'ru' ? 'Сервис ДТЭК/YASNO временно не отвечает (возможны техработы)' : 'Сервіс ДТЕК/YASNO тимчасово не відповідає (можливі техроботи)');
   } else if (isTodayMissing) {
     const lang = (window.i18n && window.i18n.current) || 'uk';
+    countdownSub.classList.remove('is-inline');
     countdownLabel.textContent = lang === 'en'
       ? 'Waiting for new schedule:'
       : (lang === 'ru' ? 'Ожидаем новый график:' : 'Очікуємо новий графік:');
@@ -1484,23 +1591,67 @@ function updateLiveStatusCard() {
   } else {
     const hasOutagesToday = hours.some(h => h && h.status !== 'on' && h.status !== 'neutral');
     const isTomorrowWaiting = !scheduleData.tomorrow || scheduleData.tomorrow.status === 'WaitingForSchedule';
-    if (effectiveStatus === 'on' && !hasOutagesToday && !isTomorrowWaiting) {
-      countdownSub.classList.remove('is-blinking');
+    const otherGroupsWithOutages = scheduleData.todayMatrix
+      ? Object.entries(scheduleData.todayMatrix).filter(([g, arr]) => g !== currentGroup && Array.isArray(arr) && arr.some(st => st === 'off' || st === 'off-first' || st === 'off-second' || st === 'maybe')).length
+      : 0;
+    const vStatusToday = (scheduleData.today && scheduleData.today.verificationStatus) || (systemStatus && systemStatus.verificationStatus) || '';
+    const isStaleToday = Boolean(
+      vStatusToday === 'mismatch'
+      || vStatusToday === 'unavailable'
+      || (vStatusToday !== 'verified' && ((scheduleData.today && scheduleData.today.isDataStale) || (systemStatus && systemStatus.isDataStale)))
+    );
+    const renderNoOutagesSub = () => {
+      const grp = currentGroup || (scheduleData.today && scheduleData.today.group) || '—';
+      let baseText = '';
+      if (otherGroupsWithOutages > 0) {
+        const tpl = window.i18n ? window.i18n.t('countdownNoOutagesOthersSub') : 'Підгрупа {group}: чисто • графіки у {count} ін. групах';
+        baseText = tpl.replace('{group}', grp).replace('{count}', String(otherGroupsWithOutages));
+      } else {
+        baseText = window.i18n ? window.i18n.t('countdownNoOutagesAllSub') : 'За даними ДТЕК, графіки на сьогодні не застосовуються';
+      }
+      const upd = (scheduleData.today && scheduleData.today.lastUpdate) || (systemStatus && systemStatus.lastSync) || '';
+      const lang = (window.i18n && window.i18n.current) || 'uk';
+      let badgeText = '';
+      let badgeCls = 'is-ok';
+      if (vStatusToday === 'verified') {
+        badgeText = lang === 'en'
+          ? `✓ Verified by DTEK + YASNO (${upd})`
+          : (lang === 'ru' ? `✓ Подтверждено ДТЭК + YASNO (${upd})` : `✓ Підтверджено ДТЕК + YASNO (${upd})`);
+      } else if (vStatusToday === 'mismatch') {
+        badgeCls = 'is-warn';
+        badgeText = lang === 'en'
+          ? `⚠️ DTEK & YASNO differ — newer shown (${upd})`
+          : (lang === 'ru' ? `⚠️ Расхождение ДТЭК и YASNO (${upd})` : `⚠️ Розбіжність ДТЕК і YASNO (${upd})`);
+      } else if (isStaleToday && upd && upd !== '—') {
+        badgeCls = 'is-warn';
+        badgeText = lang === 'en'
+          ? `⚠️ Updated ${upd} — possible delay`
+          : (lang === 'ru' ? `⚠️ Обновлено в ${upd} — возможна задержка ДТЭК` : `⚠️ Оновлено о ${upd} — можлива затримка ДТЕК`);
+      }
+      countdownSub.innerHTML = '';
+      const mainSpan = document.createElement('span');
+      mainSpan.className = 'cs-main';
+      mainSpan.textContent = baseText;
+      countdownSub.appendChild(mainSpan);
+      if (badgeText) {
+        const badgeSpan = document.createElement('span');
+        badgeSpan.className = `cs-badge ${badgeCls}`;
+        badgeSpan.textContent = badgeText;
+        countdownSub.appendChild(badgeSpan);
+      }
+    };
+    if (effectiveStatus === 'on' && !hasOutagesToday && (!isTomorrowWaiting || (scheduleData.today && scheduleData.today.status === 'NoOutages'))) {
+      countdownSub.classList.remove('is-blinking', 'is-inline');
       countdownLabel.textContent = window.i18n ? window.i18n.t('countdownPowerStatus') : 'Статус електропостачання:';
-      countdownTimer.textContent = window.i18n ? window.i18n.t('countdown247') : '24/7 БЕЗ ВІДКЛЮЧЕНЬ';
-      countdownTimer.style.fontSize = '24px';
-      countdownTimer.style.color = '#34d399';
-      countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoOutagesSub') : 'Укренерго та ДТЕК не застосовують графіків на сьогодні';
-    } else if (effectiveStatus === 'on' && !hasOutagesToday && scheduleData.today && scheduleData.today.status === 'NoOutages') {
-      countdownSub.classList.remove('is-blinking');
-      countdownLabel.textContent = window.i18n ? window.i18n.t('countdownPowerStatus') : 'Статус електропостачання:';
-      countdownTimer.textContent = window.i18n ? window.i18n.t('countdown247') : '24/7 БЕЗ ВІДКЛЮЧЕНЬ';
-      countdownTimer.style.fontSize = '24px';
-      countdownTimer.style.color = '#34d399';
-      countdownSub.textContent = window.i18n ? window.i18n.t('countdownNoOutagesSub') : 'Укренерго та ДТЕК не застосовують графіків на сьогодні';
+      countdownTimer.textContent = window.i18n ? window.i18n.t('countdown247') : 'БЕЗ ВІДКЛЮЧЕНЬ СЬОГОДНІ';
+      countdownTimer.style.fontSize = '19px';
+      countdownTimer.style.color = isStaleToday ? '#fbbf24' : '#34d399';
+      countdownTimer.style.whiteSpace = 'nowrap';
+      renderNoOutagesSub();
     } else {
       const midnight = new Date(now);
       midnight.setHours(24, 0, 0, 0);
+      countdownSub.classList.remove('is-inline');
       const diffMs = midnight - now;
       if (diffMs > 0) {
         const diffSec = Math.floor(diffMs / 1000);

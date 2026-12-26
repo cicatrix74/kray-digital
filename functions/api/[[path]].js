@@ -766,113 +766,231 @@ async function fetchLiveYasno() {
 
 const toKyivDateStr = (d) => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
 
+const DTEK_STALE_THRESHOLD_MIN = 90;
+
+function computeDataFreshness(isoStr) {
+  if (!isoStr) return { dataUpdatedAt: null, dataAgeMinutes: null, isDataStale: true };
+  const ms = Date.parse(isoStr);
+  if (!Number.isFinite(ms)) return { dataUpdatedAt: null, dataAgeMinutes: null, isDataStale: true };
+  const ageMin = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  return {
+    dataUpdatedAt: new Date(ms).toISOString(),
+    dataAgeMinutes: ageMin,
+    isDataStale: ageMin >= DTEK_STALE_THRESHOLD_MIN
+  };
+}
+
+function parseDtekMirrorDay(normSubgroup, dateStr, dtekMirror) {
+  if (!dtekMirror || !dtekMirror.fact || !dtekMirror.fact.data) return null;
+  const gpvKey = `GPV${normSubgroup}`;
+  let matchedFactSlots = null;
+  for (const [timestampStr, gpvObj] of Object.entries(dtekMirror.fact.data)) {
+    const factDateStr = toKyivDateStr(new Date(parseInt(timestampStr, 10) * 1000));
+    if (factDateStr === dateStr && gpvObj && gpvObj[gpvKey]) {
+      matchedFactSlots = gpvObj[gpvKey];
+      break;
+    }
+  }
+  if (!matchedFactSlots) return null;
+  const hours = [];
+  for (let h = 0; h < 24; h++) {
+    const val = matchedFactSlots[String(h + 1)];
+    hours.push({
+      hour: h,
+      time: `${String(h).padStart(2, '0')}:00 - ${String((h + 1) % 24).padStart(2, '0')}:00`,
+      status: mapDtekHourStatus(val)
+    });
+  }
+  const hasAnyOutages = hours.some(h => h.status !== 'on' && h.status !== 'neutral');
+  const updatedIso = dtekMirror.lastUpdated || null;
+  const updatedTime = updatedIso
+    ? new Date(updatedIso).toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' })
+    : '—';
+  return { source: 'dtek_mirror', hours, hasAnyOutages, status: hasAnyOutages ? 'Active' : 'NoOutages', updatedIso, updatedTime };
+}
+
+function parseYasnoDay(normSubgroup, dateStr, isTomorrow, yasnoData) {
+  const groupData = yasnoData ? yasnoData[normSubgroup] : null;
+  const dayObj = groupData ? (isTomorrow ? groupData.tomorrow : groupData.today) : null;
+  if (!dayObj) return null;
+  const isWaiting = dayObj.status === 'WaitingForSchedule';
+  const isNoOutages = dayObj.status === 'NoOutages';
+  const slots = Array.isArray(dayObj.slots) ? dayObj.slots : [];
+  const getHalfStatus = (min) => {
+    for (const slot of slots) {
+      if (min >= slot.start && min < slot.end) {
+        if (slot.type === 'Definite') return 'off';
+        if (slot.type === 'Probable') return 'maybe';
+      }
+    }
+    return 'on';
+  };
+  const hours = [];
+  for (let h = 0; h < 24; h++) {
+    let slotStatus = isWaiting ? 'neutral' : 'on';
+    if (!isWaiting && !isNoOutages && slots.length > 0) {
+      const h1 = getHalfStatus(h * 60 + 15);
+      const h2 = getHalfStatus(h * 60 + 45);
+      if (h1 === 'off' && h2 === 'off') slotStatus = 'off';
+      else if (h1 === 'off' && h2 !== 'off') slotStatus = 'off-first';
+      else if (h1 !== 'off' && h2 === 'off') slotStatus = 'off-second';
+      else if (h1 === 'maybe' || h2 === 'maybe') slotStatus = 'maybe';
+      else slotStatus = 'on';
+    }
+    hours.push({
+      hour: h,
+      time: `${String(h).padStart(2, '0')}:00 - ${String((h + 1) % 24).padStart(2, '0')}:00`,
+      status: slotStatus
+    });
+  }
+  const hasAnyOutages = !isWaiting && hours.some(h => h.status !== 'on' && h.status !== 'neutral');
+  const normStatus = isWaiting ? 'WaitingForSchedule' : (hasAnyOutages ? 'Active' : 'NoOutages');
+  const updatedIso = groupData.updatedOn || null;
+  const updatedTime = updatedIso
+    ? new Date(updatedIso).toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' })
+    : 'Сьогодні';
+  return { source: 'yasno_api', hours, hasAnyOutages, status: normStatus, updatedIso, updatedTime, isWaiting };
+}
+
+function pickNewerDay(a, b) {
+  const ta = a.updatedIso ? Date.parse(a.updatedIso) : 0;
+  const tb = b.updatedIso ? Date.parse(b.updatedIso) : 0;
+  if (Number.isFinite(tb) && tb >= (Number.isFinite(ta) ? ta : 0)) return b;
+  return a;
+}
+
+function summarizeDtekTodayOutages(yasnoData, dtekMirror) {
+  const activeGroups = getActiveSubgroups(yasnoData, dtekMirror);
+  const todayStr = toKyivDateStr(new Date());
+  let dtekAvail = 0;
+  let yasnoAvail = 0;
+  let affectedCount = 0;
+  let dtekUpdatedAt = null;
+  let yasnoUpdatedAt = null;
+  const mismatchGroups = [];
+
+  for (const sub of activeGroups) {
+    const dDay = parseDtekMirrorDay(sub, todayStr, dtekMirror);
+    const yDay = parseYasnoDay(sub, todayStr, false, yasnoData);
+    if (dDay) { dtekAvail += 1; if (!dtekUpdatedAt && dDay.updatedIso) dtekUpdatedAt = dDay.updatedIso; }
+    if (yDay && !yDay.isWaiting) { yasnoAvail += 1; if (!yasnoUpdatedAt && yDay.updatedIso) yasnoUpdatedAt = yDay.updatedIso; }
+
+    let chosen = null;
+    if (dDay && yDay && !yDay.isWaiting) {
+      const match = dDay.hours.every((h, i) => h.status === yDay.hours[i].status);
+      if (!match) mismatchGroups.push(sub);
+      chosen = pickNewerDay(dDay, yDay);
+    } else {
+      chosen = dDay || (yDay && !yDay.isWaiting ? yDay : null);
+    }
+    if (chosen && chosen.hasAnyOutages) affectedCount += 1;
+  }
+
+  const sourcesAvailable = [];
+  if (dtekAvail > 0) sourcesAvailable.push('dtek_mirror');
+  if (yasnoAvail > 0) sourcesAvailable.push('yasno_api');
+  const hasSchedule = sourcesAvailable.length > 0;
+
+  let verificationStatus = 'unavailable';
+  if (sourcesAvailable.length === 2) {
+    verificationStatus = mismatchGroups.length === 0 ? 'verified' : 'mismatch';
+  } else if (sourcesAvailable.length === 1) {
+    verificationStatus = 'single_source';
+  }
+
+  let newestIso = null;
+  const tD = dtekUpdatedAt ? Date.parse(dtekUpdatedAt) : 0;
+  const tY = yasnoUpdatedAt ? Date.parse(yasnoUpdatedAt) : 0;
+  if (tY && tY >= tD) newestIso = yasnoUpdatedAt;
+  else if (tD) newestIso = dtekUpdatedAt;
+
+  const fresh = computeDataFreshness(newestIso);
+  const isDataStale = verificationStatus === 'unavailable'
+    || verificationStatus === 'mismatch'
+    || (verificationStatus === 'single_source' && fresh.isDataStale);
+
+  return {
+    hasSchedule,
+    hasAnyOutages: affectedCount > 0,
+    affectedCount,
+    totalCount: activeGroups.length,
+    sourcesAvailable,
+    verificationStatus,
+    mismatchGroups,
+    dtekUpdatedAt,
+    yasnoUpdatedAt,
+    dataUpdatedAt: fresh.dataUpdatedAt,
+    dataAgeMinutes: fresh.dataAgeMinutes,
+    isDataStale
+  };
+}
+
 function parseDaySchedule(group, isTomorrow, yasnoData, dtekMirror) {
   const activeGroups = getActiveSubgroups(yasnoData, dtekMirror);
   const normSubgroup = activeGroups.includes(group) ? group : (activeGroups[0] || '1.1');
-  const gpvKey = `GPV${normSubgroup}`;
   const todayStr = toKyivDateStr(new Date());
   const tomorrowStr = toKyivDateStr(new Date(Date.now() + 86400000));
   const dateStr = isTomorrow ? tomorrowStr : todayStr;
 
-  const hours = [];
+  const dDay = !isTomorrow ? parseDtekMirrorDay(normSubgroup, dateStr, dtekMirror) : null;
+  const yDay = parseYasnoDay(normSubgroup, dateStr, isTomorrow, yasnoData);
 
-  // 1. Пріоритет #1: Фактичний прямий розклад ДТЕК Дніпро (оновлюється миттєво)
-  if (!isTomorrow && dtekMirror && dtekMirror.fact && dtekMirror.fact.data) {
-    let matchedFactSlots = null;
-    for (const [timestampStr, gpvObj] of Object.entries(dtekMirror.fact.data)) {
-      const factDateStr = toKyivDateStr(new Date(parseInt(timestampStr, 10) * 1000));
-      if (factDateStr === dateStr && gpvObj[gpvKey]) {
-        matchedFactSlots = gpvObj[gpvKey];
-        break;
-      }
-    }
-
-    if (matchedFactSlots) {
-      const hasAnyOutages = Object.values(matchedFactSlots).some(v => v !== 'yes');
-      for (let h = 0; h < 24; h++) {
-        const val = matchedFactSlots[String(h + 1)];
-        hours.push({
-          hour: h,
-          time: `${String(h).padStart(2, '0')}:00 - ${String((h + 1) % 24).padStart(2, '0')}:00`,
-          status: mapDtekHourStatus(val)
-        });
-      }
-
-      const updateTime = dtekMirror.lastUpdated 
-        ? new Date(dtekMirror.lastUpdated).toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' }) 
-        : '21:20';
-
-      return {
-        provider: 'dtek_dnipro',
-        group: normSubgroup,
-        date: dateStr,
-        isLive: true,
-        liveSource: 'ДТЕК Live (Фактичний графік Дніпро)',
-        status: hasAnyOutages ? 'Active' : 'NoOutages',
-        lastUpdate: updateTime,
-        hours: hours,
-        updatedAt: new Date().toISOString()
-      };
-    }
-  }
-
-  // 2. Пріоритет #2: Офіційний шлюз YASNO
-  const groupData = yasnoData ? yasnoData[normSubgroup] : null;
-  const dayObj = groupData ? (isTomorrow ? groupData.tomorrow : groupData.today) : null;
-
-  if (dayObj) {
-    const isWaiting = dayObj.status === 'WaitingForSchedule';
-    const isNoOutages = dayObj.status === 'NoOutages';
-    const slots = dayObj.slots || [];
-
-    const getHalfStatus = (min) => {
-      for (const slot of slots) {
-        if (min >= slot.start && min < slot.end) {
-          if (slot.type === 'Definite') return 'off';
-          if (slot.type === 'Probable') return 'maybe';
-        }
-      }
-      return 'on';
-    };
-
-    for (let h = 0; h < 24; h++) {
-      let slotStatus = isWaiting ? 'neutral' : 'on';
-
-      if (!isWaiting && !isNoOutages && slots.length > 0) {
-        const h1 = getHalfStatus(h * 60 + 15);
-        const h2 = getHalfStatus(h * 60 + 45);
-        if (h1 === 'off' && h2 === 'off') slotStatus = 'off';
-        else if (h1 === 'off' && h2 !== 'off') slotStatus = 'off-first';
-        else if (h1 !== 'off' && h2 === 'off') slotStatus = 'off-second';
-        else if (h1 === 'maybe' || h2 === 'maybe') slotStatus = 'maybe';
-        else slotStatus = 'on';
-      }
-
-      hours.push({
-        hour: h,
-        time: `${String(h).padStart(2, '0')}:00 - ${String((h + 1) % 24).padStart(2, '0')}:00`,
-        status: slotStatus
-      });
-    }
-
+  if (dDay && yDay && !yDay.isWaiting) {
+    const match = dDay.hours.every((h, i) => h.status === yDay.hours[i].status);
+    const chosen = pickNewerDay(dDay, yDay);
+    const fresh = computeDataFreshness(chosen.updatedIso);
     return {
       provider: 'dtek_dnipro',
       group: normSubgroup,
       date: dateStr,
       isLive: true,
-      liveSource: 'ДТЕК Дніпро / YASNO (Пряме Live API)',
-      status: dayObj.status || 'Active',
-      lastUpdate: groupData.updatedOn ? new Date(groupData.updatedOn).toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' }) : 'Сьогодні',
-      hours: hours,
+      liveSource: match ? 'ДТЕК Дніпро + YASNO (Підтверджено)' : 'ДТЕК / YASNO (Розбіжність — показано новіші)',
+      verificationStatus: match ? 'verified' : 'mismatch',
+      sourcesAvailable: ['dtek_mirror', 'yasno_api'],
+      sourcesMatch: match,
+      dtekUpdatedAt: dDay.updatedIso,
+      yasnoUpdatedAt: yDay.updatedIso,
+      status: chosen.status,
+      lastUpdate: chosen.updatedTime,
+      dataUpdatedAt: fresh.dataUpdatedAt,
+      dataAgeMinutes: fresh.dataAgeMinutes,
+      isDataStale: !match,
+      hours: chosen.hours,
       updatedAt: new Date().toISOString()
     };
   }
 
+  const single = dDay || yDay;
+  if (single) {
+    const fresh = computeDataFreshness(single.updatedIso);
+    const isWaiting = Boolean(single.isWaiting);
+    return {
+      provider: 'dtek_dnipro',
+      group: normSubgroup,
+      date: dateStr,
+      isLive: true,
+      liveSource: single.source === 'yasno_api' ? 'ДТЕК Дніпро / YASNO (Пряме Live API)' : 'ДТЕК Live (Фактичний графік Дніпро)',
+      verificationStatus: isWaiting ? 'waiting' : 'single_source',
+      sourcesAvailable: [single.source],
+      sourcesMatch: null,
+      dtekUpdatedAt: dDay ? dDay.updatedIso : null,
+      yasnoUpdatedAt: yDay ? yDay.updatedIso : null,
+      status: single.status,
+      lastUpdate: single.updatedTime,
+      dataUpdatedAt: fresh.dataUpdatedAt,
+      dataAgeMinutes: fresh.dataAgeMinutes,
+      isDataStale: isWaiting ? false : fresh.isDataStale,
+      hours: single.hours,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  const hours = [];
   for (let h = 0; h < 24; h++) {
     hours.push({
       hour: h,
       time: `${String(h).padStart(2, '0')}:00 - ${String((h + 1) % 24).padStart(2, '0')}:00`,
-      status: isTomorrow ? 'neutral' : 'on'
+      status: 'neutral'
     });
   }
 
@@ -881,9 +999,15 @@ function parseDaySchedule(group, isTomorrow, yasnoData, dtekMirror) {
     group: normSubgroup,
     date: dateStr,
     isLive: false,
-    liveSource: 'ДТЕК Дніпро (Резервний розклад)',
-    status: isTomorrow ? 'WaitingForSchedule' : 'NoOutages',
-    lastUpdate: 'Сьогодні',
+    liveSource: isTomorrow ? 'ДТЕК Дніпро (Очікуємо графік)' : 'ДТЕК Дніпро (Дані тимчасово недоступні)',
+    verificationStatus: isTomorrow ? 'waiting' : 'unavailable',
+    sourcesAvailable: [],
+    sourcesMatch: null,
+    status: isTomorrow ? 'WaitingForSchedule' : 'Unavailable',
+    lastUpdate: '—',
+    dataUpdatedAt: null,
+    dataAgeMinutes: null,
+    isDataStale: !isTomorrow,
     hours: hours,
     updatedAt: new Date().toISOString()
   };
@@ -1165,21 +1289,9 @@ export async function onRequest(context) {
       checkEmergencyStatus()
     ]);
 
-    // Перевіряємо, чи опублікував ДТЕК фактичний погодинний розклад:
-    let dtekHasFactSchedule = false;
-    let dtekHasOutages = false;
-    if (dtekMirror && dtekMirror.fact && dtekMirror.fact.data) {
-      for (const gpvObj of Object.values(dtekMirror.fact.data)) {
-        if (gpvObj['GPV5.1']) {
-          dtekHasFactSchedule = true;
-          if (Object.values(gpvObj['GPV5.1']).some(v => v !== 'yes')) {
-            dtekHasOutages = true;
-          }
-          break;
-        }
-      }
-    }
-
+    // Перевіряємо фактичний розклад по ВСІХ підгрупах (не лише 5.1):
+    const dtekSummary = summarizeDtekTodayOutages(yasno, dtekMirror);
+    const dtekHasOutages = dtekSummary.hasAnyOutages;
     const isEmergency = emerg.isEmergency || (url.searchParams.get('mode') === 'emergency');
 
     if (isEmergency && !lastObservedEmergency) {
@@ -1194,16 +1306,22 @@ export async function onRequest(context) {
     let modeLabel = 'Стабілізаційні відключення (за графіком ДТЕК Дніпро)';
     if (isEmergency) {
       modeLabel = emerg.reason || 'ЕКСТРЕНІ (АВАРІЙНІ) ВІДКЛЮЧЕННЯ: графіки не діють';
+    } else if (!dtekSummary.hasSchedule) {
+      modeLabel = 'Дані графіка тимчасово недоступні (ДТЕК Дніпро)';
     } else if (!dtekHasOutages) {
       modeLabel = 'Сьогодні без відключень (ДТЕК Дніпро)';
+    } else {
+      modeLabel = `Відключення за графіком (${dtekSummary.affectedCount}/${dtekSummary.totalCount} груп)`;
     }
-
-    const updateTime = (dtekMirror && dtekMirror.lastUpdated)
-      ? new Date(dtekMirror.lastUpdated).toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' })
-      : '11:19';
 
     const reqGroup = url.searchParams.get('group') || '5.1';
     const yasnoGroup = yasno && yasno[reqGroup] ? yasno[reqGroup] : (yasno ? yasno['5.1'] : null);
+    const updatedIso = dtekSummary.dataUpdatedAt || (dtekMirror && dtekMirror.lastUpdated) || (yasnoGroup && yasnoGroup.updatedOn) || null;
+    const fresh = { dataUpdatedAt: dtekSummary.dataUpdatedAt, dataAgeMinutes: dtekSummary.dataAgeMinutes, isDataStale: dtekSummary.isDataStale };
+    const updateTime = updatedIso
+      ? new Date(updatedIso).toLocaleTimeString('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' })
+      : '—';
+
     const startIso = (emerg && emerg.startedAt) || emergencyStartedAt || (yasnoGroup && yasnoGroup.updatedOn) || (dtekMirror && dtekMirror.lastUpdated);
     const todayEmergStr = toKyivDateStr(new Date());
     if (!globalThis.__emergHistToday || globalThis.__emergHistToday.date !== todayEmergStr) {
@@ -1253,7 +1371,6 @@ export async function onRequest(context) {
         }
       }
     }
-    const updatedIso = (dtekMirror && dtekMirror.lastUpdated) || (yasnoGroup && yasnoGroup.updatedOn);
     const restoreTimes = isEmergency ? computeEstimatedRestore(startIso, yasnoGroup) : null;
 
     const emergencyDetails = isEmergency ? {
@@ -1273,13 +1390,30 @@ export async function onRequest(context) {
       modeLabel: modeLabel,
       emergencyReason: emerg.reason || 'Аварійні ремонтні роботи ДТЕК',
       emergencyDetails: emergencyDetails,
-      emergencyStartedAt: startIso || null,
+      emergencyStartedAt: isEmergency ? (startIso || null) : null,
       emergencyEndedAt: emergencyEndedAt,
       emergencyHistoryHours: globalThis.__emergHistToday && globalThis.__emergHistToday.date === todayEmergStr ? globalThis.__emergHistToday.hours : [],
-      liveStatus: isEmergency 
-        ? 'Аварійні роботи (Графіки погодинних відключень не діють)' 
-        : (dtekHasOutages ? 'Синхронізовано з ДТЕК Дніпро Live (Графік діє)' : 'Синхронізовано з ДТЕК Дніпро (Без відключень)'),
+      liveStatus: isEmergency
+        ? 'Аварійні роботи (Графіки погодинних відключень не діють)'
+        : (!dtekSummary.hasSchedule
+          ? 'Дані тимчасово недоступні (можливі техроботи у ДТЕК)'
+          : (dtekSummary.verificationStatus === 'mismatch'
+            ? 'Розбіжність ДТЕК та YASNO — показано новіші дані'
+            : (dtekSummary.verificationStatus === 'verified'
+              ? (dtekHasOutages ? `Підтверджено ДТЕК + YASNO (${dtekSummary.affectedCount}/${dtekSummary.totalCount} груп з графіком)` : 'Підтверджено ДТЕК + YASNO (Без відключень)')
+              : (dtekHasOutages ? `Одне джерело (${dtekSummary.affectedCount}/${dtekSummary.totalCount} груп з графіком)` : 'Одне джерело (Без відключень)')))),
       lastSync: updateTime,
+      dataUpdatedAt: fresh.dataUpdatedAt,
+      dataAgeMinutes: fresh.dataAgeMinutes,
+      isDataStale: fresh.isDataStale,
+      verificationStatus: dtekSummary.verificationStatus,
+      sourcesAvailable: dtekSummary.sourcesAvailable,
+      mismatchGroups: dtekSummary.mismatchGroups,
+      dtekUpdatedAt: dtekSummary.dtekUpdatedAt,
+      yasnoUpdatedAt: dtekSummary.yasnoUpdatedAt,
+      groupsWithOutagesCount: dtekSummary.affectedCount,
+      totalGroupsCount: dtekSummary.totalCount,
+      dtekHasAnyOutagesToday: dtekHasOutages,
       region: 'Дніпропетровська область (Дніпро, Кривий Ріг, Кам\'янське, Павлоград, Нікополь)',
       activeProvidersCount: PROVIDERS.length
     }), { headers: corsHeaders });
