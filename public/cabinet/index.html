@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=1.2">
+  <link rel="stylesheet" href="./style.css?v=1.3">
 </head>
 <body>
   <header class="site-header">
@@ -150,6 +150,7 @@
           <button type="button" class="cab-tab" data-tab="prefs" role="tab" aria-selected="false">⚙️ <span id="i18nTabPrefs">Сервіси</span></button>
           <button type="button" class="cab-tab" data-tab="audits" role="tab" aria-selected="false">🔍 <span id="i18nTabAudits">Аудити</span></button>
           <button type="button" class="cab-tab" data-tab="leads" role="tab" aria-selected="false">📩 <span id="i18nTabLeads">Заявки</span></button>
+          <button type="button" class="cab-tab" id="cabTabEmbeds" data-tab="embeds" role="tab" aria-selected="false" hidden>🧩 <span id="i18nTabEmbeds">Віджети</span></button>
           <button type="button" class="cab-tab" data-tab="profile" role="tab" aria-selected="false">👤 <span id="i18nTabProfile">Профіль</span></button>
         </nav>
 
@@ -263,6 +264,23 @@
           </div>
         </div>
 
+        <!-- Tab: Embeds (Admin only) -->
+        <div class="cab-panel" data-panel="embeds" hidden>
+          <div class="cab-card">
+            <div class="cab-card-head">
+              <h2 id="i18nEmbedsTitle">Встановлені калькулятори (Admin)</h2>
+              <button type="button" id="btnRefreshEmbeds" class="cab-btn cab-btn-ghost cab-btn-sm">↻ <span id="i18nBtnRefreshEmbeds">Оновити</span></button>
+            </div>
+            <p class="cab-muted" id="i18nEmbedsSub">Сайти, на яких вбудовано калькулятор металопрокату через m.js або iframe. Дані збираються без cookies і персональних даних.</p>
+            <div class="cab-embed-stats" id="embedsSummary">
+              <div class="cab-embed-stat"><strong id="embTotalHosts">0</strong><span id="i18nEmbHosts">Сайтів</span></div>
+              <div class="cab-embed-stat"><strong id="embActive14d">0</strong><span id="i18nEmbActive">Активні (14 дн.)</span></div>
+              <div class="cab-embed-stat"><strong id="embTotalHits">0</strong><span id="i18nEmbHits">Завантажень</span></div>
+            </div>
+            <div id="embedsList" class="cab-list"></div>
+          </div>
+        </div>
+
         <!-- Tab: Profile -->
         <div class="cab-panel" data-panel="profile" hidden>
           <div class="cab-card cab-form-wide">
@@ -326,7 +344,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/qr-generator/vendor/qrcode.min.js"></script>
-  <script defer src="./app.js?v=1.1"></script>
+  <script defer src="./app.js?v=1.2"></script>
   <script defer src="/shared/site-footer.js?v=1.6"></script>
   <script defer src="/shared/tools-menu.js?v=2.6"></script>
 </body>

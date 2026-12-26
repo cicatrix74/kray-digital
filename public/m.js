@@ -18,6 +18,7 @@
 
   var p = new URLSearchParams();
   p.set('embed', '1');
+  p.set('via', 'mjs');
   var map = {
     t: 'theme', a: 'accent', bg: 'bg', pnl: 'panel', tx: 'text', br: 'border',
     f: 'font', r: 'radius', c: 'compact', lay: 'layout', p: 'profile', m: 'material',
@@ -79,6 +80,28 @@
   ].filter(Boolean).join(';') + ';';
 
   sc.parentNode.insertBefore(f, sc);
+
+  try {
+    var pk = 'kray_mc_ping_' + (location.pathname || '/');
+    if (!sessionStorage.getItem(pk)) {
+      sessionStorage.setItem(pk, '1');
+      var payload = JSON.stringify({
+        tool: 'metal-calculator',
+        host: location.hostname || '',
+        path: location.pathname || '/',
+        embedMode: 'm.js',
+        lang: lang,
+        theme: q.get('t') === 'light' ? 'light' : 'dark',
+        accent: q.get('a') || '22d3ee'
+      });
+      var pingUrl = u.origin + '/api/embed-ping';
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(pingUrl, new Blob([payload], { type: 'text/plain' }));
+      } else {
+        fetch(pingUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload, keepalive: true }).catch(function () {});
+      }
+    }
+  } catch (e) {}
 
   var brandSent = false;
   window.addEventListener('message', function (e) {

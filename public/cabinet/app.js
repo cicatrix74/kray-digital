@@ -70,7 +70,12 @@
       ben3T: 'Історія аудитів', ben3D: 'Збережені звіти сайтів 1–100 і порівняння змін',
       ben4T: 'Заявки', ben4D: 'Усі ваші підтверджені звернення в одному місці',
       btnLogout: 'Вийти',
-      tabOverview: 'Огляд', tabPrefs: 'Сервіси', tabAudits: 'Аудити', tabLeads: 'Заявки', tabProfile: 'Профіль',
+      tabOverview: 'Огляд', tabPrefs: 'Сервіси', tabAudits: 'Аудити', tabLeads: 'Заявки', tabEmbeds: 'Віджети', tabProfile: 'Профіль',
+      embedsTitle: 'Встановлені калькулятори (Admin)', btnRefreshEmbeds: 'Оновити',
+      embedsSub: 'Сайти, на яких вбудовано калькулятор металопрокату через m.js або iframe. Дані збираються без cookies і персональних даних.',
+      embHosts: 'Сайтів', embActive: 'Активні (14 дн.)', embHits: 'Завантажень',
+      embedsEmpty: 'Поки немає зафіксованих установок на сторонніх сайтах.',
+      embActiveLbl: 'активний', embStaleLbl: 'немає >14 дн.', embFirstLbl: 'перший', embLastLbl: 'останній', embDelConfirm: 'Видалити запис для цього сайту?',
       statAudits: 'Збережених аудитів', statRegion: 'Регіон тривог', statQueue: 'Черга світла', statLeads: 'Заявок',
       qMapT: 'Карта тривог', qMapD: 'Відкрити живу карту',
       qLightT: 'Графік світла', qLightD: 'ДТЕК Дніпро та область',
@@ -137,7 +142,12 @@
       ben3T: 'История аудитов', ben3D: 'Сохранённые отчёты сайтов 1–100 и сравнение динамики',
       ben4T: 'Заявки', ben4D: 'Все ваши подтверждённые обращения в одном месте',
       btnLogout: 'Выйти',
-      tabOverview: 'Обзор', tabPrefs: 'Сервисы', tabAudits: 'Аудиты', tabLeads: 'Заявки', tabProfile: 'Профиль',
+      tabOverview: 'Обзор', tabPrefs: 'Сервисы', tabAudits: 'Аудиты', tabLeads: 'Заявки', tabEmbeds: 'Виджеты', tabProfile: 'Профиль',
+      embedsTitle: 'Установленные калькуляторы (Admin)', btnRefreshEmbeds: 'Обновить',
+      embedsSub: 'Сайты, на которых встроен калькулятор металлопроката через m.js или iframe. Данные собираются без cookies и персональных данных.',
+      embHosts: 'Сайтов', embActive: 'Активные (14 дн.)', embHits: 'Загрузок',
+      embedsEmpty: 'Пока нет зафиксированных установок на сторонних сайтах.',
+      embActiveLbl: 'активен', embStaleLbl: 'нет >14 дн.', embFirstLbl: 'первый', embLastLbl: 'последний', embDelConfirm: 'Удалить запись для этого сайта?',
       statAudits: 'Сохранённых аудитов', statRegion: 'Регион тревог', statQueue: 'Очередь света', statLeads: 'Заявок',
       qMapT: 'Карта тревог', qMapD: 'Открыть живую карту',
       qLightT: 'График света', qLightD: 'ДТЭК Днепр и область',
@@ -204,7 +214,12 @@
       ben3T: 'Audit History', ben3D: 'Saved 1–100 site reports & score trends',
       ben4T: 'Requests', ben4D: 'Your verified project inquiries in one place',
       btnLogout: 'Sign out',
-      tabOverview: 'Overview', tabPrefs: 'Tools', tabAudits: 'Audits', tabLeads: 'Requests', tabProfile: 'Profile',
+      tabOverview: 'Overview', tabPrefs: 'Tools', tabAudits: 'Audits', tabLeads: 'Requests', tabEmbeds: 'Widgets', tabProfile: 'Profile',
+      embedsTitle: 'Installed Calculators (Admin)', btnRefreshEmbeds: 'Refresh',
+      embedsSub: 'Websites embedding the metal weight calculator via m.js or iframe. Collected without cookies or personal data.',
+      embHosts: 'Sites', embActive: 'Active (14d)', embHits: 'Loads',
+      embedsEmpty: 'No external calculator installations recorded yet.',
+      embActiveLbl: 'active', embStaleLbl: 'idle >14d', embFirstLbl: 'first', embLastLbl: 'last', embDelConfirm: 'Remove this site record?',
       statAudits: 'Saved audits', statRegion: 'Alert region', statQueue: 'Outage queue', statLeads: 'Requests',
       qMapT: 'Alert Map', qMapD: 'Open live map',
       qLightT: 'Outage Schedule', qLightD: 'Dnipro & region',
@@ -289,7 +304,14 @@
     setText('i18nTabPrefs', T.tabPrefs);
     setText('i18nTabAudits', T.tabAudits);
     setText('i18nTabLeads', T.tabLeads);
+    setText('i18nTabEmbeds', T.tabEmbeds);
     setText('i18nTabProfile', T.tabProfile);
+    setText('i18nEmbedsTitle', T.embedsTitle);
+    setText('i18nBtnRefreshEmbeds', T.btnRefreshEmbeds);
+    setText('i18nEmbedsSub', T.embedsSub);
+    setText('i18nEmbHosts', T.embHosts);
+    setText('i18nEmbActive', T.embActive);
+    setText('i18nEmbHits', T.embHits);
     setText('i18nStatAudits', T.statAudits);
     setText('i18nStatRegion', T.statRegion);
     setText('i18nStatQueue', T.statQueue);
@@ -445,12 +467,68 @@
     `).join('');
   };
 
+  const renderEmbeds = (data) => {
+    const installs = Array.isArray(data?.installs) ? data.installs : [];
+    const sum = data?.summary || {};
+    setText('embTotalHosts', String(sum.totalHosts || 0));
+    setText('embActive14d', String(sum.active14d || 0));
+    setText('embTotalHits', String(sum.totalHits || 0));
+    const el = document.getElementById('embedsList');
+    if (!el) return;
+    if (!installs.length) {
+      el.innerHTML = `<div class="cab-empty">${esc(T.embedsEmpty)}</div>`;
+      return;
+    }
+    const cutoff = Date.now() - 14 * 24 * 3600 * 1000;
+    el.innerHTML = installs.map((r) => {
+      const isAct = Date.parse(r.last_seen) >= cutoff;
+      const safeHost = String(r.host || '').replace(/[^a-z0-9.-]/gi, '');
+      const safePath = String(r.page_path || '/').startsWith('/') ? r.page_path : `/${r.page_path}`;
+      const href = `https://${safeHost}${safePath}`;
+      const accentHex = /^[0-9a-f]{6}$/i.test(String(r.accent || '')) ? `#${r.accent}` : '#22d3ee';
+      return `
+        <div class="cab-embed-row">
+          <div class="cab-embed-main">
+            <a class="cab-embed-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(safeHost + safePath)}</a>
+            <div class="cab-embed-badges">
+              <span class="cab-embed-pill ${isAct ? 'is-active' : 'is-stale'}">● ${esc(isAct ? T.embActiveLbl : T.embStaleLbl)}</span>
+              <span class="cab-embed-pill">${esc(r.embed_mode || 'iframe')}</span>
+              <span class="cab-embed-pill">${esc(String(r.lang || 'uk').toUpperCase())} • ${esc(r.theme || 'dark')}</span>
+              <span class="cab-embed-pill"><span class="cab-embed-swatch" style="background:${accentHex}"></span>${esc(accentHex)}</span>
+              <span class="cab-embed-pill">${esc(String(r.hits || 0))} ${esc(T.embHits.toLowerCase())}</span>
+            </div>
+            <div class="cab-lead-meta">${esc(T.embFirstLbl)}: ${esc(formatDate(r.first_seen))} · ${esc(T.embLastLbl)}: ${esc(formatDate(r.last_seen))}</div>
+          </div>
+          <button type="button" class="cab-embed-del" data-del-embed="${Number(r.id)}" aria-label="Delete" title="Delete">×</button>
+        </div>
+      `;
+    }).join('');
+    el.querySelectorAll('[data-del-embed]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm(T.embDelConfirm)) return;
+        const id = btn.getAttribute('data-del-embed');
+        const r = await fetch(`/api/cabinet/embeds/${id}`, { method: 'DELETE' });
+        if (r.ok) loadEmbeds();
+      });
+    });
+  };
+
+  const loadEmbeds = async () => {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    try {
+      const resp = await fetch('/api/cabinet/embeds');
+      if (resp.ok) renderEmbeds(await resp.json());
+    } catch {}
+  };
+
   const renderUser = () => {
     if (!currentUser) return;
     const u = currentUser;
     document.getElementById('userAvatar').textContent = getInitials(u.displayName, u.email || u.telegramUsername);
     document.getElementById('userDisplayName').textContent = u.displayName || u.email || u.telegramUsername || 'User';
     document.getElementById('userRoleBadge').hidden = u.role !== 'admin';
+    const embedsTab = document.getElementById('cabTabEmbeds');
+    if (embedsTab) embedsTab.hidden = u.role !== 'admin';
 
     const badges = [];
     if (u.email) badges.push(`<span class="cab-id-badge">✉️ ${esc(u.email)}</span>`);
@@ -498,6 +576,7 @@
     setText('statLeadsCount', String(cachedLeads.length));
     renderAuditsList('overviewAuditsList', cachedAudits.slice(0, 3), cachedAudits);
     renderAuditsList('auditsList', cachedAudits, cachedAudits);
+    if (currentUser && currentUser.role === 'admin') await loadEmbeds();
   };
 
   const getSafeNextUrl = () => {
@@ -774,6 +853,7 @@
     document.querySelectorAll('[data-goto-tab]').forEach((b) => {
       b.addEventListener('click', () => switchTab(b.getAttribute('data-goto-tab')));
     });
+    document.getElementById('btnRefreshEmbeds')?.addEventListener('click', () => loadEmbeds());
 
     // Prefs save
     document.getElementById('prefsForm').addEventListener('submit', async (e) => {

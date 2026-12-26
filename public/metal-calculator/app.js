@@ -1222,6 +1222,35 @@
         const roTarget = document.querySelector('.main-content') || document.body;
         new ResizeObserver(postEmbedHeight).observe(roTarget);
       }
+      if (embedParams && embedParams.get('via') !== 'mjs') {
+        try {
+          let refHost = '';
+          let refPath = '/';
+          if (document.referrer) {
+            const ru = new URL(document.referrer);
+            refHost = ru.hostname || '';
+            refPath = ru.pathname || '/';
+          }
+          const pk = `kray_mc_iframe_ping_${refHost}_${refPath}`;
+          if (!sessionStorage.getItem(pk)) {
+            sessionStorage.setItem(pk, '1');
+            const payload = JSON.stringify({
+              tool: 'metal-calculator',
+              host: refHost,
+              path: refPath,
+              embedMode: 'iframe',
+              lang: LANG,
+              theme: embedParams.get('theme') === 'light' ? 'light' : 'dark',
+              accent: embedParams.get('accent') || '22d3ee',
+            });
+            if (navigator.sendBeacon) {
+              navigator.sendBeacon('/api/embed-ping', new Blob([payload], { type: 'text/plain' }));
+            } else {
+              fetch('/api/embed-ping', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload, keepalive: true }).catch(() => {});
+            }
+          }
+        } catch {}
+      }
     }
 
     const embedModal = el('embedModal');

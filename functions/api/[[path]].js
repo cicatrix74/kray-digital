@@ -80,10 +80,25 @@ async function ensureD1Schema(db) {
         summary_json TEXT NOT NULL DEFAULT '{}',
         created_at TEXT NOT NULL
       )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS embed_installs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tool TEXT NOT NULL DEFAULT 'metal-calculator',
+        host TEXT NOT NULL,
+        page_path TEXT NOT NULL DEFAULT '/',
+        embed_mode TEXT NOT NULL DEFAULT 'iframe',
+        lang TEXT NOT NULL DEFAULT 'uk',
+        theme TEXT NOT NULL DEFAULT 'dark',
+        accent TEXT NOT NULL DEFAULT '22d3ee',
+        hits INTEGER NOT NULL DEFAULT 1,
+        first_seen TEXT NOT NULL,
+        last_seen TEXT NOT NULL,
+        UNIQUE(tool, host, page_path)
+      )`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_leads_contact_verified ON leads(contact, verified)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_auth_codes_target ON auth_codes(provider, target, created_at)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_saved_audits_user ON user_saved_audits(user_id, created_at)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_embed_installs_last_seen ON embed_installs(last_seen)`),
     ]);
     await db.prepare("ALTER TABLE threats_daily ADD COLUMN by_oblast_json TEXT NOT NULL DEFAULT '{}'").run().catch(() => {});
     d1SchemaReady = true;
@@ -5678,6 +5693,36 @@ function deduplicateAddressResults(items) {
       return jsonRes({ success: true, isAdmin: false, leads: rows.results || [] });
     }
 
+    if (pathname.endsWith('/api/cabinet/embeds') && request.method === 'GET') {
+      if (auth.user.role !== 'admin') return jsonRes({ success: false, error: 'forbidden' }, 403);
+      const rows = await d1Db.prepare(
+        'SELECT id, tool, host, page_path, embed_mode, lang, theme, accent, hits, first_seen, last_seen FROM embed_installs ORDER BY last_seen DESC LIMIT 200'
+      ).all().catch(() => ({ results: [] }));
+      const installs = rows.results || [];
+      const cutoff = Date.now() - 14 * 24 * 3600 * 1000;
+      const hosts = new Set();
+      let active14d = 0;
+      let totalHits = 0;
+      for (const r of installs) {
+        hosts.add(r.host);
+        totalHits += Number(r.hits) || 0;
+        if (Date.parse(r.last_seen) >= cutoff) active14d++;
+      }
+      return jsonRes({
+        success: true,
+        isAdmin: true,
+        installs,
+        summary: { totalHosts: hosts.size, totalPages: installs.length, active14d, totalHits },
+      });
+    }
+
+    const delEmbedMatch = pathname.match(/\/api\/cabinet\/embeds\/(\d+)$/);
+    if (delEmbedMatch && request.method === 'DELETE') {
+      if (auth.user.role !== 'admin') return jsonRes({ success: false, error: 'forbidden' }, 403);
+      await d1Db.prepare('DELETE FROM embed_installs WHERE id = ?').bind(Number(delEmbedMatch[1])).run().catch(() => {});
+      return jsonRes({ success: true });
+    }
+
     if (pathname.endsWith('/api/cabinet/account') && request.method === 'DELETE') {
       await d1Db.batch([
         d1Db.prepare('DELETE FROM user_sessions WHERE user_id = ?').bind(uid),
@@ -5688,6 +5733,98 @@ function deduplicateAddressResults(items) {
     }
 
     return jsonRes({ success: false, error: 'not_found' }, 404);
+  }
+
+  // === Embed Installation Ping (Privacy-friendly, no cookies/PII) ===
+  if (pathname === '/api/embed-ping' && request.method === 'POST') {
+    const pingHeaders = {
+      ...corsHeaders,
+      'Cache-Control': 'no-store',
+    };
+    try {
+      if (!d1Db) return new Response(JSON.stringify({ ok: false, error: 'no_db' }), { status: 200, headers: pingHeaders });
+      await ensureD1Schema(d1Db);
+      let body = {};
+      try {
+        const txt = await request.text();
+        if (txt && txt.length <= 2048) body = JSON.parse(txt);
+      } catch {}
+
+      const rawTool = String(body.tool || 'metal-calculator').toLowerCase().trim();
+      const tool = /^[a-z0-9-]{1,40}$/.test(rawTool) ? rawTool : 'metal-calculator';
+
+      const normHost = (val) => {
+        const s = String(val || '').trim().toLowerCase();
+        if (!s) return '';
+        let h = s;
+        if (h.includes('://')) {
+          try { h = new URL(h).hostname.toLowerCase(); } catch { return ''; }
+        }
+        h = h.replace(/:\d+$/, '').replace(/^www\./, '').replace(/\.$/, '');
+        if (!h || h.length > 120 || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(h)) return '';
+        return h;
+      };
+
+      const refHdr = request.headers.get('referer') || '';
+      const origHdr = request.headers.get('origin') || '';
+      let host = normHost(body.host) || normHost(origHdr) || normHost(refHdr);
+      const ignored = new Set(['kraydigital.com', 'kray-digital.pages.dev', 'localhost', '127.0.0.1']);
+      if (!host || ignored.has(host) || host.endsWith('.kray-digital.pages.dev')) {
+        return new Response(JSON.stringify({ ok: true, skipped: true }), { status: 200, headers: pingHeaders });
+      }
+
+      let pagePath = '/';
+      const rawPath = String(body.path || '').trim();
+      if (rawPath && rawPath.startsWith('/')) {
+        pagePath = rawPath.split('?')[0].split('#')[0].slice(0, 180) || '/';
+      } else if (refHdr) {
+        try { pagePath = (new URL(refHdr).pathname || '/').slice(0, 180); } catch {}
+      }
+
+      const embedMode = body.embedMode === 'm.js' ? 'm.js' : 'iframe';
+      const lang = (body.lang === 'ru' || body.lang === 'en') ? body.lang : 'uk';
+      const theme = body.theme === 'light' ? 'light' : 'dark';
+      const accentRaw = String(body.accent || '').replace('#', '').toLowerCase();
+      const accent = /^[0-9a-f]{6}$/.test(accentRaw) ? accentRaw : '22d3ee';
+      const nowIso = new Date().toISOString();
+
+      const existingHost = await d1Db.prepare(
+        'SELECT 1 AS found FROM embed_installs WHERE tool = ? AND host = ? LIMIT 1'
+      ).bind(tool, host).first().catch(() => null);
+      const isNewHost = !existingHost;
+
+      await d1Db.prepare(
+        `INSERT INTO embed_installs (tool, host, page_path, embed_mode, lang, theme, accent, hits, first_seen, last_seen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+         ON CONFLICT(tool, host, page_path) DO UPDATE SET
+           hits = hits + 1,
+           last_seen = excluded.last_seen,
+           embed_mode = excluded.embed_mode,
+           lang = excluded.lang,
+           theme = excluded.theme,
+           accent = excluded.accent`
+      ).bind(tool, host, pagePath, embedMode, lang, theme, accent, nowIso, nowIso).run();
+
+      if (isNewHost && tgBotToken && tgAdminChatId) {
+        const tgMsg = [
+          '🟢 Нова установка калькулятора металу',
+          `Сайт: ${host}`,
+          `Сторінка: ${pagePath}`,
+          `Код: ${embedMode} • ${lang} • ${theme} • #${accent}`,
+          `URL: https://${host}${pagePath}`,
+        ].join('\n');
+        const sendPromise = tgApiCF('sendMessage', {
+          chat_id: tgAdminChatId,
+          text: tgMsg,
+          disable_web_page_preview: true,
+        }).catch(() => {});
+        if (context && typeof context.waitUntil === 'function') context.waitUntil(sendPromise);
+      }
+
+      return new Response(JSON.stringify({ ok: true, isNewHost }), { status: 200, headers: pingHeaders });
+    } catch (e) {
+      return new Response(JSON.stringify({ ok: false }), { status: 200, headers: pingHeaders });
+    }
   }
 
   // === Delivery Calculator Live Fuel (Minfin UA), NBU Exchange Rates & OSRM Route Proxy ===
