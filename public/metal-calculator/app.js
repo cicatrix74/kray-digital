@@ -32,6 +32,7 @@
       cfgDefLen: 'Довжина за зам. (м)', cfgDefQty: 'Кількість за зам. (шт)',
       cfgDec: 'Точність (знаків)', cfgSep: 'Роздільник дробу', cfgOptDot: 'Крапка (1.25)', cfgOptComma: 'Кома (1,25)',
       cfgWidth: 'Ширина фрейма', cfgAlign: 'Вирівнювання', cfgOptLeft: 'Зліва', cfgOptCenter: 'По центру', cfgOptRight: 'Справа',
+      cfgBrand: 'Назва компанії (PDF)', cfgLogo: 'Логотип для PDF (URL)', cfgBrandPh: 'напр. S355',
       cfgAutoH: 'Авто-висота (JS)', cfgAllowProf: 'Дозволені профілі', cfgAllowMat: 'Дозволені метали', cfgAll: 'Усі',
       cfgPresetMetal: 'Метал', cfgPresetGraphite: 'Графіт', cfgPresetInd: 'Індастріал', cfgPresetEco: 'Еко',
       cfgPreview: 'Попередній перегляд', cfgReset: 'Скинути стиль',
@@ -113,6 +114,7 @@
       cfgDefLen: 'Длина по умолч. (м)', cfgDefQty: 'Кол-во по умолч. (шт)',
       cfgDec: 'Точность (знаков)', cfgSep: 'Разделитель дроби', cfgOptDot: 'Точка (1.25)', cfgOptComma: 'Запятая (1,25)',
       cfgWidth: 'Ширина фрейма', cfgAlign: 'Выравнивание', cfgOptLeft: 'Слева', cfgOptCenter: 'По центру', cfgOptRight: 'Справа',
+      cfgBrand: 'Название компании (PDF)', cfgLogo: 'Логотип для PDF (URL)', cfgBrandPh: 'напр. S355',
       cfgAutoH: 'Авто-высота (JS)', cfgAllowProf: 'Доступные профили', cfgAllowMat: 'Доступные металлы', cfgAll: 'Все',
       cfgPresetMetal: 'Металл', cfgPresetGraphite: 'Графит', cfgPresetInd: 'Индастриал', cfgPresetEco: 'Эко',
       cfgPreview: 'Предпросмотр', cfgReset: 'Сбросить стиль',
@@ -194,6 +196,7 @@
       cfgDefLen: 'Default length (m)', cfgDefQty: 'Default qty (pcs)',
       cfgDec: 'Decimals', cfgSep: 'Decimal mark', cfgOptDot: 'Dot (1.25)', cfgOptComma: 'Comma (1,25)',
       cfgWidth: 'Frame width', cfgAlign: 'Alignment', cfgOptLeft: 'Left', cfgOptCenter: 'Center', cfgOptRight: 'Right',
+      cfgBrand: 'Company name (PDF)', cfgLogo: 'Logo URL (PDF)', cfgBrandPh: 'e.g. Acme Steel',
       cfgAutoH: 'Auto-height (JS)', cfgAllowProf: 'Allowed profiles', cfgAllowMat: 'Allowed metals', cfgAll: 'All',
       cfgPresetMetal: 'Metal', cfgPresetGraphite: 'Graphite', cfgPresetInd: 'Industrial', cfgPresetEco: 'Eco',
       cfgPreview: 'Live preview', cfgReset: 'Reset style',
@@ -512,6 +515,9 @@
     setText('i18nOptLeft', T.cfgOptLeft);
     setText('i18nOptCenter', T.cfgOptCenter);
     setText('i18nOptRight', T.cfgOptRight);
+    setText('i18nCfgBrandLbl', T.cfgBrand);
+    setText('i18nCfgLogoLbl', T.cfgLogo);
+    if (el('cfgBrand')) el('cfgBrand').placeholder = T.cfgBrandPh;
     setText('i18nCfgAutoH', T.cfgAutoH);
     setText('i18nCfgAllowProfLbl', T.cfgAllowProf);
     setText('i18nCfgAllowMatLbl', T.cfgAllowMat);
@@ -1089,6 +1095,11 @@
       const now = new Date();
       const loc = LANG === 'en' ? 'en-GB' : (LANG === 'ru' ? 'ru-RU' : 'uk-UA');
       setText('printBrandDate', `${now.toLocaleDateString(loc)} ${now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}`);
+      if (document.documentElement.classList.contains('is-embed')) {
+        const bp = new URLSearchParams(window.location.search);
+        const bn = String(bp.get('brand') || '').trim().slice(0, 80);
+        document.title = bn || T.printSub;
+      }
       window.print();
     });
     el('btnCopyCsv')?.addEventListener('click', () => {
@@ -1101,6 +1112,57 @@
 
     // Embed widget modal & snippet generator (with auto-height)
     const isEmbed = document.documentElement.classList.contains('is-embed');
+    const sanitizeLogoUrl = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s || s.length > 300) return '';
+      try {
+        const u = new URL(s);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+      } catch {
+        return '';
+      }
+    };
+    const embedParams = isEmbed ? new URLSearchParams(window.location.search) : null;
+    const embedBrandName = embedParams ? String(embedParams.get('brand') || '').trim().slice(0, 80) : '';
+    const embedLogoUrl = embedParams ? sanitizeLogoUrl(embedParams.get('logo')) : '';
+    const applyEmbedPrintBrand = () => {
+      if (!isEmbed) return;
+      const rootEl = document.documentElement;
+      const imgEl = el('printBrandImg');
+      const nameEl = el('printBrandName');
+      // Never leak Kray Digital logo/name in embedded PDF
+      if (imgEl) {
+        imgEl.removeAttribute('src');
+        imgEl.alt = embedBrandName || '';
+        imgEl.hidden = true;
+      }
+      if (nameEl) {
+        nameEl.textContent = '';
+        nameEl.hidden = true;
+      }
+      rootEl.classList.remove('has-custom-print-brand');
+      let hasBrand = Boolean(embedBrandName);
+      if (embedBrandName && nameEl) {
+        nameEl.textContent = embedBrandName;
+        nameEl.hidden = false;
+      }
+      if (embedLogoUrl && imgEl) {
+        imgEl.onerror = () => {
+          imgEl.hidden = true;
+          imgEl.removeAttribute('src');
+          if (!hasBrand) rootEl.classList.remove('has-custom-print-brand');
+        };
+        imgEl.src = embedLogoUrl;
+        imgEl.hidden = false;
+        rootEl.classList.add('has-custom-print-brand');
+      } else if (hasBrand) {
+        rootEl.classList.add('has-custom-print-brand');
+      }
+      document.title = embedBrandName || T.printSub;
+    };
+    if (isEmbed) {
+      applyEmbedPrintBrand();
+    }
     let embedHeightRaf = 0;
     const postEmbedHeight = () => {
       if (!isEmbed || !window.parent || window.parent === window) return;
@@ -1179,6 +1241,8 @@
       sep: '.',
       width: '100%',
       align: 'left',
+      brand: '',
+      logo: '',
       price: true,
       qty: true,
       surface: true,
@@ -1229,6 +1293,10 @@
       if (!c.density) sp.set('density', '0');
       if (c.profiles.length && c.profiles.length < allProfIds.length) sp.set('profiles', c.profiles.join(','));
       if (c.materials.length && c.materials.length < allMatIds.length) sp.set('materials', c.materials.join(','));
+      const cleanBrand = String(c.brand || '').trim().slice(0, 80);
+      if (cleanBrand) sp.set('brand', cleanBrand);
+      const cleanLogo = sanitizeLogoUrl(c.logo);
+      if (cleanLogo) sp.set('logo', cleanLogo);
       return sp.toString();
     };
 
@@ -1298,6 +1366,8 @@
       if (el('cfgSep')) el('cfgSep').value = embedCfg.sep;
       if (el('cfgWidth')) el('cfgWidth').value = embedCfg.width;
       if (el('cfgAlign')) el('cfgAlign').value = embedCfg.align;
+      if (el('cfgBrand')) el('cfgBrand').value = embedCfg.brand;
+      if (el('cfgLogo')) el('cfgLogo').value = embedCfg.logo;
       if (el('cfgAutoHeight')) el('cfgAutoHeight').checked = Boolean(embedCfg.autoHeight);
       if (el('cfgFixedHeight')) {
         el('cfgFixedHeight').value = embedCfg.fixedHeight;
@@ -1403,6 +1473,8 @@
     el('cfgSep')?.addEventListener('change', (e) => { embedCfg.sep = e.target.value; syncEmbedSnippet(true); });
     el('cfgWidth')?.addEventListener('change', (e) => { embedCfg.width = e.target.value; syncEmbedSnippet(false); });
     el('cfgAlign')?.addEventListener('change', (e) => { embedCfg.align = e.target.value; syncEmbedSnippet(false); });
+    el('cfgBrand')?.addEventListener('input', (e) => { embedCfg.brand = e.target.value; syncEmbedSnippet(false); });
+    el('cfgLogo')?.addEventListener('input', (e) => { embedCfg.logo = e.target.value; syncEmbedSnippet(false); });
     el('cfgAutoHeight')?.addEventListener('change', (e) => { embedCfg.autoHeight = Boolean(e.target.checked); syncEmbedSnippet(false); });
     el('cfgFixedHeight')?.addEventListener('input', (e) => { embedCfg.fixedHeight = e.target.value; syncEmbedSnippet(false); });
     ['Price', 'Qty', 'Surface', 'Info', 'Svg', 'Spec', 'Reset', 'Density'].forEach((k) => {

@@ -65,7 +65,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=2.6">
+  <link rel="stylesheet" href="./style.css?v=2.7">
   <script>
     (function(){
       var q=new URLSearchParams(location.search);
@@ -160,11 +160,11 @@
   <main class="main-content">
     <div class="container">
       <!-- Print-only brand header -->
-      <div class="print-brand-header" aria-hidden="true">
+      <div class="print-brand-header" id="printBrandHeader" aria-hidden="true">
         <div class="print-brand-left">
-          <img src="/favicon.svg" alt="KRAY DIGITAL" width="36" height="36">
+          <img src="/favicon.svg" alt="KRAY DIGITAL" id="printBrandImg" width="36" height="36">
           <div>
-            <div class="print-brand-name">KRAY <span>DIGITAL</span></div>
+            <div class="print-brand-name" id="printBrandName">KRAY <span>DIGITAL</span></div>
             <div class="print-brand-sub" id="printBrandSub">Специфікація металопрокату</div>
           </div>
         </div>
@@ -590,6 +590,17 @@
                 </select>
               </div>
             </div>
+
+            <div class="cfg-row-2">
+              <div class="cfg-group">
+                <label for="cfgBrand" id="i18nCfgBrandLbl">Назва компанії (PDF)</label>
+                <input type="text" id="cfgBrand" class="mc-input cfg-select" maxlength="80" placeholder="напр. S355">
+              </div>
+              <div class="cfg-group">
+                <label for="cfgLogo" id="i18nCfgLogoLbl">Логотип для PDF (URL)</label>
+                <input type="url" id="cfgLogo" class="mc-input cfg-select" maxlength="300" placeholder="https://.../logo.png">
+              </div>
+            </div>
           </div>
 
           <div class="cfg-tab-pane" data-cpane="blocks">
@@ -661,6 +672,6 @@
       });
     }
   </script>
-  <script defer src="./app.js?v=2.8"></script>
+  <script defer src="./app.js?v=2.9"></script>
 </body>
 </html>

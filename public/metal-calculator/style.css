@@ -924,6 +924,11 @@ html.is-compact .info-card { padding: 9px 11px; font-size: 0.77rem; }
   .print-brand-name span { color: #0284c7; }
   .print-brand-sub { font-size: 9pt; color: #475569; margin-top: 2px; }
   .print-brand-url { font-family: 'JetBrains Mono', monospace; font-size: 8.2pt; color: #475569; text-align: right; white-space: nowrap; }
+  html.is-embed:not(.has-custom-print-brand) .print-brand-header { display: none !important; }
+  html.is-embed:not(.has-custom-print-brand) .main-content { padding: 18px 24px !important; }
+  html.is-embed.has-custom-print-brand .print-brand-left img { width: auto; max-width: 180px; height: auto; max-height: 44px; border-radius: 4px; object-fit: contain; }
+  html.is-embed .print-brand-left img[hidden],
+  html.is-embed .print-brand-name[hidden] { display: none !important; }
 
   .panel-card { background: #fff !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
   .history-card { margin: 0 !important; }
