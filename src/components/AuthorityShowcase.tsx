@@ -74,22 +74,23 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ще 14 готових онлайн-інструментів:',
+    moreTitle: 'Ще 14 готових онлайн-інструментів за категоріями:',
+    catLabels: { business: 'Для бізнесу', web: 'Веб та дизайн', files: 'Файли і текст' },
     moreServices: [
-      { slug: 'pdf-to-jpg', title: 'PDF у JPG', icon: FileText },
-      { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders },
-      { slug: 'password-generator', title: 'Генератор паролів', icon: Key },
-      { slug: 'generator-gif', title: 'Генератор GIF', icon: Film },
-      { slug: 'favicon-generator', title: 'Генератор Favicon', icon: Sparkles },
-      { slug: 'code-online', title: 'Онлайн-редактор коду', icon: Terminal },
-      { slug: 'timer-generator', title: 'Таймер у GIF', icon: Timer },
-      { slug: 'logo-generator', title: 'Генератор логотипів', icon: PenTool },
-      { slug: 'url-shortener', title: 'Скорочувач посилань', icon: Link2 },
-      { slug: 'text-cleaner', title: 'Очищувач тексту', icon: Eraser },
-      { slug: 'site-audit', title: 'Аналіз сайту', icon: Search },
-      { slug: 'metal-calculator', title: 'Калькулятор металопрокату', icon: Ruler },
-      { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck },
-      { slug: 'doc-generator', title: 'Генератор бланків і накладних', icon: FileSpreadsheet, ukOnly: true },
+      { slug: 'metal-calculator', title: 'Калькулятор металопрокату', icon: Ruler, cat: 'business' },
+      { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck, cat: 'business' },
+      { slug: 'doc-generator', title: 'Генератор бланків і накладних', icon: FileSpreadsheet, ukOnly: true, cat: 'business' },
+      { slug: 'site-audit', title: 'Аналіз сайту', icon: Search, cat: 'web' },
+      { slug: 'favicon-generator', title: 'Генератор Favicon', icon: Sparkles, cat: 'web' },
+      { slug: 'logo-generator', title: 'Генератор логотипів', icon: PenTool, cat: 'web' },
+      { slug: 'timer-generator', title: 'Таймер у GIF', icon: Timer, cat: 'web' },
+      { slug: 'code-online', title: 'Онлайн-редактор коду', icon: Terminal, cat: 'web' },
+      { slug: 'url-shortener', title: 'Скорочувач посилань', icon: Link2, cat: 'web' },
+      { slug: 'password-generator', title: 'Генератор паролів', icon: Key, cat: 'web' },
+      { slug: 'pdf-to-jpg', title: 'PDF у JPG', icon: FileText, cat: 'files' },
+      { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders, cat: 'files' },
+      { slug: 'generator-gif', title: 'Генератор GIF', icon: Film, cat: 'files' },
+      { slug: 'text-cleaner', title: 'Очищувач тексту', icon: Eraser, cat: 'files' },
     ],
     stepsBadge: 'Прозорий процес',
     stepsTitle: '3 кроки до запуску вашого сайту',
@@ -164,22 +165,23 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: 'Ещё 14 готовых онлайн-инструментов:',
+    moreTitle: 'Ещё 14 готовых онлайн-инструментов по категориям:',
+    catLabels: { business: 'Для бизнеса', web: 'Веб и дизайн', files: 'Файлы и текст' },
     moreServices: [
-      { slug: 'pdf-to-jpg', title: 'PDF в JPG', icon: FileText },
-      { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders },
-      { slug: 'password-generator', title: 'Генератор паролей', icon: Key },
-      { slug: 'generator-gif', title: 'Генератор GIF', icon: Film },
-      { slug: 'favicon-generator', title: 'Генератор Favicon', icon: Sparkles },
-      { slug: 'code-online', title: 'Онлайн-редактор кода', icon: Terminal },
-      { slug: 'timer-generator', title: 'Таймер в GIF', icon: Timer },
-      { slug: 'logo-generator', title: 'Генератор логотипов', icon: PenTool },
-      { slug: 'url-shortener', title: 'Сокращатель ссылок', icon: Link2 },
-      { slug: 'text-cleaner', title: 'Очиститель текста', icon: Eraser },
-      { slug: 'site-audit', title: 'Анализ сайта', icon: Search },
-      { slug: 'metal-calculator', title: 'Калькулятор металлопроката', icon: Ruler },
-      { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck },
-      { slug: 'doc-generator', title: 'Генератор бланков (UA)', icon: FileSpreadsheet, ukOnly: true },
+      { slug: 'metal-calculator', title: 'Калькулятор металлопроката', icon: Ruler, cat: 'business' },
+      { slug: 'delivery-calculator', title: 'Калькулятор доставки', icon: Truck, cat: 'business' },
+      { slug: 'doc-generator', title: 'Генератор бланков (UA)', icon: FileSpreadsheet, ukOnly: true, cat: 'business' },
+      { slug: 'site-audit', title: 'Анализ сайта', icon: Search, cat: 'web' },
+      { slug: 'favicon-generator', title: 'Генератор Favicon', icon: Sparkles, cat: 'web' },
+      { slug: 'logo-generator', title: 'Генератор логотипов', icon: PenTool, cat: 'web' },
+      { slug: 'timer-generator', title: 'Таймер в GIF', icon: Timer, cat: 'web' },
+      { slug: 'code-online', title: 'Онлайн-редактор кода', icon: Terminal, cat: 'web' },
+      { slug: 'url-shortener', title: 'Сокращатель ссылок', icon: Link2, cat: 'web' },
+      { slug: 'password-generator', title: 'Генератор паролей', icon: Key, cat: 'web' },
+      { slug: 'pdf-to-jpg', title: 'PDF в JPG', icon: FileText, cat: 'files' },
+      { slug: 'photoeditor', title: 'Онлайн фоторедактор', icon: Sliders, cat: 'files' },
+      { slug: 'generator-gif', title: 'Генератор GIF', icon: Film, cat: 'files' },
+      { slug: 'text-cleaner', title: 'Очиститель текста', icon: Eraser, cat: 'files' },
     ],
     stepsBadge: 'Прозрачный процесс',
     stepsTitle: '3 шага до запуска вашего сайта',
@@ -254,22 +256,23 @@ const COPY = {
         accent: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
       },
     ],
-    moreTitle: '14 more live online tools:',
+    moreTitle: '14 more live online tools by category:',
+    catLabels: { business: 'For Business', web: 'Web & Design', files: 'Files & Text' },
     moreServices: [
-      { slug: 'pdf-to-jpg', title: 'PDF to JPG', icon: FileText },
-      { slug: 'photoeditor', title: 'Online Photo Editor', icon: Sliders },
-      { slug: 'password-generator', title: 'Password Generator', icon: Key },
-      { slug: 'generator-gif', title: 'GIF Generator', icon: Film },
-      { slug: 'favicon-generator', title: 'Favicon Generator', icon: Sparkles },
-      { slug: 'code-online', title: 'Online Code Editor', icon: Terminal },
-      { slug: 'timer-generator', title: 'GIF Timer', icon: Timer },
-      { slug: 'logo-generator', title: 'Logo Generator', icon: PenTool },
-      { slug: 'url-shortener', title: 'URL Shortener', icon: Link2 },
-      { slug: 'text-cleaner', title: 'Text Cleaner', icon: Eraser },
-      { slug: 'site-audit', title: 'Website Audit', icon: Search },
-      { slug: 'metal-calculator', title: 'Metal Weight Calculator', icon: Ruler },
-      { slug: 'delivery-calculator', title: 'Delivery Calculator', icon: Truck },
-      { slug: 'doc-generator', title: 'UA Accounting Docs', icon: FileSpreadsheet, ukOnly: true },
+      { slug: 'metal-calculator', title: 'Metal Weight Calculator', icon: Ruler, cat: 'business' },
+      { slug: 'delivery-calculator', title: 'Delivery Calculator', icon: Truck, cat: 'business' },
+      { slug: 'doc-generator', title: 'UA Accounting Docs', icon: FileSpreadsheet, ukOnly: true, cat: 'business' },
+      { slug: 'site-audit', title: 'Website Audit', icon: Search, cat: 'web' },
+      { slug: 'favicon-generator', title: 'Favicon Generator', icon: Sparkles, cat: 'web' },
+      { slug: 'logo-generator', title: 'Logo Generator', icon: PenTool, cat: 'web' },
+      { slug: 'timer-generator', title: 'GIF Timer', icon: Timer, cat: 'web' },
+      { slug: 'code-online', title: 'Online Code Editor', icon: Terminal, cat: 'web' },
+      { slug: 'url-shortener', title: 'URL Shortener', icon: Link2, cat: 'web' },
+      { slug: 'password-generator', title: 'Password Generator', icon: Key, cat: 'web' },
+      { slug: 'pdf-to-jpg', title: 'PDF to JPG', icon: FileText, cat: 'files' },
+      { slug: 'photoeditor', title: 'Online Photo Editor', icon: Sliders, cat: 'files' },
+      { slug: 'generator-gif', title: 'GIF Generator', icon: Film, cat: 'files' },
+      { slug: 'text-cleaner', title: 'Text Cleaner', icon: Eraser, cat: 'files' },
     ],
     stepsBadge: 'Transparent workflow',
     stepsTitle: '3 Steps to Launch Your Website',
@@ -432,25 +435,37 @@ export default function AuthorityShowcase() {
             })}
           </div>
 
-          {/* Remaining 14 live tools */}
+          {/* Remaining 14 live tools grouped by category */}
           <div className="mt-8 pt-6 border-t border-brand-outline-variant/10">
-            <div className="text-center text-xs font-semibold uppercase tracking-wider text-brand-on-surface-variant mb-4">
+            <div className="text-center text-xs font-semibold uppercase tracking-wider text-brand-on-surface-variant mb-5">
               {c.moreTitle}
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              {c.moreServices.map((item) => {
-                const MIcon = item.icon;
-                const itemHref = 'ukOnly' in item && item.ukOnly ? `/${item.slug}/` : `${langPrefix}/${item.slug}/`;
+            <div className="space-y-4">
+              {(['business', 'web', 'files'] as const).map((catKey) => {
+                const items = c.moreServices.filter((item) => item.cat === catKey);
                 return (
-                  <a
-                    key={item.slug}
-                    href={itemHref}
-                    className="group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-surface-container-low/60 border border-brand-outline-variant/15 hover:border-brand-primary-container/45 hover:bg-brand-surface-container-high/70 text-xs font-semibold text-brand-on-surface transition-all"
-                  >
-                    <MIcon className="w-3.5 h-3.5 text-brand-primary-container shrink-0" />
-                    <span>{item.title}</span>
-                    <ArrowUpRight className="w-3 h-3 text-brand-on-surface-variant group-hover:text-brand-primary-container group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                  </a>
+                  <div key={catKey} className="flex flex-col items-center gap-2.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-brand-primary-container/90">
+                      {c.catLabels[catKey]}
+                    </div>
+                    <div className={`flex flex-wrap items-center justify-center gap-2.5 ${catKey === 'web' ? 'max-w-4xl mx-auto' : ''}`}>
+                      {items.map((item) => {
+                        const MIcon = item.icon;
+                        const itemHref = 'ukOnly' in item && item.ukOnly ? `/${item.slug}/` : `${langPrefix}/${item.slug}/`;
+                        return (
+                          <a
+                            key={item.slug}
+                            href={itemHref}
+                            className="group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-surface-container-low/60 border border-brand-outline-variant/15 hover:border-brand-primary-container/45 hover:bg-brand-surface-container-high/70 text-xs font-semibold text-brand-on-surface transition-all"
+                          >
+                            <MIcon className="w-3.5 h-3.5 text-brand-primary-container shrink-0" />
+                            <span>{item.title}</span>
+                            <ArrowUpRight className="w-3 h-3 text-brand-on-surface-variant group-hover:text-brand-primary-container group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>

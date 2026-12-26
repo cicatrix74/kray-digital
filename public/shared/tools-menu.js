@@ -130,6 +130,50 @@
     }
   ];
 
+  const CATEGORIES = [
+    {
+      id: 'monitoring',
+      icon: '📡',
+      uk: 'Моніторинг',
+      ru: 'Мониторинг',
+      en: 'Monitoring',
+      hrefs: ['/karta-trevog/', '/svitlo-dnipro/']
+    },
+    {
+      id: 'business',
+      icon: '💼',
+      uk: 'Для бізнесу',
+      ru: 'Для бизнеса',
+      en: 'For Business',
+      hrefs: ['/metal-calculator/', '/delivery-calculator/', '/doc-generator/']
+    },
+    {
+      id: 'web',
+      icon: '💻',
+      uk: 'Веб та дизайн',
+      ru: 'Веб и дизайн',
+      en: 'Web & Design',
+      hrefs: [
+        '/site-audit/',
+        '/qr-generator/',
+        '/favicon-generator/',
+        '/logo-generator/',
+        '/timer-generator/',
+        '/code-online/',
+        '/url-shortener/',
+        '/password-generator/'
+      ]
+    },
+    {
+      id: 'files',
+      icon: '📁',
+      uk: 'Файли і текст',
+      ru: 'Файлы и текст',
+      en: 'Files & Text',
+      hrefs: ['/konvertor-webp/', '/pdf-to-jpg/', '/photoeditor/', '/generator-gif/', '/text-cleaner/']
+    }
+  ];
+
   const LABELS = {
     uk: { menuTitle: 'Веб-інструменти', order: 'Замовити сайт →', home: 'На головну' },
     ru: { menuTitle: 'Веб-инструменты', order: 'Заказать сайт →', home: 'На главную' },
@@ -304,12 +348,50 @@
         max-width: 1180px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 14px;
+      }
+      .kray-cat-top-row {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 16px;
+      }
+      .kray-cat-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .kray-cat-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #94a3b8;
+        padding: 0 2px;
+      }
+      .kray-cat-count {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #22d3ee;
+        background: rgba(34, 211, 238, 0.12);
+        border: 1px solid rgba(34, 211, 238, 0.25);
+        border-radius: 999px;
+        padding: 1px 7px;
+        letter-spacing: 0;
       }
       .kray-dropdown-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
+        gap: 9px;
+      }
+      .kray-dropdown-grid.cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kray-dropdown-grid.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
       .kray-dropdown-footer {
         display: grid;
@@ -320,9 +402,19 @@
         .kray-dropdown-grid {
           grid-template-columns: repeat(3, minmax(0, 1fr));
         }
+        .kray-cat-top-row {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        .kray-dropdown-grid.cols-2,
+        .kray-dropdown-grid.cols-3 {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
       }
       @media (max-width: 780px) {
-        .kray-dropdown-grid {
+        .kray-dropdown-grid,
+        .kray-dropdown-grid.cols-2,
+        .kray-dropdown-grid.cols-3 {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
@@ -332,7 +424,9 @@
         }
       }
       @media (max-width: 480px) {
-        .kray-dropdown-grid {
+        .kray-dropdown-grid,
+        .kray-dropdown-grid.cols-2,
+        .kray-dropdown-grid.cols-3 {
           grid-template-columns: 1fr;
         }
       }
@@ -660,19 +754,39 @@
     title.textContent = L.menuTitle;
     inner.appendChild(title);
 
-    const grid = document.createElement('div');
-    grid.className = 'kray-dropdown-grid';
+    const toolByHref = new Map(TOOLS.map((t) => [t.href, t]));
+    const buildCategoryGroup = (cat, colsClass) => {
+      const items = cat.hrefs.map((h) => toolByHref.get(h)).filter(Boolean);
+      const group = document.createElement('div');
+      group.className = 'kray-cat-group';
 
-    for (const tool of TOOLS) {
-      const a = document.createElement('a');
-      a.href = tool.ukOnly ? tool.href : `${langPrefix}${tool.href}`;
-      a.className = 'kray-tool-item'
-        + (basePath === tool.href ? ' is-active' : '')
-        + (tool.desktopOnly ? ' kray-desktop-only' : '');
-      a.innerHTML = `<span>${tool.icon}</span><span>${tool[lang] || tool.uk}</span>`;
-      grid.appendChild(a);
-    }
-    inner.appendChild(grid);
+      const heading = document.createElement('div');
+      heading.className = 'kray-cat-title';
+      heading.innerHTML = `<span>${cat.icon}</span><span>${cat[lang] || cat.uk}</span><span class="kray-cat-count">${items.length}</span>`;
+      group.appendChild(heading);
+
+      const grid = document.createElement('div');
+      grid.className = 'kray-dropdown-grid' + (colsClass ? ` ${colsClass}` : '');
+      for (const tool of items) {
+        const a = document.createElement('a');
+        a.href = tool.ukOnly ? tool.href : `${langPrefix}${tool.href}`;
+        a.className = 'kray-tool-item'
+          + (basePath === tool.href ? ' is-active' : '')
+          + (tool.desktopOnly ? ' kray-desktop-only' : '');
+        a.innerHTML = `<span>${tool.icon}</span><span>${tool[lang] || tool.uk}</span>`;
+        grid.appendChild(a);
+      }
+      group.appendChild(grid);
+      return group;
+    };
+
+    const topRow = document.createElement('div');
+    topRow.className = 'kray-cat-top-row';
+    topRow.appendChild(buildCategoryGroup(CATEGORIES[0], 'cols-2'));
+    topRow.appendChild(buildCategoryGroup(CATEGORIES[1], 'cols-3'));
+    inner.appendChild(topRow);
+    inner.appendChild(buildCategoryGroup(CATEGORIES[2], ''));
+    inner.appendChild(buildCategoryGroup(CATEGORIES[3], ''));
 
     const sep = document.createElement('div');
     sep.className = 'kray-dropdown-sep';
