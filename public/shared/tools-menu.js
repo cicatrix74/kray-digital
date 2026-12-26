@@ -301,17 +301,37 @@
       }
       .kray-dropdown-inner {
         width: 100%;
-        max-width: 720px;
+        max-width: 1180px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
       }
       .kray-dropdown-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kray-dropdown-footer {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 1100px) {
+        .kray-dropdown-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 780px) {
+        .kray-dropdown-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
       @media (max-width: 640px) {
+        .kray-dropdown-footer {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 480px) {
         .kray-dropdown-grid {
           grid-template-columns: 1fr;
         }
@@ -350,20 +370,28 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 12px 14px;
+        min-height: 52px;
+        padding: 11px 13px;
         border-radius: 11px;
-        background: rgba(15, 23, 42, 0.74);
+        background: rgba(15, 23, 42, 0.78);
         border: 1px solid rgba(148, 163, 184, 0.22);
         color: #e2e8f0;
         text-decoration: none;
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 500;
-        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        line-height: 1.25;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      }
+      .kray-tool-item > span:first-child {
+        font-size: 17px;
+        line-height: 1;
+        flex-shrink: 0;
       }
       .kray-tool-item:hover {
         background: rgba(34, 211, 238, 0.12);
         border-color: rgba(34, 211, 238, 0.45);
         color: #ffffff;
+        transform: translateY(-1px);
       }
       .kray-tool-item.is-active {
         background: rgba(34, 211, 238, 0.18);
@@ -381,12 +409,13 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 13px 16px;
+        min-height: 52px;
+        padding: 11px 16px;
         border-radius: 11px;
         background: linear-gradient(135deg, #22d3ee, #06b6d4);
         color: #06101a;
         text-decoration: none;
-        font-size: 14.5px;
+        font-size: 14px;
         font-weight: 700;
       }
       @media (max-width: 768px) {
@@ -649,24 +678,29 @@
     sep.className = 'kray-dropdown-sep';
     inner.appendChild(sep);
 
+    const footerRow = document.createElement('div');
+    footerRow.className = 'kray-dropdown-footer';
+
     const homeLink = document.createElement('a');
     homeLink.href = `${langPrefix}/`;
     homeLink.className = 'kray-tool-item';
     homeLink.innerHTML = `<span>🏠</span><span>${L.home}</span>`;
-    inner.appendChild(homeLink);
+    footerRow.appendChild(homeLink);
 
     const accLabel = lang === 'en' ? 'Personal account' : (lang === 'ru' ? 'Личный кабинет' : 'Особистий кабінет');
     const accMenuLink = document.createElement('a');
     accMenuLink.href = `${langPrefix}/cabinet/`;
     accMenuLink.className = 'kray-tool-item' + (basePath === '/cabinet/' ? ' is-active' : '');
     accMenuLink.innerHTML = `<span>👤</span><span>${accLabel}</span>`;
-    inner.appendChild(accMenuLink);
+    footerRow.appendChild(accMenuLink);
 
     const cta = document.createElement('a');
     cta.href = `${langPrefix}/`;
     cta.className = 'kray-dropdown-cta';
     cta.textContent = `✨ ${L.order}`;
-    inner.appendChild(cta);
+    footerRow.appendChild(cta);
+
+    inner.appendChild(footerRow);
 
     dropdown.appendChild(inner);
 
@@ -772,7 +806,7 @@
 
     // Bottom mascot holding "Order Website" sign (desktop only, excluded on home/outages/alerts)
     const lowerPath = String(basePath || currentPath || '').toLowerCase();
-    const isExcludedPage = lowerPath === '/' || lowerPath.includes('grafiki-vidkluchen') || lowerPath.includes('svitlo-dnipro') || lowerPath.includes('karta-trevog');
+    const isExcludedPage = lowerPath === '/' || lowerPath.includes('grafiki-vidkluchen') || lowerPath.includes('svitlo-dnipro') || lowerPath.includes('karta-trevog') || lowerPath.includes('video-editor');
     if (!isExcludedPage && window.innerWidth > 768) {
       const mascot = document.createElement('div');
       mascot.className = 'kray-mascot-widget';

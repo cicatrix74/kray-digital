@@ -1104,17 +1104,26 @@
 
     // Embed widget modal & snippet generator (with KD logo + link + auto-height)
     const isEmbed = document.documentElement.classList.contains('is-embed');
+    let embedHeightRaf = 0;
     const postEmbedHeight = () => {
       if (!isEmbed || !window.parent || window.parent === window) return;
-      try {
-        window.parent.postMessage({ type: 'kray-metal-calc-height', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
-      } catch {}
+      if (embedHeightRaf) cancelAnimationFrame(embedHeightRaf);
+      embedHeightRaf = requestAnimationFrame(() => {
+        try {
+          const mainEl = document.querySelector('.main-content');
+          const measured = mainEl ? mainEl.getBoundingClientRect().height : document.body.getBoundingClientRect().height;
+          const h = Math.max(280, Math.ceil(measured + 6));
+          window.parent.postMessage({ type: 'kray-metal-calc-height', height: h }, '*');
+        } catch {}
+      });
     };
     if (isEmbed) {
       postEmbedHeight();
       window.addEventListener('load', postEmbedHeight);
+      window.addEventListener('resize', postEmbedHeight);
       if (typeof ResizeObserver !== 'undefined') {
-        new ResizeObserver(postEmbedHeight).observe(document.body);
+        const roTarget = document.querySelector('.main-content') || document.body;
+        new ResizeObserver(postEmbedHeight).observe(roTarget);
       }
       // Ensure tiny KD badge inside the cross-origin iframe stays intact
       const kdUrl = `https://kraydigital.com/${LANG === 'uk' ? '' : LANG + '/'}metal-calculator/`;
@@ -1312,14 +1321,16 @@
       const pageUrl = `https://kraydigital.com/${pfx}metal-calculator/`;
       const srcUrl = `${pageUrl}?${buildEmbedQuery(c)}`;
       const rad = Math.max(0, Math.min(24, Number(c.radius) || 0));
-      const baseH = c.compact === '1' ? (c.svg ? 520 : 410) : (c.spec ? (c.svg ? 740 : 600) : (c.svg ? 600 : 460));
+      const baseH = c.compact === '1' ? (c.svg ? 480 : 380) : (c.spec ? (c.svg ? 640 : 520) : (c.svg ? 520 : 420));
       const fixH = Math.max(320, Math.min(1800, parseInt(c.fixedHeight, 10) || 640));
       const shMap = { soft: '0 10px 30px -10px rgba(0,0,0,0.35)', strong: '0 20px 50px -12px rgba(0,0,0,0.55)' };
       const brCol = c.border ? `#${c.border}` : (c.theme === 'light' ? '#cbd5e1' : '#334155');
       const marginCss = c.width !== '100%' ? (c.align === 'center' ? 'margin:0 auto;' : (c.align === 'right' ? 'margin:0 0 0 auto;' : '')) : '';
       const styles = [
         `width:100%`,
-        c.width !== '100%' ? `max-width:${c.width}` : '',
+        `min-width:0`,
+        `box-sizing:border-box`,
+        c.width !== '100%' ? `max-width:${c.width}` : `max-width:100%`,
         c.autoHeight ? `min-height:${baseH}px` : `height:${fixH}px`,
         c.frameBorder === '1' ? `border:1px solid ${brCol}` : `border:0`,
         `border-radius:${rad}px`,
@@ -1330,11 +1341,12 @@
       ].filter(Boolean).join(';') + ';';
       const ttl = l === 'ru' ? 'Калькулятор металлопроката' : (l === 'en' ? 'Metal Weight Calculator' : 'Калькулятор металопрокату');
       const allowTrans = c.bgTrans ? ' allowtransparency="true"' : '';
-      const frameLine = `<iframe id="kray-metal-calc" src="${srcUrl}" title="${ttl}" style="${styles}"${allowTrans} loading="lazy"></iframe>`;
+      const scrollAttr = c.autoHeight ? ' scrolling="no"' : '';
+      const frameLine = `<iframe id="kray-metal-calc" src="${srcUrl}" title="${ttl}" style="${styles}"${scrollAttr}${allowTrans} loading="lazy"></iframe>`;
       if (!c.autoHeight) return frameLine;
       return [
         frameLine,
-        `<script>window.addEventListener('message',function(e){if(e.origin==='https://kraydigital.com'&&e.data&&e.data.type==='kray-metal-calc-height'){var f=document.getElementById('kray-metal-calc');if(f&&e.data.height>280)f.style.height=e.data.height+'px';}});</script>`
+        `<script>window.addEventListener('message',function(e){if((e.origin==='https://kraydigital.com'||e.origin==='https://www.kraydigital.com')&&e.data&&e.data.type==='kray-metal-calc-height'){var f=document.getElementById('kray-metal-calc');if(f&&e.data.height>280){f.style.minHeight='0';f.style.height=Math.ceil(e.data.height)+'px';}}});</script>`
       ].join('\n');
     };
 

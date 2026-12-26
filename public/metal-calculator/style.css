@@ -477,11 +477,39 @@ body {
   .seo-grid { grid-template-columns: 1fr; }
   .profile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 520px) {
-  .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .result-grid { grid-template-columns: 1fr; }
-  .mat-field { min-width: 100%; }
-  .mat-price-field { max-width: none; }
+@media (max-width: 560px) {
+  .container { padding: 0 10px; }
+  .panel-card { padding: 14px; }
+  .material-bar { padding: 12px 14px; gap: 10px; }
+  .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .profile-btn { padding: 9px 6px; font-size: 0.74rem; gap: 5px; }
+  .profile-btn svg { width: 28px; height: 28px; }
+  .svg-stage { height: 156px; }
+  .dims-form { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .calc-bar { grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+  .result-grid,
+  html.hide-price .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mat-field,
+  .mat-price-field { min-width: 0 !important; max-width: none !important; width: 100%; flex: 1 1 100%; }
+  .price-input-group .price-unit-select { width: 82px; flex: 0 0 82px; }
+  .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .mat-density-pill { align-self: flex-start; padding: 8px 12px; font-size: 0.8rem; }
+  html.hide-qty .calc-bar,
+  html.hide-spec .calc-bar,
+  html.hide-spec.hide-qty .calc-bar { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 360px) {
+  .dims-form,
+  .calc-bar,
+  .result-grid,
+  html.hide-price .result-grid,
+  html.hide-qty .calc-bar,
+  html.hide-spec .calc-bar,
+  html.hide-spec.hide-qty .calc-bar { grid-template-columns: 1fr; }
+  .mc-submit-btn { grid-column: auto; }
+  .price-input-group { flex-wrap: wrap; }
+  .price-input-group .mc-input { flex: 1 1 110px; min-width: 90px; }
+  .price-input-group .price-unit-select { flex: 0 0 88px; width: 88px; }
 }
 
 /* Print-only brand header */
@@ -531,7 +559,8 @@ body {
 .embed-brand-bar a:hover { opacity: 0.88; filter: none; }
 .embed-brand-bar img { width: 16px; height: 16px; border-radius: 4px; display: block !important; visibility: visible !important; }
 
-html.is-embed body { background: var(--bg); background-image: none; min-height: auto; }
+html.is-embed,
+html.is-embed body { background: var(--bg); background-image: none; min-height: auto; width: 100%; max-width: 100%; overflow-x: clip; }
 html.is-embed .site-header,
 html.is-embed .hero-header,
 html.is-embed .seo-section,
@@ -541,9 +570,19 @@ html.is-embed .kray-all-tools-nav,
 html.is-embed .kray-scroll-top-btn,
 html.is-embed .kray-mascot-widget,
 html.is-embed .btn-embed-open { display: none !important; }
-html.is-embed .main-content { padding: 12px 0; }
-html.is-embed .container { max-width: 100%; padding: 0 12px; }
+html.is-embed .main-content { padding: 8px 0; max-width: 100%; overflow-x: clip; }
+html.is-embed .container { max-width: 100%; width: 100%; padding: 0 8px; }
+html.is-embed .panel-card,
+html.is-embed .calc-grid > *,
+html.is-embed .mat-field,
+html.is-embed .calc-field,
+html.is-embed .dim-field,
+html.is-embed .table-wrap { min-width: 0; max-width: 100%; }
 html.is-embed .embed-brand-bar { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+@media (max-width: 560px) {
+  html.is-embed .container { padding: 0 4px; }
+  html.is-embed .main-content { padding: 4px 0; }
+}
 
 /* Dynamic accent tint overrides for custom embed colors */
 .svg-stage svg [stroke="#22d3ee"],
