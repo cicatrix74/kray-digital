@@ -18,6 +18,7 @@
       embedDesc: 'Налаштуйте тему, кольори та видимі блоки під дизайн вашого сайту.',
       embedLangLbl: 'Мова', btnCopyEmbed: 'Копіювати код', btnCloseEmbed: 'Закрити',
       embedCopied: 'Код вбудовування скопійовано', embedNote: 'Калькулятор металопрокату',
+      codeShort: 'Короткий (JS)', codeFull: 'Повний (iframe)',
       cfgTheme: 'Тема', cfgDark: 'Темна', cfgLight: 'Світла', cfgAccent: 'Акцентний колір', cfgBg: 'Фон', cfgAuto: '↺ Авто',
       cfgRadius: 'Радіус кутів:', cfgProf: 'Стартовий профіль', cfgMat: 'Стартовий метал', cfgCur: 'Валюта',
       cfgVis: 'Відображення блоків', cfgChkPrice: 'Ціна та вартість', cfgChkQty: 'Кількість (шт)', cfgChkSurf: 'Площа поверхні',
@@ -100,6 +101,7 @@
       embedDesc: 'Подберите тему, цвета и нужные блоки под дизайн вашего сайта.',
       embedLangLbl: 'Язык', btnCopyEmbed: 'Копировать код', btnCloseEmbed: 'Закрыть',
       embedCopied: 'Код встраивания скопирован', embedNote: 'Калькулятор металлопроката',
+      codeShort: 'Короткий (JS)', codeFull: 'Полный (iframe)',
       cfgTheme: 'Тема', cfgDark: 'Тёмная', cfgLight: 'Светлая', cfgAccent: 'Акцентный цвет', cfgBg: 'Фон', cfgAuto: '↺ Авто',
       cfgRadius: 'Радиус углов:', cfgProf: 'Стартовый профиль', cfgMat: 'Стартовый металл', cfgCur: 'Валюта',
       cfgVis: 'Видимость блоков', cfgChkPrice: 'Цена и стоимость', cfgChkQty: 'Количество (шт)', cfgChkSurf: 'Площадь поверхности',
@@ -182,6 +184,7 @@
       embedDesc: 'Match theme, colors, and visible blocks to your site.',
       embedLangLbl: 'Language', btnCopyEmbed: 'Copy code', btnCloseEmbed: 'Close',
       embedCopied: 'Embed code copied', embedNote: 'Metal Weight Calculator',
+      codeShort: 'Short (JS)', codeFull: 'Full (iframe)',
       cfgTheme: 'Theme', cfgDark: 'Dark', cfgLight: 'Light', cfgAccent: 'Accent color', cfgBg: 'Background', cfgAuto: '↺ Auto',
       cfgRadius: 'Corner radius:', cfgProf: 'Default profile', cfgMat: 'Default metal', cfgCur: 'Currency',
       cfgVis: 'Visible blocks', cfgChkPrice: 'Price & cost', cfgChkQty: 'Quantity (pcs)', cfgChkSurf: 'Surface area',
@@ -531,6 +534,8 @@
     el('profileSelectMobile')?.setAttribute('aria-label', T.typeTitle);
     setText('i18nBtnCopyEmbed', T.btnCopyEmbed);
     setText('i18nBtnCloseEmbed', T.btnCloseEmbed);
+    setText('i18nCodeShort', T.codeShort);
+    setText('i18nCodeFull', T.codeFull);
     setText('i18nPillProfiles', T.pillProfiles);
     setText('i18nPillMetals', T.pillMetals);
     setText('i18nPillStds', T.pillStds);
@@ -1274,6 +1279,7 @@
       sep: '.',
       width: '100%',
       align: 'left',
+      codeMode: 'short',
       brand: '',
       logo: '',
       price: true,
@@ -1333,7 +1339,61 @@
       return sp.toString();
     };
 
+    const buildShortQuery = (c) => {
+      const sp = new URLSearchParams();
+      const l = c.lang || 'uk';
+      if (l !== 'uk') sp.set('l', l);
+      if (c.theme === 'light') sp.set('t', 'light');
+      if (c.accent && c.accent.toLowerCase() !== '22d3ee') sp.set('a', c.accent.toLowerCase());
+      if (c.bgTrans) sp.set('bg', 'tr');
+      else if (c.bg && /^[0-9a-f]{6}$/i.test(c.bg)) sp.set('bg', c.bg.toLowerCase());
+      if (c.panel && /^[0-9a-f]{6}$/i.test(c.panel)) sp.set('pnl', c.panel.toLowerCase());
+      if (c.text && /^[0-9a-f]{6}$/i.test(c.text)) sp.set('tx', c.text.toLowerCase());
+      if (c.border && /^[0-9a-f]{6}$/i.test(c.border)) sp.set('br', c.border.toLowerCase());
+      if (c.font && c.font !== 'auto') sp.set('f', c.font);
+      if (Number(c.radius) !== 16) sp.set('r', String(c.radius));
+      if (c.compact === '1') sp.set('c', '1');
+      if (c.layout && c.layout !== 'left') sp.set('lay', c.layout);
+      if (c.profile && c.profile !== 'angle') sp.set('p', c.profile);
+      if (c.material && c.material !== 'carbon_steel') sp.set('m', c.material);
+      if (c.currency && c.currency !== 'auto') sp.set('cur', c.currency);
+      if (c.punit === 'ton') sp.set('pu', 'ton');
+      if (parseFloat(c.defprice) > 0) sp.set('dp', String(parseFloat(c.defprice)));
+      if (c.lockprice) sp.set('lp', '1');
+      if (parseFloat(c.deflen) > 0) sp.set('dl', String(parseFloat(c.deflen)));
+      if (parseInt(c.defqty, 10) >= 1) sp.set('dq', String(parseInt(c.defqty, 10)));
+      if (c.dec && c.dec !== '2') sp.set('dec', c.dec);
+      if (c.sep === ',') sp.set('sep', ',');
+      if (!c.price) sp.set('pr', '0');
+      if (!c.qty) sp.set('q', '0');
+      if (!c.surface) sp.set('sf', '0');
+      if (!c.info) sp.set('in', '0');
+      if (!c.svg) sp.set('sv', '0');
+      if (!c.spec) sp.set('sp', '0');
+      if (!c.reset) sp.set('rs', '0');
+      if (!c.density) sp.set('dn', '0');
+      if (c.profiles.length && c.profiles.length < allProfIds.length) sp.set('ps', c.profiles.join(','));
+      if (c.materials.length && c.materials.length < allMatIds.length) sp.set('ms', c.materials.join(','));
+      const cleanBrand = String(c.brand || '').trim().slice(0, 80);
+      if (cleanBrand) sp.set('b', cleanBrand);
+      const cleanLogo = sanitizeLogoUrl(c.logo);
+      if (cleanLogo) sp.set('lg', cleanLogo);
+      if (c.width && c.width !== '100%') sp.set('w', c.width);
+      if (c.align && c.align !== 'left') sp.set('al', c.align);
+      if (c.shadow && c.shadow !== 'none') sp.set('sh', c.shadow);
+      if (c.frameBorder === '1') sp.set('fb', '1');
+      if (!c.autoHeight) {
+        sp.set('ah', '0');
+        sp.set('fh', String(Math.max(320, Math.min(1800, parseInt(c.fixedHeight, 10) || 640))));
+      }
+      return sp.toString();
+    };
+
     const buildEmbedSnippet = (c) => {
+      if (c.codeMode !== 'iframe') {
+        const qs = buildShortQuery(c);
+        return `<script src="https://kraydigital.com/m.js${qs ? `?${qs}` : ''}"></script>`;
+      }
       const l = c.lang || 'uk';
       const pfx = l === 'uk' ? '' : `${l}/`;
       const pageUrl = `https://kraydigital.com/${pfx}metal-calculator/`;
@@ -1360,7 +1420,7 @@
       const ttl = l === 'ru' ? 'Калькулятор металлопроката' : (l === 'en' ? 'Metal Weight Calculator' : 'Калькулятор металопрокату');
       const allowTrans = c.bgTrans ? ' allowtransparency="true"' : '';
       const scrollAttr = c.autoHeight ? ' scrolling="no"' : '';
-      const frameLine = `<iframe id="kray-metal-calc" src="${srcUrl}" title="${ttl}" style="${styles}"${scrollAttr}${allowTrans} loading="lazy"></iframe>`;
+      const frameLine = `<iframe id="kray-metal-calc" src="${srcUrl}" title="${ttl}" style="${styles}"${scrollAttr}${allowTrans}></iframe>`;
       if (!c.autoHeight) return frameLine;
       return [
         frameLine,
@@ -1371,6 +1431,8 @@
     const syncCfgUi = () => {
       document.querySelectorAll('.cfg-preset-btn').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-preset') === embedCfg.preset));
       document.querySelectorAll('#embedLangPills .embed-lang-btn').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-elang') === embedCfg.lang));
+      document.querySelectorAll('#embedCodeModePills .embed-lang-btn').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-cmode') === embedCfg.codeMode));
+      if (embedCodeBox) embedCodeBox.rows = embedCfg.codeMode === 'iframe' ? 4 : 2;
       document.querySelectorAll('#cfgThemePills .embed-lang-btn').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-etheme') === embedCfg.theme));
       document.querySelectorAll('.cfg-swatch').forEach((s) => s.classList.toggle('is-active', s.getAttribute('data-accent') === embedCfg.accent.toLowerCase()));
       if (el('cfgAccentPicker')) el('cfgAccentPicker').value = `#${embedCfg.accent}`;
@@ -1460,6 +1522,9 @@
     });
     document.querySelectorAll('#embedLangPills .embed-lang-btn').forEach((b) => {
       b.addEventListener('click', () => { embedCfg.lang = b.getAttribute('data-elang') || 'uk'; syncEmbedSnippet(true); });
+    });
+    document.querySelectorAll('#embedCodeModePills .embed-lang-btn').forEach((b) => {
+      b.addEventListener('click', () => { embedCfg.codeMode = b.getAttribute('data-cmode') === 'iframe' ? 'iframe' : 'short'; syncEmbedSnippet(false); });
     });
     document.querySelectorAll('#cfgThemePills .embed-lang-btn').forEach((b) => {
       b.addEventListener('click', () => { embedCfg.theme = b.getAttribute('data-etheme') || 'dark'; embedCfg.preset = ''; syncEmbedSnippet(true); });

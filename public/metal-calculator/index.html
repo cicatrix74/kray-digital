@@ -65,7 +65,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=2.8">
+  <link rel="stylesheet" href="./style.css?v=2.9">
   <script>
     (function(){
       var q=new URLSearchParams(location.search);
@@ -652,7 +652,13 @@
         </div>
       </div>
 
-      <textarea id="embedCodeBox" class="embed-code-box mono" rows="4" readonly spellcheck="false" aria-label="Embed code"></textarea>
+      <div class="embed-code-bar">
+        <div class="embed-lang-pills" id="embedCodeModePills">
+          <button type="button" class="embed-lang-btn is-active" data-cmode="short" id="i18nCodeShort">Короткий (JS)</button>
+          <button type="button" class="embed-lang-btn" data-cmode="iframe" id="i18nCodeFull">Повний (iframe)</button>
+        </div>
+      </div>
+      <textarea id="embedCodeBox" class="embed-code-box mono" rows="2" readonly spellcheck="false" aria-label="Embed code"></textarea>
       <div class="embed-modal-actions">
         <button type="button" class="mc-submit-btn" id="btnCopyEmbed">
           <span id="i18nBtnCopyEmbed">Копіювати код</span>
@@ -672,6 +678,6 @@
       });
     }
   </script>
-  <script defer src="./app.js?v=2.12"></script>
+  <script defer src="./app.js?v=2.14"></script>
 </body>
 </html>
