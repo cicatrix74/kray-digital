@@ -1464,8 +1464,13 @@ export async function onRequest(context) {
     const todaySched = parseDaySchedule(group, false, yasno, dtekMirror);
     const tomorrowSched = parseDaySchedule(group, true, yasno, dtekMirror);
     const todayStr = toKyivDateStr(new Date());
-    const matrixSig = `${todaySched.status}|${JSON.stringify(todayMatrix)}`;
-    if (!globalThis.__dailyScheduleTracker || globalThis.__dailyScheduleTracker.date !== todayStr) {
+    const sortedGroups = [...activeGroups].sort((a, b) => Number(a) - Number(b));
+    const hasRealMatrixData = sortedGroups.some((sub) => {
+      const hrs = todayMatrix[sub];
+      return Array.isArray(hrs) && hrs.some((st) => st && st !== 'neutral' && st !== 'unknown');
+    });
+    const matrixSig = `v2|${JSON.stringify(sortedGroups.map((sub) => [sub, todayMatrix[sub] || []]))}`;
+    if (!globalThis.__dailyScheduleTracker || globalThis.__dailyScheduleTracker.date !== todayStr || !String(globalThis.__dailyScheduleTracker.sig || '').startsWith('v2|')) {
       globalThis.__dailyScheduleTracker = { date: todayStr, sig: '', count: 0, lastChangeAt: '' };
     }
     if (typeof caches !== 'undefined' && caches.default) {
@@ -1473,7 +1478,7 @@ export async function onRequest(context) {
         const hit = await caches.default.match(`https://internal.kray-digital.cache/daily-sched-${todayStr}`);
         if (hit) {
           const saved = await hit.json();
-          if (saved && saved.date === todayStr && typeof saved.count === 'number') {
+          if (saved && saved.date === todayStr && String(saved.sig || '').startsWith('v2|') && typeof saved.count === 'number') {
             if (saved.count > globalThis.__dailyScheduleTracker.count || (!globalThis.__dailyScheduleTracker.sig && saved.sig)) {
               globalThis.__dailyScheduleTracker = saved;
             }
@@ -1483,7 +1488,7 @@ export async function onRequest(context) {
     }
     if (!globalThis.__dailyScheduleTracker.sig && (d1Db || sheetsUrl)) {
       const sheetSaved = await fetchFromGoogleSheetsCF({ type: 'outage', date: todayStr });
-      if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && (sheetSaved.count > 0 || sheetSaved.sig)) {
+      if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && String(sheetSaved.sig || '').startsWith('v2|')) {
         globalThis.__dailyScheduleTracker = {
           date: todayStr,
           sig: String(sheetSaved.sig || ''),
@@ -1492,10 +1497,10 @@ export async function onRequest(context) {
         };
       }
     }
-    if (todaySched.status !== 'WaitingForSchedule') {
+    if (hasRealMatrixData) {
       let schedChanged = false;
-      if (!globalThis.__dailyScheduleTracker.sig) {
-        globalThis.__dailyScheduleTracker.sig = matrixSig;
+      if (!globalThis.__dailyScheduleTracker.sig || !String(globalThis.__dailyScheduleTracker.sig).startsWith('v2|')) {
+        globalThis.__dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0, lastChangeAt: '' };
         schedChanged = true;
       } else if (globalThis.__dailyScheduleTracker.sig !== matrixSig) {
         globalThis.__dailyScheduleTracker.sig = matrixSig;
