@@ -1091,14 +1091,13 @@
       saveHistory();
       renderHistory();
     });
+    let activeEmbedBrand = '';
     el('btnPrintPdf')?.addEventListener('click', () => {
       const now = new Date();
       const loc = LANG === 'en' ? 'en-GB' : (LANG === 'ru' ? 'ru-RU' : 'uk-UA');
       setText('printBrandDate', `${now.toLocaleDateString(loc)} ${now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}`);
       if (document.documentElement.classList.contains('is-embed')) {
-        const bp = new URLSearchParams(window.location.search);
-        const bn = String(bp.get('brand') || '').trim().slice(0, 80);
-        document.title = bn || T.printSub;
+        document.title = activeEmbedBrand || T.printSub;
       }
       window.print();
     });
@@ -1123,17 +1122,25 @@
       }
     };
     const embedParams = isEmbed ? new URLSearchParams(window.location.search) : null;
-    const embedBrandName = embedParams ? String(embedParams.get('brand') || '').trim().slice(0, 80) : '';
-    const embedLogoUrl = embedParams ? sanitizeLogoUrl(embedParams.get('logo')) : '';
-    const applyEmbedPrintBrand = () => {
+    const explicitBrandName = embedParams ? String(embedParams.get('brand') || '').trim().slice(0, 80) : '';
+    const explicitLogoUrl = embedParams ? sanitizeLogoUrl(embedParams.get('logo')) : '';
+    activeEmbedBrand = explicitBrandName;
+    let activeEmbedLogo = explicitLogoUrl;
+    const applyEmbedPrintBrand = (brandVal, logoVal) => {
       if (!isEmbed) return;
       const rootEl = document.documentElement;
       const imgEl = el('printBrandImg');
       const nameEl = el('printBrandName');
+      const cleanBrand = String(brandVal || '').trim().slice(0, 80);
+      const cleanLogo = sanitizeLogoUrl(logoVal);
+      activeEmbedBrand = cleanBrand;
+      activeEmbedLogo = cleanLogo;
       // Never leak Kray Digital logo/name in embedded PDF
       if (imgEl) {
+        imgEl.onload = null;
+        imgEl.onerror = null;
         imgEl.removeAttribute('src');
-        imgEl.alt = embedBrandName || '';
+        imgEl.alt = cleanBrand;
         imgEl.hidden = true;
       }
       if (nameEl) {
@@ -1141,27 +1148,37 @@
         nameEl.hidden = true;
       }
       rootEl.classList.remove('has-custom-print-brand');
-      let hasBrand = Boolean(embedBrandName);
-      if (embedBrandName && nameEl) {
-        nameEl.textContent = embedBrandName;
+      const hasBrand = Boolean(cleanBrand);
+      if (hasBrand && nameEl) {
+        nameEl.textContent = cleanBrand;
         nameEl.hidden = false;
       }
-      if (embedLogoUrl && imgEl) {
+      if (cleanLogo && imgEl) {
         imgEl.onerror = () => {
           imgEl.hidden = true;
           imgEl.removeAttribute('src');
           if (!hasBrand) rootEl.classList.remove('has-custom-print-brand');
         };
-        imgEl.src = embedLogoUrl;
+        imgEl.src = cleanLogo;
         imgEl.hidden = false;
         rootEl.classList.add('has-custom-print-brand');
       } else if (hasBrand) {
         rootEl.classList.add('has-custom-print-brand');
       }
-      document.title = embedBrandName || T.printSub;
+      document.title = cleanBrand || T.printSub;
     };
     if (isEmbed) {
-      applyEmbedPrintBrand();
+      applyEmbedPrintBrand(explicitBrandName, explicitLogoUrl);
+      if (window.parent && window.parent !== window && (!explicitBrandName || !explicitLogoUrl)) {
+        window.addEventListener('message', (e) => {
+          if (e.source !== window.parent || !e.data || e.data.type !== 'kray-metal-calc-brand') return;
+          const nextBrand = explicitBrandName || String(e.data.brand || '').trim().slice(0, 80);
+          const nextLogo = explicitLogoUrl || sanitizeLogoUrl(e.data.logo);
+          if (nextBrand !== activeEmbedBrand || nextLogo !== activeEmbedLogo) {
+            applyEmbedPrintBrand(nextBrand, nextLogo);
+          }
+        });
+      }
     }
     let embedHeightRaf = 0;
     const postEmbedHeight = () => {
@@ -1331,7 +1348,7 @@
       if (!c.autoHeight) return frameLine;
       return [
         frameLine,
-        `<script>window.addEventListener('message',function(e){var f=document.getElementById('kray-metal-calc');if(f&&e.source&&e.source===f.contentWindow&&e.data&&e.data.type==='kray-metal-calc-height'&&e.data.height>280&&isFinite(e.data.height)){f.style.minHeight='0';f.style.height=Math.ceil(e.data.height)+'px';}});</script>`
+        `<script>(function(){var f=document.getElementById('kray-metal-calc'),s=0;window.addEventListener('message',function(e){if(!f)f=document.getElementById('kray-metal-calc');if(f&&e.source&&e.source===f.contentWindow&&e.data&&e.data.type==='kray-metal-calc-height'&&e.data.height>280&&isFinite(e.data.height)){f.style.minHeight='0';f.style.height=Math.ceil(e.data.height)+'px';if(!s){s=1;var l=document.querySelector('img.custom-logo,a.custom-logo-link img,.site-logo img,.logo img,[class*=logo] img')||document.querySelector('header img'),m=document.querySelector('meta[property="og:site_name"]'),r=l&&(l.currentSrc||l.getAttribute('src')||'')||'',d=l&&(l.getAttribute('data-src')||'')||'',u=/^data:/i.test(r)?d:(r||d),n=(m&&m.content||'').trim()||location.hostname.replace(/^www\\./,''),o='*';try{if(u)u=new URL(u,location.href).href;o=new URL(f.src).origin;}catch(x){}if(!/^https?:\\/\\//i.test(u))u='';if(u||n)f.contentWindow.postMessage({type:'kray-metal-calc-brand',brand:n,logo:u},o);}}});})();</script>`
       ].join('\n');
     };
 
