@@ -545,7 +545,20 @@
     document.getElementById('prefRegion').value = prefs.pinnedRegion || '';
     document.getElementById('prefNightMap').checked = Boolean(prefs.nightMap);
     document.getElementById('prefProvider').value = prefs.svitloProvider || 'dtek_dnipro';
-    document.getElementById('prefGroup').value = prefs.svitloGroup || '';
+    const prefGroupEl = document.getElementById('prefGroup');
+    if (prefGroupEl) {
+      prefGroupEl.querySelectorAll('option[data-legacy="1"]').forEach((o) => o.remove());
+      const savedGroup = String(prefs.svitloGroup || '').trim();
+      if (savedGroup && !Array.from(prefGroupEl.options).some((o) => o.value === savedGroup)) {
+        const legacyOpt = document.createElement('option');
+        legacyOpt.value = savedGroup;
+        legacyOpt.dataset.legacy = '1';
+        const oldLbl = LANG === 'en' ? 'old' : (LANG === 'ru' ? 'старая' : 'стара');
+        legacyOpt.textContent = `${savedGroup} (${oldLbl})`;
+        prefGroupEl.appendChild(legacyOpt);
+      }
+      prefGroupEl.value = savedGroup;
+    }
     document.getElementById('prefStreet').value = prefs.svitloStreet || '';
     document.getElementById('prefBuilding').value = prefs.svitloBuilding || '';
 
