@@ -3374,7 +3374,8 @@ function deduplicateAddressResults(items) {
   }
 
   if (pathname.endsWith('/region-threats')) {
-    const region = String(url.searchParams.get('region') || 'Дніпропетровська область').trim();
+    const rawRegion = String(url.searchParams.get('region') || 'Дніпропетровська область').trim();
+    const region = rawRegion === 'АР Крим' ? 'Автономна Республіка Крим' : (rawRegion === 'Севастополь' ? 'м. Севастополь' : rawRegion);
     const includeSummaries = url.searchParams.get('posts') === '1';
     const channels = REGION_CHAT_FEEDS_CF[region] || DEFAULT_CHAT_FEEDS_CF;
     const now = Date.now();
@@ -3471,7 +3472,7 @@ function deduplicateAddressResults(items) {
 
     // Build copyright-free, slang-free structured summaries filtered to the selected region
     const isDefaultFeed = !Object.prototype.hasOwnProperty.call(REGION_CHAT_FEEDS_CF, region);
-    const regionShort = region.replace(' область', '').replace(/^м\.\s*/, '').trim().toLowerCase();
+    const regionShort = region.replace(' область', '').replace('Автономна Республіка ', '').replace(/^м\.\s*/, '').trim().toLowerCase();
     const matchesSelectedRegion = (it) => {
       if (it.oblast === region) return true;
       if (isDefaultFeed) return false;

@@ -4617,7 +4617,7 @@
     'Херсон': 'Херсонська область',
     'Донецьк': 'Донецька область',
     'Луганськ': 'Луганська область',
-    'Сімферополь': 'АР Крим'
+    'Сімферополь': 'Автономна Республіка Крим'
   };
 
   let activeChatRegion = 'Дніпропетровська область';
@@ -4957,9 +4957,18 @@
     return lang === 'en' ? entry.en : (lang === 'ru' ? entry.ru : entry.uk);
   }
 
+  function normalizeRegionKey(reg) {
+    if (reg === 'АР Крим') return 'Автономна Республіка Крим';
+    if (reg === 'Севастополь') return 'м. Севастополь';
+    return reg;
+  }
+
   function renderSummaryStatusBanner(region) {
-    const info = latestAlerts && latestAlerts.regions ? latestAlerts.regions[region] : null;
-    const status = info ? info.status : 'green';
+    const regKey = normalizeRegionKey(region);
+    const info = latestAlerts && latestAlerts.regions
+      ? (latestAlerts.regions[regKey] || latestAlerts.regions[region] || null)
+      : null;
+    const status = info ? (info.status || (info.alertNow ? 'red' : 'green')) : 'green';
     const isEn = lang === 'en';
     const isRu = lang === 'ru';
     let cls = 'is-green';
@@ -4984,11 +4993,12 @@
     if (!feedEl || !channelsEl) return;
 
     const isOpen = forceIncludePosts === true || Boolean(chatCardEl && chatCardEl.classList.contains('is-open'));
-    activeChatRegion = region;
-    if (badgeEl) badgeEl.textContent = region;
+    const regKey = normalizeRegionKey(region);
+    activeChatRegion = regKey;
+    if (badgeEl) badgeEl.textContent = regKey === 'Автономна Республіка Крим' ? 'АР Крим' : regKey;
     const launcherBadgeEl = document.getElementById('regionChatLauncherBadge');
-    if (launcherBadgeEl) launcherBadgeEl.textContent = region.replace(' область', '');
-    if (selectEl && selectEl.value !== region) selectEl.value = region;
+    if (launcherBadgeEl) launcherBadgeEl.textContent = regKey.replace(' область', '').replace('Автономна Республіка Крим', 'АР Крим');
+    if (selectEl && selectEl.value !== regKey) selectEl.value = regKey;
 
     try {
       const resp = await fetch(`/api/region-threats?region=${encodeURIComponent(region)}&posts=${isOpen ? '1' : '0'}`);
@@ -5136,7 +5146,10 @@
     });
 
     selectEl.innerHTML = regionOptions
-      .map((reg) => `<option value="${escapeHtml(reg)}">${escapeHtml(reg)}</option>`)
+      .map((reg) => {
+        const display = reg === 'Автономна Республіка Крим' ? 'АР Крим' : reg;
+        return `<option value="${escapeHtml(reg)}">${escapeHtml(display)}</option>`;
+      })
       .join('');
 
     selectEl.addEventListener('change', () => {
