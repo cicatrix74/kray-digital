@@ -5058,9 +5058,11 @@
           <article class="region-chat-post region-summary-card is-kind-${escapeHtml(kind)}" data-nosnippet>
             <div class="region-chat-post-meta region-summary-head">
               <span class="region-summary-kind">${iconSvg}<span>${escapeHtml(getSummaryKindLabel(kind))}</span>${countBadge}</span>
-              <span class="region-chat-post-time">${escapeHtml(formatChatTime(s.publishedAt))}</span>
             </div>
             <div class="region-summary-loc">${escapeHtml(s.label || region.replace(' область', ''))}${escapeHtml(orbitTag)}</div>
+            <div class="region-summary-foot">
+              <span class="region-chat-post-time">${escapeHtml(formatChatTime(s.publishedAt))}</span>
+            </div>
           </article>`;
         })
         .join('');

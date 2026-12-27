@@ -2987,6 +2987,14 @@ body.kray-map-fullscreen .main-content {
   color: #cbd5e1;
   line-height: 1.35;
 }
+.region-summary-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #94a3b8;
+}
 
 body.kray-legend-bubble-open .region-chat-launcher {
   z-index: 9990;

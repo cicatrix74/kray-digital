@@ -2601,6 +2601,7 @@ function deduplicateAddressResults(items) {
 
     const postKind = detectThreatKindCF(fullLower);
     if (!postKind) return [];
+    const fallbackKind = postKind === 'jet_drone' ? 'drone' : (postKind === 'jet_kab' ? 'kab' : postKind);
 
     const segments = cleanText
       .split(/\n+|(?=[•▪️⚡🚀🛸💣💥🛡️])/)
@@ -2612,7 +2613,7 @@ function deduplicateAddressResults(items) {
     lines.forEach((seg, segIdx) => {
       const lower = seg.toLowerCase();
       if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб') && !lower.includes('вибух') && !lower.includes('ппо')) return;
-      const kind = detectThreatKindCF(lower) || postKind;
+      const kind = detectThreatKindCF(lower) || fallbackKind;
 
       const matched = [];
       const maskedLower = lower
@@ -3468,7 +3469,15 @@ function deduplicateAddressResults(items) {
       if (items.length) parsedThreats.push(...items);
     });
 
-    // Build copyright-free, slang-free structured summaries (no verbatim third-party text, URLs, or handles)
+    // Build copyright-free, slang-free structured summaries filtered to the selected region
+    const isDefaultFeed = !Object.prototype.hasOwnProperty.call(REGION_CHAT_FEEDS_CF, region);
+    const regionShort = region.replace(' область', '').replace(/^м\.\s*/, '').trim().toLowerCase();
+    const matchesSelectedRegion = (it) => {
+      if (it.oblast === region) return true;
+      if (isDefaultFeed) return false;
+      const lbl = String(it.label || '').toLowerCase();
+      return Boolean(regionShort && lbl.includes(regionShort));
+    };
     const sumCutoffMs = now - 3 * 60 * 60 * 1000;
     const sumSeenKeys = new Set();
     const sumClearBuckets = new Set();
@@ -3492,7 +3501,7 @@ function deduplicateAddressResults(items) {
         cutoffMs: sumCutoffMs,
         now,
         skipAlertFilter: true
-      });
+      }).filter(matchesSelectedRegion);
       if (items.length) {
         items.forEach((it) => {
           summaries.push({
@@ -3506,7 +3515,10 @@ function deduplicateAddressResults(items) {
             publishedAt: p.publishedAt
           });
         });
-      } else if (/(?:відбій|чисто|небо\s+чисте|нуль\s+загроз|загроз\s+нема|без\s+загроз|спокійно)/i.test(p.text)) {
+      } else if (
+        (!isDefaultFeed || String(p.text || '').toLowerCase().includes(regionShort)) &&
+        /(?:відбій|чисто|небо\s+чисте|нуль\s+загроз|загроз\s+нема|без\s+загроз|спокійно)/i.test(p.text)
+      ) {
         const bKey = Math.floor(pubMs / 300000);
         if (!sumClearBuckets.has(bKey)) {
           sumClearBuckets.add(bKey);
