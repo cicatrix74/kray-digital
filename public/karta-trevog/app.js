@@ -4917,6 +4917,8 @@
 
   function sanitizeChatText(raw) {
     if (!raw || hasBankCardNumber(raw)) return '';
+    if (/(?:казино|1xbet|favbet|cosmolot|pin[\s-]?up|ставки|фріспін|фриспин|крипт\p{L}*|usdt|binance|розіграш|розыгрыш|заробіток|заработок|реклам[аиу]|монобанк|приват24|банка\s+моно|send\.monobank)/iu.test(String(raw))) return '';
+    if (/(?:^|[^\p{L}])(?:ху[йяеёию]|пизд|блят|бляд|єбат|ебат|ебан|їбат|сука|нахуй|заєбал|заебал|підар|пидар)(?:[^\p{L}]|$)/iu.test(String(raw))) return '';
     const lines = String(raw)
       .split(/\r?\n/)
       .map((line) => {
@@ -4934,13 +4936,15 @@
     return lines.join('\n').trim();
   }
 
-  async function loadRegionThreats(region) {
+  async function loadRegionThreats(region, forceIncludePosts) {
     const channelsEl = document.getElementById('regionChatChannels');
     const feedEl = document.getElementById('regionChatFeed');
     const badgeEl = document.getElementById('regionChatBadge');
     const selectEl = document.getElementById('regionChatSelect');
+    const chatCardEl = document.getElementById('regionChatCard');
     if (!feedEl || !channelsEl) return;
 
+    const isOpen = forceIncludePosts === true || Boolean(chatCardEl && chatCardEl.classList.contains('is-open'));
     activeChatRegion = region;
     if (badgeEl) badgeEl.textContent = region;
     const launcherBadgeEl = document.getElementById('regionChatLauncherBadge');
@@ -4948,13 +4952,9 @@
     if (selectEl && selectEl.value !== region) selectEl.value = region;
 
     try {
-      const resp = await fetch(`/api/region-threats?region=${encodeURIComponent(region)}`);
+      const resp = await fetch(`/api/region-threats?region=${encodeURIComponent(region)}&posts=${isOpen ? '1' : '0'}`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      const rawPosts = Array.isArray(data.posts) ? data.posts : [];
-      const posts = rawPosts
-        .map((p) => ({ ...p, cleanText: sanitizeChatText(p && p.text) }))
-        .filter((p) => p.cleanText.length > 0);
       chatThreats = Array.isArray(data.threats) ? data.threats : [];
       renderMapAndList();
       renderThreats();
@@ -4962,44 +4962,53 @@
       channelsEl.innerHTML = '';
       channelsEl.hidden = true;
 
-      if (!posts.length) {
-        feedEl.innerHTML = '<div class="loading-placeholder">Наразі немає свіжих повідомлень у цьому регіоні.</div>';
-        return;
-      }
-
-      const makePostKey = (p) => `${p.publishedAt || ''}|${p.cleanText.slice(0, 60)}`;
-      const newestKey = makePostKey(posts[0]);
+      // Track unread badge & alert chime from lightweight metadata keys even while chat is closed
+      const metaKeys = Array.isArray(data.postKeys) ? data.postKeys : [];
+      const newestKey = String(data.latestPostTs || metaKeys[0] || '');
       const prevKey = lastKnownPostKeyByRegion[region];
       const knownSet = seenPostKeysByRegion[region];
-      if (!knownSet) {
-        seenPostKeysByRegion[region] = new Set(posts.map(makePostKey));
-      } else {
-        let added = 0;
-        posts.forEach((p) => {
-          const k = makePostKey(p);
-          if (!knownSet.has(k)) {
-            knownSet.add(k);
-            added += 1;
-          }
-        });
-        if (added > 0) {
-          const chatCardEl = document.getElementById('regionChatCard');
-          const isOpen = Boolean(chatCardEl && chatCardEl.classList.contains('is-open'));
-          if (!isOpen) {
+      if (metaKeys.length) {
+        if (!knownSet) {
+          seenPostKeysByRegion[region] = new Set(metaKeys);
+        } else {
+          let added = 0;
+          metaKeys.forEach((k) => {
+            if (!knownSet.has(k)) {
+              knownSet.add(k);
+              added += 1;
+            }
+          });
+          if (added > 0 && !isOpen) {
             sessionUnreadCount += added;
             updateRadarUnreadBadge();
           }
         }
       }
-      if (prevKey && prevKey !== newestKey) {
+      if (newestKey && prevKey && prevKey !== newestKey) {
         playChatNotifySound();
       }
-      lastKnownPostKeyByRegion[region] = newestKey;
+      if (newestKey) lastKnownPostKeyByRegion[region] = newestKey;
+
+      // Never inject third-party Telegram post text into the DOM while the popup is closed
+      if (!isOpen) {
+        feedEl.innerHTML = '';
+        return;
+      }
+
+      const rawPosts = Array.isArray(data.posts) ? data.posts : [];
+      const posts = rawPosts
+        .map((p) => ({ ...p, cleanText: sanitizeChatText(p && p.text) }))
+        .filter((p) => p.cleanText.length > 0);
+
+      if (!posts.length) {
+        feedEl.innerHTML = '<div class="loading-placeholder">Наразі немає свіжих повідомлень у цьому регіоні.</div>';
+        return;
+      }
 
       feedEl.innerHTML = posts
         .map(
           (p) => `
-          <article class="region-chat-post">
+          <article class="region-chat-post" data-nosnippet>
             <div class="region-chat-post-meta">
               <span class="region-chat-post-time">${escapeHtml(formatChatTime(p.publishedAt))}</span>
             </div>
@@ -5009,7 +5018,9 @@
         .join('');
     } catch (err) {
       console.error('Failed to load regional threats chat:', err);
-      feedEl.innerHTML = '<div class="loading-placeholder">Не вдалося завантажити повідомлення регіонального чату.</div>';
+      if (isOpen) {
+        feedEl.innerHTML = '<div class="loading-placeholder">Не вдалося завантажити повідомлення регіонального чату.</div>';
+      }
     }
   }
 
@@ -5037,6 +5048,7 @@
 
     const setChatOpen = (open) => {
       if (!chatCardEl || !btnToggle) return;
+      const feedEl = document.getElementById('regionChatFeed');
       chatCardEl.classList.toggle('is-open', open);
       chatCardEl.setAttribute('aria-hidden', String(!open));
       chatCardEl.inert = !open;
@@ -5045,6 +5057,10 @@
       if (open) {
         sessionUnreadCount = 0;
         updateRadarUnreadBadge();
+        if (feedEl) feedEl.innerHTML = '<div class="loading-placeholder">Завантаження повідомлень…</div>';
+        loadRegionThreats(activeChatRegion || 'Дніпропетровська область', true);
+      } else if (feedEl) {
+        feedEl.innerHTML = '';
       }
     };
 

@@ -24,5 +24,6 @@ Disallow: /en/svitlo-dnipro/
 
 User-agent: *
 Allow: /
+Disallow: /api/
 
 Sitemap: https://kraydigital.com/sitemap.xml

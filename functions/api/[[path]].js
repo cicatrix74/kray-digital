@@ -3374,11 +3374,43 @@ function deduplicateAddressResults(items) {
 
   if (pathname.endsWith('/region-threats')) {
     const region = String(url.searchParams.get('region') || 'Дніпропетровська область').trim();
+    const includePosts = url.searchParams.get('posts') === '1';
     const channels = REGION_CHAT_FEEDS_CF[region] || DEFAULT_CHAT_FEEDS_CF;
     const now = Date.now();
+    const chatApiHeaders = {
+      ...corsHeaders,
+      'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet',
+      'Cache-Control': 'private, no-store',
+    };
+    const isUnsafeChatPostCF = (txt) => {
+      if (!txt) return true;
+      if (/(?<!\d)\d{4}(?:[\s\u00A0\-–—.]?\d{4}){3}(?!\d)|(?<!\d)\d{4}[\s\u00A0\-–—.]\d{4}[\s\u00A0\-–—.]\*{4}[\s\u00A0\-–—.]\d{4}(?!\d)/.test(txt)) return true;
+      if (/(?:казино|1xbet|favbet|cosmolot|pin[\s-]?up|ставки|фріспін|фриспин|крипт\p{L}*|usdt|binance|розіграш|розыгрыш|заробіток|заработок|реклам[аиу]|монобанк|приват24|банка\s+моно|send\.monobank)/iu.test(txt)) return true;
+      if (/(?:^|[^\p{L}])(?:ху[йяеёию]|пизд|блят|бляд|єбат|ебат|ебан|їбат|сука|нахуй|заєбал|заебал|підар|пидар)(?:[^\p{L}]|$)/iu.test(txt)) return true;
+      return false;
+    };
+    const buildRegionResponse = (entry) => {
+      const safePosts = (entry.posts || []).filter((p) => !isUnsafeChatPostCF(p && p.text));
+      const postKeys = safePosts.map((p) => `${p.publishedAt || ''}|${String(p.text || '').length}`);
+      const latestPostTs = safePosts[0] ? String(safePosts[0].publishedAt || '') : '';
+      const payload = {
+        success: true,
+        region,
+        threats: entry.threats || [],
+        postCount: safePosts.length,
+        latestPostTs,
+        postKeys,
+      };
+      if (includePosts) {
+        payload.channels = entry.channels || [];
+        payload.posts = safePosts;
+      }
+      return new Response(JSON.stringify(payload), { headers: chatApiHeaders });
+    };
+
     const cached = regionFeedCacheCF[region];
     if (cached && now - cached.ts < 60000) {
-      return new Response(JSON.stringify({ success: true, region, channels: cached.channels, posts: cached.posts, threats: cached.threats }), { headers: corsHeaders });
+      return buildRegionResponse(cached);
     }
 
     const enrichedChannels = channels.map((ch) => ({ handle: ch.handle, label: ch.label, title: ch.label, avatar: '' }));
@@ -3443,7 +3475,7 @@ function deduplicateAddressResults(items) {
       if (items.length) parsedThreats.push(...items);
     });
     regionFeedCacheCF[region] = { ts: now, channels: enrichedChannels, posts, threats: parsedThreats };
-    return new Response(JSON.stringify({ success: true, region, channels: enrichedChannels, posts, threats: parsedThreats }), { headers: corsHeaders });
+    return buildRegionResponse(regionFeedCacheCF[region]);
   }
 
   if (pathname.endsWith('/frontline')) {
