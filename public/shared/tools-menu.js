@@ -920,7 +920,7 @@
 
     // Bottom mascot holding "Order Website" sign (desktop only, excluded on home/outages/alerts)
     const lowerPath = String(basePath || currentPath || '').toLowerCase();
-    const isExcludedPage = lowerPath === '/' || lowerPath.includes('grafiki-vidkluchen') || lowerPath.includes('svitlo-dnipro') || lowerPath.includes('karta-trevog') || lowerPath.includes('video-editor');
+    const isExcludedPage = lowerPath === '/' || lowerPath.includes('grafiki-vidkluchen') || lowerPath.includes('svitlo-dnipro') || lowerPath.includes('karta-trevog');
     if (!isExcludedPage && window.innerWidth > 768) {
       const mascot = document.createElement('div');
       mascot.className = 'kray-mascot-widget';
