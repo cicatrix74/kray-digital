@@ -2934,6 +2934,60 @@ body.kray-map-fullscreen .main-content {
   word-break: break-word;
 }
 
+.region-summary-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+}
+.region-summary-status.is-red { border-color: rgba(239, 68, 68, 0.45); background: rgba(127, 29, 29, 0.28); color: #fecaca; }
+.region-summary-status.is-yellow { border-color: rgba(234, 179, 8, 0.45); background: rgba(113, 63, 18, 0.28); color: #fef08a; }
+.region-summary-status.is-green { border-color: rgba(34, 197, 94, 0.42); background: rgba(20, 83, 45, 0.25); color: #bbf7d0; }
+
+.region-summary-card { padding: 10px 12px; border-left: 3px solid #38bdf8; }
+.region-summary-card.is-kind-drone { border-left-color: #facc15; }
+.region-summary-card.is-kind-jet_drone { border-left-color: #ef4444; }
+.region-summary-card.is-kind-missile { border-left-color: #f97316; }
+.region-summary-card.is-kind-ballistic { border-left-color: #f87171; }
+.region-summary-card.is-kind-kab, .region-summary-card.is-kind-jet_kab { border-left-color: #a855f7; }
+.region-summary-card.is-kind-banderol { border-left-color: #22c55e; }
+.region-summary-card.is-kind-recon { border-left-color: #38bdf8; }
+.region-summary-card.is-kind-ppo { border-left-color: #10b981; }
+.region-summary-card.is-kind-explosion { border-left-color: #fb7185; }
+.region-summary-card.is-kind-all_clear { border-left-color: #22c55e; opacity: 0.9; }
+
+.region-summary-head { margin-bottom: 4px; }
+.region-summary-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+.region-summary-kind svg { width: 15px; height: 15px; flex-shrink: 0; }
+.region-summary-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.region-summary-loc {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+  line-height: 1.35;
+}
+
 body.kray-legend-bubble-open .region-chat-launcher {
   z-index: 9990;
 }

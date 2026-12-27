@@ -4938,6 +4938,43 @@
     return lines.join('\n').trim();
   }
 
+  const SUMMARY_KIND_LABELS = {
+    drone: { uk: 'БПЛА (Shahed)', ru: 'БПЛА (Шахед)', en: 'UAV (Shahed)' },
+    jet_drone: { uk: 'Реактивний БПЛА', ru: 'Реактивный БПЛА', en: 'Jet UAV' },
+    missile: { uk: 'Крилата ракета', ru: 'Крылатая ракета', en: 'Cruise missile' },
+    ballistic: { uk: 'Балістична загроза', ru: 'Баллистическая угроза', en: 'Ballistic threat' },
+    banderol: { uk: 'БПЛА «Бандероль»', ru: 'БПЛА «Бандероль»', en: 'Banderol UAV' },
+    kab: { uk: 'КАБ', ru: 'КАБ', en: 'Guided bomb (KAB)' },
+    jet_kab: { uk: 'Реактивний КАБ', ru: 'Реактивный КАБ', en: 'Jet KAB' },
+    recon: { uk: 'Розвідувальний БПЛА', ru: 'Разведывательный БПЛА', en: 'Recon UAV' },
+    ppo: { uk: 'Робота ППО', ru: 'Работа ПВО', en: 'Air defense active' },
+    explosion: { uk: 'Повідомлення про вибух', ru: 'Сообщение о взрыве', en: 'Explosion report' },
+    all_clear: { uk: 'Спокійно / чисто', ru: 'Спокойно / чисто', en: 'Area clear' },
+  };
+
+  function getSummaryKindLabel(kind) {
+    const entry = SUMMARY_KIND_LABELS[kind] || { uk: 'Оперативне зведення', ru: 'Оперативная сводка', en: 'Live update' };
+    return lang === 'en' ? entry.en : (lang === 'ru' ? entry.ru : entry.uk);
+  }
+
+  function renderSummaryStatusBanner(region) {
+    const info = latestAlerts && latestAlerts.regions ? latestAlerts.regions[region] : null;
+    const status = info ? info.status : 'green';
+    const isEn = lang === 'en';
+    const isRu = lang === 'ru';
+    let cls = 'is-green';
+    let txt = isEn ? 'No air raid alert' : (isRu ? 'Тревоги нет' : 'Тривоги немає');
+    let dot = '🟢';
+    if (status === 'red') {
+      cls = 'is-red'; dot = '🔴';
+      txt = isEn ? 'Air raid alert active' : (isRu ? 'Воздушная тревога' : 'Повітряна тривога');
+    } else if (status === 'yellow' || status === 'partial') {
+      cls = 'is-yellow'; dot = '🟡';
+      txt = isEn ? 'Partial alert (districts)' : (isRu ? 'Частичная тревога (районы)' : 'Часткова тривога (райони)');
+    }
+    return `<div class="region-summary-status ${cls}"><span>${dot}</span><span>${escapeHtml(txt)}</span></div>`;
+  }
+
   async function loadRegionThreats(region, forceIncludePosts) {
     const channelsEl = document.getElementById('regionChatChannels');
     const feedEl = document.getElementById('regionChatFeed');
@@ -4991,37 +5028,46 @@
       }
       if (newestKey) lastKnownPostKeyByRegion[region] = newestKey;
 
-      // Never inject third-party Telegram post text into the DOM while the popup is closed
+      // Keep DOM empty while the popup is closed
       if (!isOpen) {
         feedEl.innerHTML = '';
         return;
       }
 
-      const rawPosts = Array.isArray(data.posts) ? data.posts : [];
-      const posts = rawPosts
-        .map((p) => ({ ...p, cleanText: sanitizeChatText(p && p.text) }))
-        .filter((p) => p.cleanText.length > 0);
-
-      if (!posts.length) {
-        feedEl.innerHTML = '<div class="loading-placeholder">Наразі немає свіжих повідомлень у цьому регіоні.</div>';
+      const statusHtml = renderSummaryStatusBanner(region);
+      const summaries = Array.isArray(data.summaries) ? data.summaries : [];
+      if (!summaries.length) {
+        const emptyTxt = lang === 'en'
+          ? 'No active structured updates in the last 3 hours.'
+          : (lang === 'ru' ? 'За последние 3 часа новых оперативных сводок нет.' : 'За останні 3 години нових оперативних зведень немає.');
+        feedEl.innerHTML = `${statusHtml}<div class="loading-placeholder">${escapeHtml(emptyTxt)}</div>`;
         return;
       }
 
-      feedEl.innerHTML = posts
-        .map(
-          (p) => `
-          <article class="region-chat-post" data-nosnippet>
-            <div class="region-chat-post-meta">
-              <span class="region-chat-post-time">${escapeHtml(formatChatTime(p.publishedAt))}</span>
+      const cntUnit = lang === 'en' ? 'x' : (lang === 'ru' ? ' ед.' : ' од.');
+      const orbitTxt = lang === 'en' ? 'circling' : (lang === 'ru' ? 'маневрирует' : 'кружляє');
+      feedEl.innerHTML = statusHtml + summaries
+        .map((s) => {
+          const kind = String(s.kind || 'drone');
+          const iconSvg = (kind !== 'all_clear' && typeof window.getThreatIconSvg === 'function')
+            ? window.getThreatIconSvg(kind, 16, '', true)
+            : '<span aria-hidden="true">✅</span>';
+          const countBadge = s.count > 1 ? `<span class="region-summary-count">${escapeHtml(String(s.count))}${cntUnit}</span>` : '';
+          const orbitTag = s.orbit ? ` · ${orbitTxt}` : '';
+          return `
+          <article class="region-chat-post region-summary-card is-kind-${escapeHtml(kind)}" data-nosnippet>
+            <div class="region-chat-post-meta region-summary-head">
+              <span class="region-summary-kind">${iconSvg}<span>${escapeHtml(getSummaryKindLabel(kind))}</span>${countBadge}</span>
+              <span class="region-chat-post-time">${escapeHtml(formatChatTime(s.publishedAt))}</span>
             </div>
-            <div class="region-chat-post-text">${escapeHtml(p.cleanText)}</div>
-          </article>`
-        )
+            <div class="region-summary-loc">${escapeHtml(s.label || region.replace(' область', ''))}${escapeHtml(orbitTag)}</div>
+          </article>`;
+        })
         .join('');
     } catch (err) {
-      console.error('Failed to load regional threats chat:', err);
+      console.error('Failed to load regional threats summary:', err);
       if (isOpen) {
-        feedEl.innerHTML = '<div class="loading-placeholder">Не вдалося завантажити повідомлення регіонального чату.</div>';
+        feedEl.innerHTML = '<div class="loading-placeholder">Не вдалося завантажити зведення регіону.</div>';
       }
     }
   }
