@@ -4923,8 +4923,10 @@
       .split(/\r?\n/)
       .map((line) => {
         const s = line
-          .replace(/https?:\/\/(?:t\.me|telegram\.me)\/[^\s)]+/gi, '')
+          .replace(/https?:\/\/[^\s)]+/gi, '')
+          .replace(/(?:^|\s)www\.[^\s)]+/gi, '')
           .replace(/(?:^|\s)(?:t\.me|telegram\.me)\/[^\s)]+/gi, '')
+          .replace(/\b[a-z0-9][a-z0-9-]*\.(?:com|net|org|ua|me|io|info|co|gg|tv|app|xyz|online|site|club|news|live)(?:\/[^\s)]*)?/gi, '')
           .replace(/@[A-Za-z0-9_]{3,}/g, '')
           .replace(/[•|·\-—–→ℹ️🤙✈️📲📢🔗]*\s*(?:Alerts\s*Live|Зворотн[іи]й\s*зв[’'`]?язок|Обратная\s*связь|Підписатис[яь]|Подписаться|Надіслати\s*новин[уи]|Прислать\s*новост[ьи]|Є\s*інформація\s*\/\s*фото\s*\/\s*відео[^.!?\n]*|пишіть\s*:?)\s*/gi, ' ')
           .replace(/\s{2,}/g, ' ')
