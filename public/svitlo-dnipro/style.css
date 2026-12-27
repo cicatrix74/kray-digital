@@ -1023,7 +1023,7 @@ body {
 }
 
 @media (max-width: 768px) {
-  .status-right { flex: 1 1 100%; min-width: 0; }
+  .status-right { flex: none; width: 100%; min-width: 0; }
   .countdown-block { max-width: 100%; min-width: 0; }
 }
 
@@ -2799,6 +2799,13 @@ body {
 
   .status-left {
     flex: none;
+  }
+
+  .status-right {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .status-mascot {
