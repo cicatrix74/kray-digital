@@ -2799,10 +2799,24 @@ function deduplicateAddressResults(items) {
     const lines = segments.length > 0 ? segments : [cleanText];
     const results = [];
 
+    const THREAT_TTL_MS = {
+      ballistic: 10 * 60 * 1000,
+      kab: 10 * 60 * 1000,
+      jet_kab: 10 * 60 * 1000,
+      explosion: 12 * 60 * 1000,
+      ppo: 12 * 60 * 1000,
+      missile: 20 * 60 * 1000,
+      banderol: 20 * 60 * 1000,
+      drone: 35 * 60 * 1000,
+      jet_drone: 35 * 60 * 1000,
+      recon: 35 * 60 * 1000,
+    };
+
     lines.forEach((seg, segIdx) => {
       const lower = seg.toLowerCase();
       if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб') && !lower.includes('вибух') && !lower.includes('ппо')) return;
       const kind = detectThreatKindCF(lower) || fallbackKind;
+      if (!skipAlertFilter && Number.isFinite(pubMs) && (now - pubMs) > (THREAT_TTL_MS[kind] || 35 * 60 * 1000)) return;
 
       const matched = [];
       const maskedLower = lower
@@ -2879,6 +2893,20 @@ function deduplicateAddressResults(items) {
         }
       }
       if (matched.length === 0) return;
+      // Disambiguate homonymous towns by oblast hint in text (e.g. Тростянець in Вінниччина vs Сумщина)
+      for (const m of matched) {
+        if (m.label === 'Тростянець' && /вінниц|віннич/i.test(fullLower)) {
+          m.label = 'Тростянець (Вінниччина)';
+          m.oblast = 'Вінницька область';
+          m.raion = 'Гайсинський';
+          m.coords = [48.513, 29.222];
+        } else if (m.label === 'Золочів / Липці' && /львівщ|львівськ/i.test(fullLower)) {
+          m.label = 'Золочів (Львівщина)';
+          m.oblast = 'Львівська область';
+          m.raion = 'Золочівський';
+          m.coords = [49.806, 24.901];
+        }
+      }
       matched.sort((a, b) => a.idx - b.idx);
 
       const GENERIC_OBLAST_LABELS = new Set([
@@ -3039,7 +3067,9 @@ function deduplicateAddressResults(items) {
           else if (kind !== 'kab' && /(?:із\s+заходу|з\s+заходу)/i.test(lower)) { dLat = 0.1; dLng = -0.95; }
           from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
         }
-        const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
+        const dedupKey = (!skipAlertFilter && (kind === 'ballistic' || kind === 'kab' || kind === 'jet_kab'))
+          ? `${kind}|${targetLoc.label}`
+          : `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
         if (seenKeys.has(dedupKey)) return;
         seenKeys.add(dedupKey);
 
