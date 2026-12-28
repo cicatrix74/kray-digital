@@ -328,7 +328,7 @@ export default function NotFoundPage({ onOpenCalculator }: NotFoundPageProps) {
         ))}
       </div>
 
-      <div className="relative z-10 w-full max-w-4xl mx-auto text-center">
+      <div className="relative z-10 w-full max-w-7xl mx-auto text-center">
         {/* Status Pill */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#171b27]/90 border border-cyan-400/35 shadow-[0_0_24px_-6px_rgba(0,240,255,0.55)] mb-6 sm:mb-8">
           <Radio className="w-4 h-4 text-cyan-300 animate-pulse" aria-hidden="true" />
@@ -551,7 +551,7 @@ export default function NotFoundPage({ onOpenCalculator }: NotFoundPageProps) {
 
         {/* Cyclic Services Carousel */}
         <div
-          className="max-w-5xl mx-auto"
+          className="w-full max-w-7xl mx-auto"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
           onFocusCapture={() => setIsPaused(true)}
@@ -609,8 +609,12 @@ export default function NotFoundPage({ onOpenCalculator }: NotFoundPageProps) {
                 {slides.map((item, sIdx) => (
                   <div
                     key={`${item.href}-${sIdx}`}
-                    className="shrink-0 px-1.5"
-                    style={{ flex: `0 0 ${100 / visibleCount}%` }}
+                    className="shrink-0 box-border min-w-0 px-2"
+                    style={{
+                      width: `${100 / visibleCount}%`,
+                      maxWidth: `${100 / visibleCount}%`,
+                      flex: `0 0 ${100 / visibleCount}%`,
+                    }}
                   >
                     <a
                       href={item.href}
@@ -621,7 +625,7 @@ export default function NotFoundPage({ onOpenCalculator }: NotFoundPageProps) {
                           didSwipe.current = false;
                         }
                       }}
-                      className="group relative flex flex-col justify-between h-full rounded-2xl p-4 bg-[#171b27]/85 border border-white/10 hover:border-cyan-400/50 transition-all hover:-translate-y-1 overflow-hidden text-left select-none"
+                      className="group relative flex flex-col justify-between h-full min-w-0 rounded-2xl p-4 sm:p-5 bg-[#171b27]/85 border border-white/10 hover:border-cyan-400/50 transition-all hover:-translate-y-1 overflow-hidden text-left select-none"
                     >
                       <div
                         aria-hidden="true"
