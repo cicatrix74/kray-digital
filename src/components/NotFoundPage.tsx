@@ -1,10 +1,149 @@
-import React, { useEffect, useState } from 'react';
-import { Home, ArrowLeft, Calculator, Compass, Zap, Radio } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Home, ArrowLeft, Calculator, Compass, Zap, Radio, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage, Language } from '../context/LanguageContext';
 
 interface NotFoundPageProps {
   onOpenCalculator: () => void;
 }
+
+interface ServiceCard {
+  href: string;
+  icon: string;
+  accent: string;
+  label: Record<Language, string>;
+  desc: Record<Language, string>;
+}
+
+const ALL_SERVICES: ServiceCard[] = [
+  {
+    href: '/karta-trevog/',
+    icon: '🚨',
+    accent: 'from-cyan-400 to-blue-500',
+    label: { ru: 'Карта тревог', uk: 'Мапа тривог', en: 'Air Alert Map' },
+    desc: { ru: 'Мониторинг в реальном времени', uk: 'Моніторинг у реальному часі', en: 'Real-time live monitoring' },
+  },
+  {
+    href: '/svitlo-dnipro/',
+    icon: '⚡',
+    accent: 'from-emerald-400 to-cyan-400',
+    label: { ru: 'Графики света', uk: 'Графіки світла', en: 'Power Outages' },
+    desc: { ru: 'Днепр и область • LIVE', uk: 'Дніпро та область • LIVE', en: 'Dnipro & region • LIVE' },
+  },
+  {
+    href: '/konvertor-webp/',
+    icon: '🖼️',
+    accent: 'from-fuchsia-500 to-purple-500',
+    label: { ru: 'Конвертер WebP', uk: 'Конвертер WebP', en: 'WebP Converter' },
+    desc: { ru: 'Сжатие JPG, PNG, GIF и AVIF', uk: 'Стиснення JPG, PNG, GIF і AVIF', en: 'Compress JPG, PNG, GIF & AVIF' },
+  },
+  {
+    href: '/qr-generator/',
+    icon: '📱',
+    accent: 'from-amber-400 to-pink-500',
+    label: { ru: 'QR-генератор', uk: 'QR-генератор', en: 'QR Generator' },
+    desc: { ru: 'PNG и векторный SVG', uk: 'PNG та векторний SVG', en: 'Instant PNG & Vector SVG' },
+  },
+  {
+    href: '/site-audit/',
+    icon: '🔍',
+    accent: 'from-sky-400 to-indigo-500',
+    label: { ru: 'Анализ сайта', uk: 'Аналіз сайту', en: 'Website Audit' },
+    desc: { ru: 'Оценка SEO и скорости 1–100', uk: 'Оцінка SEO та швидкості 1–100', en: 'SEO & speed score 1–100' },
+  },
+  {
+    href: '/metal-calculator/',
+    icon: '📐',
+    accent: 'from-amber-400 to-orange-500',
+    label: { ru: 'Калькулятор металла', uk: 'Калькулятор металу', en: 'Metal Calculator' },
+    desc: { ru: 'Расчёт веса проката и PDF', uk: 'Розрахунок ваги прокату і PDF', en: 'Weight & tonnage calculator' },
+  },
+  {
+    href: '/delivery-calculator/',
+    icon: '🚚',
+    accent: 'from-teal-400 to-emerald-500',
+    label: { ru: 'Калькулятор доставки', uk: 'Калькулятор доставки', en: 'Delivery Calculator' },
+    desc: { ru: 'Расчёт стоимости и трекинг', uk: 'Розрахунок вартості і трекінг', en: 'Shipping cost & tracking' },
+  },
+  {
+    href: '/pdf-to-jpg/',
+    icon: '📄',
+    accent: 'from-rose-400 to-orange-500',
+    label: { ru: 'PDF в JPG и PNG', uk: 'PDF у JPG та PNG', en: 'PDF to JPG & PNG' },
+    desc: { ru: 'Конвертация страниц онлайн', uk: 'Конвертація сторінок онлайн', en: 'Convert pages locally' },
+  },
+  {
+    href: '/favicon-generator/',
+    icon: '✨',
+    accent: 'from-violet-400 to-fuchsia-500',
+    label: { ru: 'Favicon-генератор', uk: 'Favicon-генератор', en: 'Favicon Generator' },
+    desc: { ru: 'Иконки ICO и PNG для сайта', uk: 'Іконки ICO і PNG для сайту', en: 'ICO & PNG site icons' },
+  },
+  {
+    href: '/logo-generator/',
+    icon: '🎨',
+    accent: 'from-pink-400 to-rose-500',
+    label: { ru: 'Генератор логотипов', uk: 'Генератор логотипів', en: 'Logo Generator' },
+    desc: { ru: 'Векторный SVG и PNG онлайн', uk: 'Векторний SVG і PNG онлайн', en: 'Vector SVG & PNG logos' },
+  },
+  {
+    href: '/timer-generator/',
+    icon: '⏱️',
+    accent: 'from-cyan-400 to-teal-400',
+    label: { ru: 'Генератор таймеров', uk: 'Генератор таймерів', en: 'Timer Generator' },
+    desc: { ru: 'Виджет отсчёта для сайтов', uk: 'Віджет відліку для сайтів', en: 'Embeddable countdown widget' },
+  },
+  {
+    href: '/password-generator/',
+    icon: '🔐',
+    accent: 'from-emerald-400 to-teal-500',
+    label: { ru: 'Генератор паролей', uk: 'Генератор паролів', en: 'Password Generator' },
+    desc: { ru: 'Стойкие пароли локально', uk: 'Надійні паролі локально', en: 'Strong passwords locally' },
+  },
+  {
+    href: '/generator-gif/',
+    icon: '🎬',
+    accent: 'from-purple-400 to-indigo-500',
+    label: { ru: 'Видео в GIF', uk: 'Відео в GIF', en: 'Video to GIF' },
+    desc: { ru: 'Создание GIF из видеофайлов', uk: 'Створення GIF із відеофайлів', en: 'Convert clips to GIF' },
+  },
+  {
+    href: '/code-online/',
+    icon: '💻',
+    accent: 'from-blue-400 to-cyan-400',
+    label: { ru: 'Редактор кода', uk: 'Редактор коду', en: 'Code Editor' },
+    desc: { ru: 'HTML, CSS и JS с превью', uk: 'HTML, CSS та JS із превʼю', en: 'Live HTML / CSS / JS sandbox' },
+  },
+  {
+    href: '/photoeditor/',
+    icon: '🖌️',
+    accent: 'from-fuchsia-400 to-pink-500',
+    label: { ru: 'Фоторедактор', uk: 'Фоторедактор', en: 'Photo Editor' },
+    desc: { ru: 'Обработка фото в браузере', uk: 'Обробка фото в браузері', en: 'Edit images in browser' },
+  },
+  {
+    href: '/url-shortener/',
+    icon: '🔗',
+    accent: 'from-sky-400 to-cyan-400',
+    label: { ru: 'Сокращатель ссылок', uk: 'Скорочувач посилань', en: 'URL Shortener' },
+    desc: { ru: 'Короткие ссылки и кодирование', uk: 'Короткі посилання й кодування', en: 'Short links & encoder' },
+  },
+  {
+    href: '/text-cleaner/',
+    icon: '🧹',
+    accent: 'from-lime-400 to-emerald-500',
+    label: { ru: 'Очиститель текста ИИ', uk: 'Очищувач тексту ШІ', en: 'AI Text Cleaner' },
+    desc: { ru: 'Удаление разметки и артефактов', uk: 'Видалення розмітки й артефактів', en: 'Clean markdown & AI symbols' },
+  },
+  {
+    href: '/doc-generator/',
+    icon: '🧾',
+    accent: 'from-indigo-400 to-sky-500',
+    label: { ru: 'Бланки и накладные', uk: 'Бланки і накладні', en: 'Accounting Docs' },
+    desc: { ru: 'Счета, акты и накладные (UA)', uk: 'Рахунки, акти й накладні (UA)', en: 'UA invoices & waybills' },
+  },
+];
+
+const CLONE_COUNT = 4;
 
 const COPY: Record<
   Language,
@@ -16,7 +155,8 @@ const COPY: Record<
     backBtn: string;
     calcBtn: string;
     quickTitle: string;
-    links: { label: string; desc: string; href: string; accent: string }[];
+    prevLabel: string;
+    nextLabel: string;
   }
 > = {
   ru: {
@@ -27,33 +167,9 @@ const COPY: Record<
     homeBtn: 'На главную',
     backBtn: 'Назад',
     calcBtn: 'Рассчитать проект',
-    quickTitle: 'Популярные разделы и инструменты',
-    links: [
-      {
-        label: 'Карта тревог',
-        desc: 'Мониторинг в реальном времени',
-        href: '/karta-trevog/',
-        accent: 'from-cyan-400 to-blue-500',
-      },
-      {
-        label: 'Графики света',
-        desc: 'Днепр и область • LIVE',
-        href: '/svitlo-dnipro/',
-        accent: 'from-emerald-400 to-cyan-400',
-      },
-      {
-        label: 'Конвертер WebP',
-        desc: 'Сжатие JPG, PNG, GIF и AVIF',
-        href: '/konvertor-webp/',
-        accent: 'from-fuchsia-500 to-purple-500',
-      },
-      {
-        label: 'QR-генератор',
-        desc: 'PNG и векторный SVG',
-        href: '/qr-generator/',
-        accent: 'from-amber-400 to-pink-500',
-      },
-    ],
+    quickTitle: 'Все разделы и сервисы',
+    prevLabel: 'Предыдущий сервис',
+    nextLabel: 'Следующий сервис',
   },
   uk: {
     badge: 'СИГНАЛ ВТРАЧЕНО • МАРШРУТ НЕ ЗНАЙДЕНО',
@@ -63,33 +179,9 @@ const COPY: Record<
     homeBtn: 'На головну',
     backBtn: 'Назад',
     calcBtn: 'Розрахувати проєкт',
-    quickTitle: 'Популярні розділи та інструменти',
-    links: [
-      {
-        label: 'Мапа тривог',
-        desc: 'Моніторинг у реальному часі',
-        href: '/karta-trevog/',
-        accent: 'from-cyan-400 to-blue-500',
-      },
-      {
-        label: 'Графіки світла',
-        desc: 'Дніпро та область • LIVE',
-        href: '/svitlo-dnipro/',
-        accent: 'from-emerald-400 to-cyan-400',
-      },
-      {
-        label: 'Конвертер WebP',
-        desc: 'Стиснення JPG, PNG, GIF і AVIF',
-        href: '/konvertor-webp/',
-        accent: 'from-fuchsia-500 to-purple-500',
-      },
-      {
-        label: 'QR-генератор',
-        desc: 'PNG та векторний SVG',
-        href: '/qr-generator/',
-        accent: 'from-amber-400 to-pink-500',
-      },
-    ],
+    quickTitle: 'Усі розділи та сервіси',
+    prevLabel: 'Попередній сервіс',
+    nextLabel: 'Наступний сервіс',
   },
   en: {
     badge: 'SIGNAL LOST • ROUTE NOT FOUND',
@@ -99,33 +191,9 @@ const COPY: Record<
     homeBtn: 'Back to Home',
     backBtn: 'Go Back',
     calcBtn: 'Estimate Project',
-    quickTitle: 'Popular Sections & Tools',
-    links: [
-      {
-        label: 'Air Alert Map',
-        desc: 'Real-time live monitoring',
-        href: '/karta-trevog/',
-        accent: 'from-cyan-400 to-blue-500',
-      },
-      {
-        label: 'Power Outages',
-        desc: 'Dnipro & region • LIVE',
-        href: '/svitlo-dnipro/',
-        accent: 'from-emerald-400 to-cyan-400',
-      },
-      {
-        label: 'WebP Converter',
-        desc: 'Compress JPG, PNG, GIF & AVIF',
-        href: '/konvertor-webp/',
-        accent: 'from-fuchsia-500 to-purple-500',
-      },
-      {
-        label: 'QR Generator',
-        desc: 'Instant PNG & Vector SVG',
-        href: '/qr-generator/',
-        accent: 'from-amber-400 to-pink-500',
-      },
-    ],
+    quickTitle: 'All Sections & Tools',
+    prevLabel: 'Previous tool',
+    nextLabel: 'Next tool',
   },
 };
 
@@ -142,14 +210,75 @@ const PARTICLES = [
 export default function NotFoundPage({ onOpenCalculator }: NotFoundPageProps) {
   const { language } = useLanguage();
   const t = COPY[language] ?? COPY.ru;
+  const total = ALL_SERVICES.length;
+  const slides = [
+    ...ALL_SERVICES.slice(-CLONE_COUNT),
+    ...ALL_SERVICES,
+    ...ALL_SERVICES.slice(0, CLONE_COUNT),
+  ];
+
   const [attemptedPath, setAttemptedPath] = useState('/404');
   const [pulseBoost, setPulseBoost] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(4);
+  const [index, setIndex] = useState(CLONE_COUNT);
+  const [isAnimated, setIsAnimated] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+  const swipeStartX = useRef<number | null>(null);
+  const didSwipe = useRef(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setAttemptedPath(window.location.pathname || '/404');
-    }
+    if (typeof window === 'undefined') return;
+    setAttemptedPath(window.location.pathname || '/404');
+    const syncVisible = () => {
+      const w = window.innerWidth;
+      setVisibleCount(w >= 1024 ? 4 : w >= 640 ? 2 : 1);
+    };
+    syncVisible();
+    window.addEventListener('resize', syncVisible);
+    return () => window.removeEventListener('resize', syncVisible);
   }, []);
+
+  const step = useCallback((delta: number) => {
+    setIsAnimated(true);
+    setIndex((prev) => {
+      const next = prev + delta;
+      if (next < 0) return 0;
+      if (next > CLONE_COUNT + total) return CLONE_COUNT + total;
+      return next;
+    });
+  }, [total]);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) step(1);
+    }, 3200);
+    return () => window.clearInterval(id);
+  }, [isPaused, step]);
+
+  useEffect(() => {
+    if (isAnimated) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => setIsAnimated(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [isAnimated]);
+
+  const handleTransitionEnd = () => {
+    if (index >= CLONE_COUNT + total) {
+      setIsAnimated(false);
+      setIndex(index - total);
+    } else if (index < CLONE_COUNT) {
+      setIsAnimated(false);
+      setIndex(index + total);
+    }
+  };
+
+  const activeRealIndex = ((index - CLONE_COUNT) % total + total) % total;
 
   const triggerBurst = () => {
     setPulseBoost(true);
@@ -420,36 +549,140 @@ export default function NotFoundPage({ onOpenCalculator }: NotFoundPageProps) {
           </button>
         </div>
 
-        {/* Popular Quick Links */}
-        <div className="max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">
-            <Compass className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-            <span>{t.quickTitle}</span>
+        {/* Cyclic Services Carousel */}
+        <div
+          className="max-w-5xl mx-auto"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onFocusCapture={() => setIsPaused(true)}
+          onBlurCapture={() => setIsPaused(false)}
+        >
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Compass className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+              <span>{t.quickTitle}</span>
+              <span className="font-mono text-[11px] text-cyan-300/90 tabular-nums">
+                {activeRealIndex + 1}/{total}
+              </span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left">
-            {t.links.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="group relative rounded-2xl p-4 bg-[#171b27]/80 border border-white/10 hover:border-cyan-400/50 transition-all hover:-translate-y-1 overflow-hidden"
+          <div className="relative flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label={t.prevLabel}
+              className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#171b27]/90 border border-white/15 hover:border-cyan-400/60 hover:text-cyan-300 text-slate-300 flex items-center justify-center transition-all hover:scale-105 cursor-pointer shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
+            >
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <div
+              className="flex-1 min-w-0 overflow-hidden py-1"
+              onPointerDown={(e) => {
+                swipeStartX.current = e.clientX;
+                didSwipe.current = false;
+                setIsPaused(true);
+              }}
+              onPointerUp={(e) => {
+                if (swipeStartX.current !== null) {
+                  const dx = e.clientX - swipeStartX.current;
+                  if (Math.abs(dx) > 12) didSwipe.current = true;
+                  if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+                }
+                swipeStartX.current = null;
+                setIsPaused(false);
+              }}
+              onPointerCancel={() => {
+                swipeStartX.current = null;
+                setIsPaused(false);
+              }}
+            >
+              <div
+                onTransitionEnd={handleTransitionEnd}
+                className="flex will-change-transform"
+                style={{
+                  transform: `translate3d(-${(index * 100) / visibleCount}%, 0, 0)`,
+                  transition: isAnimated ? 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+                }}
               >
-                <div
-                  aria-hidden="true"
-                  className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${item.accent} opacity-75 group-hover:opacity-100`}
+                {slides.map((item, sIdx) => (
+                  <div
+                    key={`${item.href}-${sIdx}`}
+                    className="shrink-0 px-1.5"
+                    style={{ flex: `0 0 ${100 / visibleCount}%` }}
+                  >
+                    <a
+                      href={item.href}
+                      draggable={false}
+                      onClick={(e) => {
+                        if (didSwipe.current) {
+                          e.preventDefault();
+                          didSwipe.current = false;
+                        }
+                      }}
+                      className="group relative flex flex-col justify-between h-full rounded-2xl p-4 bg-[#171b27]/85 border border-white/10 hover:border-cyan-400/50 transition-all hover:-translate-y-1 overflow-hidden text-left select-none"
+                    >
+                      <div
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${item.accent} opacity-75 group-hover:opacity-100`}
+                      />
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="inline-flex items-center gap-2 min-w-0 font-semibold text-sm text-white group-hover:text-cyan-300 transition-colors">
+                            <span className="text-base leading-none shrink-0" aria-hidden="true">
+                              {item.icon}
+                            </span>
+                            <span className="truncate">{item.label[language] ?? item.label.ru}</span>
+                          </span>
+                          <Zap
+                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-300 transition-colors shrink-0"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <p className="text-xs text-slate-400 leading-snug line-clamp-2">
+                          {item.desc[language] ?? item.desc.ru}
+                        </p>
+                      </div>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label={t.nextLabel}
+              className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#171b27]/90 border border-white/15 hover:border-cyan-400/60 hover:text-cyan-300 text-slate-300 flex items-center justify-center transition-all hover:scale-105 cursor-pointer shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
+            >
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Clickable Dots */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4" role="tablist" aria-label={t.quickTitle}>
+            {ALL_SERVICES.map((item, idx) => {
+              const active = idx === activeRealIndex;
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={item.label[language] ?? item.label.ru}
+                  onClick={() => {
+                    setIsAnimated(true);
+                    setIndex(CLONE_COUNT + idx);
+                  }}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    active
+                      ? 'w-6 bg-cyan-400 shadow-[0_0_10px_rgba(0,240,255,0.85)]'
+                      : 'w-1.5 bg-white/20 hover:bg-white/45'
+                  }`}
                 />
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-semibold text-sm text-white group-hover:text-cyan-300 transition-colors">
-                    {item.label}
-                  </span>
-                  <Zap
-                    className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-300 transition-colors shrink-0"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="text-xs text-slate-400 leading-snug">{item.desc}</p>
-              </a>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
