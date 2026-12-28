@@ -903,7 +903,7 @@ async function checkEmergencyStatus() {
         });
         if (res.ok) {
           const html = await res.text();
-          const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
+          const blocks = html.split('tgme_widget_message_wrap').slice(-30).reverse();
           for (const block of blocks) {
             const dtMatch = block.match(/datetime="([^"]+)"/i);
             const postMs = dtMatch ? new Date(dtMatch[1]).getTime() : 0;
@@ -2812,9 +2812,54 @@ function deduplicateAddressResults(items) {
         .replace(/харківськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/київщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/київськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/житомирщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/житомирськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/полтавщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/полтавськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/чернігівщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/чернігівськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/черкащин[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/черкаськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/одещин[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/одеськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/миколаївщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/миколаївськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/херсонщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/херсонськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/кіровоградщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/кіровоградськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/вінниччин[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/вінницьк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/хмельниччин[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/хмельницьк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/рівненщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/рівненськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/тернопільщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/тернопільськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/львівщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/львівськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/запорізьк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/сумщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/сумськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/донеччин[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/донецьк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/луганщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/луганськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/івано-франківщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/івано-франківськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/чернівецьк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/волинськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/закарпатськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/сімферопольськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/старокостянтинів[а-яіїєґ]*/g, (m) => m.replace('костянтинів', ' '.repeat(11)));
+      const MASKED_CITY_LABELS = new Set([
+        'Дніпро', 'Харків', 'Київ', 'Житомир', 'Полтава', 'Чернігів', 'Черкаси', 'Одеса',
+        'Миколаїв', 'Херсон', 'Вінниця', 'Хмельницький', 'Рівне', 'Тернопіль', 'Львів',
+        'Запоріжжя', 'Суми', 'Донецьк', 'Луганськ', 'Івано-Франківськ', 'Чернівці',
+        'Костянтинівка', 'Сімферополь',
+      ]);
       for (const loc of THREAT_LOCATIONS_CF) {
-        const hay = (loc.label === 'Дніпро' || loc.label === 'Харків' || loc.label === 'Київ' || loc.label === 'Костянтинівка') ? maskedLower : lower;
+        const hay = MASKED_CITY_LABELS.has(loc.label) ? maskedLower : lower;
         let bestIdx = -1;
         for (const pat of loc.patterns) {
           let idx = hay.indexOf(pat);
@@ -2866,6 +2911,7 @@ function deduplicateAddressResults(items) {
 
       let secondWasSource = false;
       let firstWasTarget = false;
+      let isParallelList = false;
       if (filteredMatched.length >= 2) {
         const firstPrefix = lower.slice(Math.max(0, filteredMatched[0].idx - 16), filteredMatched[0].idx);
         const secondPrefix = lower.slice(Math.max(0, filteredMatched[1].idx - 16), filteredMatched[1].idx);
@@ -2875,139 +2921,149 @@ function deduplicateAddressResults(items) {
         const secondIsSource = /(?:^|\s)(з|із|зі|через|від|з боку|біля|поблизу|район[іу])\s*$/i.test(secondPrefix);
         const secondIsParallel = /(?:(?:^|\s)(?:та|і|й|або)|,)\s*$/i.test(secondPrefix) && !/(?:^|\s)(?:на|в|у|до|через|бік|напрямку)\s*$/i.test(secondPrefix);
         secondWasSource = secondIsSource;
-        const westSwap = explicitWest && filteredMatched[0].coords[1] < filteredMatched[1].coords[1] - 0.15;
-        const eastSwap = explicitEast && filteredMatched[0].coords[1] > filteredMatched[1].coords[1] + 0.15;
+        const westSwap = explicitWest && filteredMatched[0].coords[1] < filteredMatched[1].coords[1] - 0.05;
+        const eastSwap = explicitEast && filteredMatched[0].coords[1] > filteredMatched[1].coords[1] + 0.05;
         if ((firstIsTarget && secondIsSource) || (secondIsSource && (westSwap || eastSwap)) || (firstIsTarget && !secondIsTarget && (westSwap || eastSwap))) {
           filteredMatched = [filteredMatched[1], filteredMatched[0]];
         } else if (secondIsParallel) {
-          filteredMatched = [filteredMatched[filteredMatched.length - 1]];
+          isParallelList = true;
         }
       }
 
-      let sourceLoc = filteredMatched[0];
-      let targetLoc = filteredMatched[filteredMatched.length - 1];
+      const emitOne = (localFiltered, forceSingle) => {
+        let sourceLoc = localFiltered[0];
+        let targetLoc = localFiltered[localFiltered.length - 1];
 
-      let forceSinglePoint = false;
-      if (filteredMatched.length >= 2 && kind !== 'explosion' && kind !== 'ppo') {
-        const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
-        const isExternalOrigin = sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь' || sourceLoc.oblast === 'АР Крим';
-        const bothExternal = (sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь') && (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь');
-        const maxSpanDeg = kind === 'kab' ? 0.95 : (kind === 'jet_kab' ? 2.8 : (isExternalOrigin ? 9.5 : 4.5));
-        const fliesEastFromRear = !isExternalOrigin && sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
-        const contradictsCourse =
-          (explicitWest && sourceLoc.coords[1] < targetLoc.coords[1] - 0.15) ||
-          (explicitEast && sourceLoc.coords[1] > targetLoc.coords[1] + 0.15) ||
-          (explicitNorth && sourceLoc.coords[0] > targetLoc.coords[0] + 0.15) ||
-          (explicitSouth && sourceLoc.coords[0] < targetLoc.coords[0] - 0.15);
-        if (bothExternal || fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
-          if (bothExternal) {
-            targetLoc = sourceLoc;
-          } else if (contradictsCourse && (secondWasSource || firstWasTarget)) {
-            targetLoc = sourceLoc;
-          } else if (!isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveCF(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
-            targetLoc = sourceLoc;
+        let forceSinglePoint = Boolean(forceSingle);
+        if (localFiltered.length >= 2 && !forceSinglePoint && kind !== 'explosion' && kind !== 'ppo') {
+          const spanDeg = Math.hypot(targetLoc.coords[0] - sourceLoc.coords[0], targetLoc.coords[1] - sourceLoc.coords[1]);
+          const isExternalOrigin = sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь' || sourceLoc.oblast === 'АР Крим';
+          const bothExternal = (sourceLoc.oblast === 'РФ' || sourceLoc.oblast === 'Білорусь') && (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь');
+          const maxSpanDeg = kind === 'kab' ? 0.95 : (kind === 'jet_kab' ? 2.8 : (isExternalOrigin ? 9.5 : 4.5));
+          const fliesEastFromRear = !isExternalOrigin && sourceLoc.coords[1] < targetLoc.coords[1] - 1.2 && !explicitEast;
+          const dLatSpan = Math.abs(targetLoc.coords[0] - sourceLoc.coords[0]);
+          const dLngSpan = Math.abs(targetLoc.coords[1] - sourceLoc.coords[1]);
+          const contradictsCourse =
+            (explicitWest && (sourceLoc.coords[1] < targetLoc.coords[1] - 0.05 || dLatSpan > dLngSpan * 1.6)) ||
+            (explicitEast && (sourceLoc.coords[1] > targetLoc.coords[1] + 0.05 || dLatSpan > dLngSpan * 1.6)) ||
+            (explicitNorth && (sourceLoc.coords[0] > targetLoc.coords[0] + 0.05 || dLngSpan > dLatSpan * 1.6)) ||
+            (explicitSouth && (sourceLoc.coords[0] < targetLoc.coords[0] - 0.05 || dLngSpan > dLatSpan * 1.6));
+          if (bothExternal || fliesEastFromRear || spanDeg > maxSpanDeg || contradictsCourse) {
+            if (bothExternal) {
+              targetLoc = sourceLoc;
+            } else if (contradictsCourse && (secondWasSource || firstWasTarget) && !/(?:повз|поблизу|біля|над)\s/i.test(lower)) {
+              targetLoc = sourceLoc;
+            } else if (!isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion) && isOblastActiveCF(alertsData, sourceLoc.oblast, sourceLoc.raion)) {
+              targetLoc = sourceLoc;
+            }
+            forceSinglePoint = true;
           }
-          forceSinglePoint = true;
         }
-      }
 
-      if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
-      if (!skipAlertFilter && !isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion)) return;
+        if (dniproOnly && targetLoc.oblast !== 'Дніпропетровська область') return;
+        if (!skipAlertFilter && !isOblastActiveCF(alertsData, targetLoc.oblast, targetLoc.raion)) return;
 
-      const inNorth = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+півночі(?:$|[^а-яіїєґ])/i.test(lower);
-      const inSouth = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+півдні(?:$|[^а-яіїєґ])/i.test(lower);
-      const inEast = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+сході(?:$|[^а-яіїєґ])/i.test(lower);
-      const inWest = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+заході(?:$|[^а-яіїєґ])/i.test(lower);
-      const hasRegionalSide = inNorth || inSouth || inEast || inWest;
-      const isGenericOblastLabel = /(?:щина|область)$/i.test(targetLoc.label);
-      if (!targetLoc.raion && isGenericOblastLabel && !hasRegionalSide) {
-        const yellowSub = findActiveYellowTargetCF(alertsData, targetLoc.oblast);
-        if (yellowSub) {
-          targetLoc = { ...targetLoc, label: yellowSub.label, coords: yellowSub.coords };
+        const inNorth = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+півночі(?:$|[^а-яіїєґ])/i.test(lower);
+        const inSouth = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+півдні(?:$|[^а-яіїєґ])/i.test(lower);
+        const inEast = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+сході(?:$|[^а-яіїєґ])/i.test(lower);
+        const inWest = /(?:^|[^а-яіїєґ])(?:на|у|в)\s+заході(?:$|[^а-яіїєґ])/i.test(lower);
+        const hasRegionalSide = inNorth || inSouth || inEast || inWest;
+        const isGenericOblastLabel = /(?:щина|область)$/i.test(targetLoc.label);
+        if (!targetLoc.raion && isGenericOblastLabel && !hasRegionalSide) {
+          const yellowSub = findActiveYellowTargetCF(alertsData, targetLoc.oblast);
+          if (yellowSub) {
+            targetLoc = { ...targetLoc, label: yellowSub.label, coords: yellowSub.coords };
+          }
         }
-      }
 
-      let from, to;
-      let orbit = false;
-      let labelText = filteredMatched.map((m) => m.label).join(' → ');
-      if (kind === 'explosion' || kind === 'ppo') {
-        to = targetLoc.coords;
-        from = to;
-        labelText = targetLoc.label;
-      } else if (filteredMatched.length >= 2 && !forceSinglePoint) {
-        from = sourceLoc.coords;
-        to = targetLoc.coords;
-        labelText = `${sourceLoc.label} → ${targetLoc.label}`;
-      } else if (/кружля|кружит|накруж|навколо|маневру|біля\s|поблизу|над\s|в районі/i.test(lower)) {
-        let pt = targetLoc.coords;
-        if (/північн/i.test(lower)) pt = [Number((pt[0] + 0.45).toFixed(3)), pt[1]];
-        else if (/південн/i.test(lower)) pt = [Number((pt[0] - 0.45).toFixed(3)), pt[1]];
-        to = pt;
-        from = to;
-        orbit = true;
-        labelText = targetLoc.label;
-      } else if (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь') {
-        from = targetLoc.coords;
-        labelText = targetLoc.label;
-        const vLat = 48.8 - from[0];
-        const vLng = 33.5 - from[1];
-        const vLen = Math.hypot(vLat, vLng) || 1;
-        to = [
-          Number((from[0] + (vLat / vLen) * 0.85).toFixed(3)),
-          Number((from[1] + (vLng / vLen) * 0.85).toFixed(3))
-        ];
+        let from, to;
+        let orbit = false;
+        let labelText = localFiltered.map((m) => m.label).join(' → ');
+        if (kind === 'explosion' || kind === 'ppo') {
+          to = targetLoc.coords;
+          from = to;
+          labelText = targetLoc.label;
+        } else if (localFiltered.length >= 2 && !forceSinglePoint) {
+          from = sourceLoc.coords;
+          to = targetLoc.coords;
+          labelText = `${sourceLoc.label} → ${targetLoc.label}`;
+        } else if (/кружля|кружит|накруж|навколо|маневру|біля\s|поблизу|над\s|в районі/i.test(lower)) {
+          let pt = targetLoc.coords;
+          if (/північн/i.test(lower)) pt = [Number((pt[0] + 0.45).toFixed(3)), pt[1]];
+          else if (/південн/i.test(lower)) pt = [Number((pt[0] - 0.45).toFixed(3)), pt[1]];
+          to = pt;
+          from = to;
+          orbit = true;
+          labelText = targetLoc.label;
+        } else if (targetLoc.oblast === 'РФ' || targetLoc.oblast === 'Білорусь') {
+          from = targetLoc.coords;
+          labelText = targetLoc.label;
+          const vLat = 48.8 - from[0];
+          const vLng = 33.5 - from[1];
+          const vLen = Math.hypot(vLat, vLng) || 1;
+          to = [
+            Number((from[0] + (vLat / vLen) * 0.85).toFixed(3)),
+            Number((from[1] + (vLng / vLen) * 0.85).toFixed(3))
+          ];
+        } else {
+          let pt = targetLoc.coords;
+          if (!targetLoc.raion && isGenericOblastLabel && hasRegionalSide) {
+            let oLat = 0;
+            let oLng = 0;
+            if (inNorth) oLat = targetLoc.oblast === 'Київська область' ? 0.78 : 0.55;
+            else if (inSouth) oLat = -0.5;
+            if (inEast) oLng = 0.55;
+            else if (inWest) oLng = -0.55;
+            if (oLat || oLng) pt = [Number((pt[0] + oLat).toFixed(3)), Number((pt[1] + oLng).toFixed(3))];
+          }
+          to = pt;
+          labelText = targetLoc.label;
+          const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
+          const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
+          const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
+          let dLat = isUkrainianStrike ? 0.2 : (isSouthernOblast ? (kind === 'kab' ? -0.48 : (kind === 'jet_kab' ? -1.0 : -0.75)) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.45 : (kind === 'jet_kab' ? 0.9 : 0.55))));
+          let dLng = isUkrainianStrike ? -1.1 : (isSouthernOblast ? (kind === 'kab' ? 0.22 : (kind === 'jet_kab' ? 0.45 : 0.35)) : (kind === 'kab' ? 0.5 : (kind === 'jet_kab' ? 1.0 : 0.95)));
+          const courseMatch = lower.match(/(?:курс(?:ом)?(?:\s+на)?|напрям(?:ок|ком)?(?:\s+на)?|рух(?:\s+на)?|в\s+бік)\s+([а-яіїєґ\-]+)/i);
+          const cw = courseMatch ? courseMatch[1] : '';
+          if (/південн?о[\-\s]?захід/.test(cw)) { dLat = 0.72; dLng = 0.72; }
+          else if (/південн?о[\-\s]?схід/.test(cw)) { dLat = 0.72; dLng = -0.72; }
+          else if (/північн?о[\-\s]?захід/.test(cw)) { dLat = -0.72; dLng = 0.72; }
+          else if (/північн?о[\-\s]?схід/.test(cw)) { dLat = -0.72; dLng = -0.72; }
+          else if (explicitWest) { dLat = 0.08; dLng = 0.95; }
+          else if (explicitEast) { dLat = 0.08; dLng = -0.95; }
+          else if (explicitSouth) { dLat = 0.85; dLng = 0.15; }
+          else if (explicitNorth) { dLat = -0.85; dLng = 0.15; }
+          else if (kind !== 'kab' && /(?:з\s+півдня|із\s+півдня|з\s+моря|з\s+акваторії|токмак|мелітоп)/i.test(lower)) { dLat = -0.85; dLng = 0.25; }
+          else if (kind !== 'kab' && /(?:з\s+півночі|із\s+півночі)/i.test(lower)) { dLat = 0.85; dLng = 0.2; }
+          else if (kind !== 'kab' && /(?:зі\s+сходу|з\s+сходу)/i.test(lower)) { dLat = 0.15; dLng = 0.95; }
+          else if (kind !== 'kab' && /(?:із\s+заходу|з\s+заходу)/i.test(lower)) { dLat = 0.1; dLng = -0.95; }
+          from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
+        }
+        const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
+        if (seenKeys.has(dedupKey)) return;
+        seenKeys.add(dedupKey);
+
+        results.push({
+          id: `${id}_${segIdx}_${results.length}`,
+          kind,
+          from,
+          to,
+          orbit,
+          label: labelText,
+          oblast: targetLoc.oblast,
+          raion: targetLoc.raion || '',
+          text: seg.slice(0, 220),
+          publishedAt,
+          url: itemUrl,
+          sourceHandle
+        });
+      };
+
+      if (isParallelList && filteredMatched.length >= 2) {
+        filteredMatched.slice(0, 6).forEach((m) => emitOne([m], true));
       } else {
-        let pt = targetLoc.coords;
-        if (!targetLoc.raion && isGenericOblastLabel && hasRegionalSide) {
-          let oLat = 0;
-          let oLng = 0;
-          if (inNorth) oLat = targetLoc.oblast === 'Київська область' ? 0.78 : 0.55;
-          else if (inSouth) oLat = -0.5;
-          if (inEast) oLng = 0.55;
-          else if (inWest) oLng = -0.55;
-          if (oLat || oLng) pt = [Number((pt[0] + oLat).toFixed(3)), Number((pt[1] + oLng).toFixed(3))];
-        }
-        to = pt;
-        labelText = targetLoc.label;
-        const isUkrainianStrike = /(?:українськ(?:ою|им|их|ий|а)\s+(?:балістик|ракет|бпла|дрон)|наш(?:а|ою|их|ими)\s+(?:балістик|ракет|бпла|дрон)|в['’]?їбал[аои]?|відпрацювал[аи]?\s+по|удар\s+по\s+(?:луганськ|донецьк|крим|маріупол|бердянськ|мелітопол|токмак|бєлгород|воронеж|ростов|таганрог))/i.test(lower);
-        const isSouthernOblast = ['Запорізька область', 'Херсонська область', 'Миколаївська область', 'Одеська область', 'АР Крим', 'м. Севастополь'].includes(targetLoc.oblast);
-        const isEasternOblast = ['Донецька область', 'Луганська область', 'Дніпропетровська область'].includes(targetLoc.oblast);
-        let dLat = isUkrainianStrike ? 0.2 : (isSouthernOblast ? (kind === 'kab' ? -0.48 : (kind === 'jet_kab' ? -1.0 : -0.75)) : (isEasternOblast ? -0.15 : (kind === 'kab' ? 0.45 : (kind === 'jet_kab' ? 0.9 : 0.55))));
-        let dLng = isUkrainianStrike ? -1.1 : (isSouthernOblast ? (kind === 'kab' ? 0.22 : (kind === 'jet_kab' ? 0.45 : 0.35)) : (kind === 'kab' ? 0.5 : (kind === 'jet_kab' ? 1.0 : 0.95)));
-        const courseMatch = lower.match(/(?:курс(?:ом)?(?:\s+на)?|напрям(?:ок|ком)?(?:\s+на)?|рух(?:\s+на)?|в\s+бік)\s+([а-яіїєґ\-]+)/i);
-        const cw = courseMatch ? courseMatch[1] : '';
-        if (/південн?о[\-\s]?захід/.test(cw)) { dLat = 0.72; dLng = 0.72; }
-        else if (/південн?о[\-\s]?схід/.test(cw)) { dLat = 0.72; dLng = -0.72; }
-        else if (/північн?о[\-\s]?захід/.test(cw)) { dLat = -0.72; dLng = 0.72; }
-        else if (/північн?о[\-\s]?схід/.test(cw)) { dLat = -0.72; dLng = -0.72; }
-        else if (explicitWest) { dLat = 0.08; dLng = 0.95; }
-        else if (explicitEast) { dLat = 0.08; dLng = -0.95; }
-        else if (explicitSouth) { dLat = 0.85; dLng = 0.15; }
-        else if (explicitNorth) { dLat = -0.85; dLng = 0.15; }
-        else if (kind !== 'kab' && /(?:з\s+півдня|із\s+півдня|з\s+моря|з\s+акваторії|токмак|мелітоп)/i.test(lower)) { dLat = -0.85; dLng = 0.25; }
-        else if (kind !== 'kab' && /(?:з\s+півночі|із\s+півночі)/i.test(lower)) { dLat = 0.85; dLng = 0.2; }
-        else if (kind !== 'kab' && /(?:зі\s+сходу|з\s+сходу)/i.test(lower)) { dLat = 0.15; dLng = 0.95; }
-        else if (kind !== 'kab' && /(?:із\s+заходу|з\s+заходу)/i.test(lower)) { dLat = 0.1; dLng = -0.95; }
-        from = [Number((to[0] + dLat).toFixed(3)), Number((to[1] + dLng).toFixed(3))];
+        emitOne(filteredMatched, false);
       }
-      const dedupKey = `${kind}|${targetLoc.label}|${Math.floor((pubMs || now) / 180000)}`;
-      if (seenKeys.has(dedupKey)) return;
-      seenKeys.add(dedupKey);
-
-      results.push({
-        id: `${id}_${segIdx}`,
-        kind,
-        from,
-        to,
-        orbit,
-        label: labelText,
-        oblast: targetLoc.oblast,
-        raion: targetLoc.raion || '',
-        text: seg.slice(0, 220),
-        publishedAt,
-        url: itemUrl,
-        sourceHandle
-      });
     });
 
     return results;
@@ -3403,13 +3459,13 @@ function deduplicateAddressResults(items) {
         ...threatSources.map((src) =>
           fetch(`https://t.me/s/${src.handle}`, {
             headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-            signal: AbortSignal.timeout(3500),
+            signal: AbortSignal.timeout(4000),
           })
             .then((r) => (r.ok ? r.text() : ''))
             .catch(() => '')
         )
       ]);
-      const cutoffMs = now - 25 * 60 * 1000;
+      const cutoffMs = now - 35 * 60 * 1000;
       const parsed = [];
       const dailyItems = [];
       const recentPosts = [];
@@ -3453,7 +3509,7 @@ function deduplicateAddressResults(items) {
             skipAlertFilter: true
           });
           if (dayItems.length) dailyItems.push(...dayItems);
-          if (allowActive && i < 12) {
+          if (allowActive && i < 28) {
             const items = parseThreatItemsFromTextCF({
               cleanText,
               publishedAt,
@@ -3475,7 +3531,7 @@ function deduplicateAddressResults(items) {
       threatSources.forEach((src, srcIdx) => {
         const html = htmlResponses[srcIdx];
         if (!html) return;
-        const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
+        const blocks = html.split('tgme_widget_message_wrap').slice(-30).reverse();
         processBlocks(src, blocks, true);
         // If cold stats and oldest post on page 1 is still from today, fetch 1 older page (?before=<id>)
         if (dailyThreatStatsCF.seenKeys.size === 0 && blocks.length >= 15) {
@@ -3624,7 +3680,7 @@ function deduplicateAddressResults(items) {
           const title = ogTitle ? decodeHtmlEntitiesCF(ogTitle[1]) : ch.label;
           enrichedChannels[idx] = { handle: ch.handle, label: ch.label, title, avatar };
 
-          const blocks = html.split('tgme_widget_message_wrap').slice(-20).reverse();
+          const blocks = html.split('tgme_widget_message_wrap').slice(-30).reverse();
           for (const block of blocks) {
             const textMatch = block.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
             if (!textMatch) continue;
