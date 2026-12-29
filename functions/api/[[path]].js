@@ -1510,7 +1510,7 @@ export async function onRequest(context) {
 
   // Anti-scraping guard: protect private /api/* endpoints without affecting HTML SEO or /m.js embeds
   if (!isLocalHost && !isPublicApi) {
-    const isExplicitScraperUa = /(python-requests|python-urllib|scrapy|aiohttp|httpx\/|go-http-client|wget\/|curl\/|libwww-perl|mechanize|java\/|node-fetch|axios\/|postmanruntime|insomnia\/|colly|pyspider|headlesschrome|phantomjs|slimerjs)/i.test(uaHdr);
+    const isExplicitScraperUa = /(python-requests|python-urllib|scrapy|aiohttp|httpx\/|go-http-client|wget\/|curl\/|libwww-perl|mechanize|java\/|node-fetch|axios\/|postmanruntime|insomnia\/|colly|pyspider|phantomjs|slimerjs)/i.test(uaHdr);
     const hasValidOrigin = secFetchSite === 'same-origin'
       || isAllowedOriginUrl(originHdr)
       || isAllowedOriginUrl(refererHdr);
