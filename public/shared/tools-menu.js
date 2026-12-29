@@ -192,6 +192,32 @@
     const style = document.createElement('style');
     style.id = 'kray-tools-menu-styles';
     style.textContent = `
+      /* Unified dark thin scrollbars across all tool pages (zero-specificity so hidden/custom scrollbars stay intact) */
+      :where(html:not(.theme-light)) {
+        color-scheme: dark;
+      }
+      :where(html:not(.theme-light), html:not(.theme-light) *) {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(56, 189, 248, 0.35) rgba(15, 23, 42, 0.45);
+      }
+      :where(html:not(.theme-light), html:not(.theme-light) *)::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      :where(html:not(.theme-light), html:not(.theme-light) *)::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.45);
+        border-radius: 999px;
+      }
+      :where(html:not(.theme-light), html:not(.theme-light) *)::-webkit-scrollbar-thumb {
+        background: rgba(56, 189, 248, 0.35);
+        border-radius: 999px;
+      }
+      :where(html:not(.theme-light), html:not(.theme-light) *)::-webkit-scrollbar-thumb:hover {
+        background: rgba(56, 189, 248, 0.6);
+      }
+      :where(html:not(.theme-light), html:not(.theme-light) *)::-webkit-scrollbar-corner {
+        background: transparent;
+      }
       .site-header {
         box-sizing: border-box;
         padding-top: 18px !important;
