@@ -1467,15 +1467,98 @@ export async function onRequest(context) {
     return await syncSheetsRaw(payload);
   };
 
+  const originHdr = request.headers.get('origin') || '';
+  const refererHdr = request.headers.get('referer') || '';
+  const secFetchSite = (request.headers.get('sec-fetch-site') || '').toLowerCase();
+  const uaHdr = request.headers.get('user-agent') || '';
+  const isLocalHost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  const isAllowedOriginUrl = (raw) => {
+    if (!raw) return false;
+    try {
+      const h = new URL(raw).hostname.toLowerCase();
+      return h === 'kraydigital.com'
+        || h === 'www.kraydigital.com'
+        || h === 'kray-digital.pages.dev'
+        || h.endsWith('.kray-digital.pages.dev')
+        || h === 'localhost'
+        || h === '127.0.0.1';
+    } catch {
+      return false;
+    }
+  };
+  const isPublicEmbedPing = pathname === '/api/embed-ping';
+  const isPublicShortRedirect = pathname.startsWith('/api/shorten/') && request.method === 'GET';
+  const isPublicApi = isPublicEmbedPing || isPublicShortRedirect;
+  const allowOrigin = isPublicEmbedPing
+    ? '*'
+    : (isAllowedOriginUrl(originHdr) ? originHdr : 'https://kraydigital.com');
+
   const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Content-Type': 'application/json; charset=utf-8'
+    'Content-Type': 'application/json; charset=utf-8',
+    ...(isPublicEmbedPing ? {} : { 'Vary': 'Origin' })
   };
 
   if (request.method === 'OPTIONS') {
+    if (!isPublicEmbedPing && originHdr && !isAllowedOriginUrl(originHdr)) {
+      return new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    }
     return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  // Anti-scraping guard: protect private /api/* endpoints without affecting HTML SEO or /m.js embeds
+  if (!isLocalHost && !isPublicApi) {
+    const isExplicitScraperUa = /(python-requests|python-urllib|scrapy|aiohttp|httpx\/|go-http-client|wget\/|curl\/|libwww-perl|mechanize|java\/|node-fetch|axios\/|postmanruntime|insomnia\/|colly|pyspider|headlesschrome|phantomjs|slimerjs)/i.test(uaHdr);
+    const hasValidOrigin = secFetchSite === 'same-origin'
+      || isAllowedOriginUrl(originHdr)
+      || isAllowedOriginUrl(refererHdr);
+    if (isExplicitScraperUa || !uaHdr.trim() || !hasValidOrigin) {
+      return new Response(JSON.stringify({ success: false, error: 'forbidden' }), {
+        status: 403,
+        headers: {
+          ...corsHeaders,
+          'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet',
+          'Cache-Control': 'private, no-store'
+        }
+      });
+    }
+
+    const clientIp = (request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
+    globalThis.__krayRateLimit = globalThis.__krayRateLimit || new Map();
+    const rlMap = globalThis.__krayRateLimit;
+    const nowRl = Date.now();
+    if (rlMap.size > 4000) {
+      for (const [k, v] of rlMap.entries()) {
+        if (nowRl - v.ts > 60000) rlMap.delete(k);
+      }
+    }
+    const isHeavyApi = pathname.endsWith('/site-audit')
+      || pathname === '/api/shorten'
+      || pathname.endsWith('/verify/start')
+      || pathname.endsWith('/auth/email/start')
+      || pathname.endsWith('/auth/telegram/start')
+      || pathname.endsWith('/leads/quick');
+    const rlBucket = isHeavyApi ? `h:${clientIp}` : `g:${clientIp}`;
+    const rlLimit = isHeavyApi ? 12 : 120;
+    const rlRec = rlMap.get(rlBucket);
+    if (!rlRec || nowRl - rlRec.ts > 60000) {
+      rlMap.set(rlBucket, { ts: nowRl, count: 1 });
+    } else {
+      rlRec.count += 1;
+      if (rlRec.count > rlLimit) {
+        return new Response(JSON.stringify({ success: false, error: 'rate_limited' }), {
+          status: 429,
+          headers: {
+            ...corsHeaders,
+            'Retry-After': '60',
+            'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet',
+            'Cache-Control': 'private, no-store'
+          }
+        });
+      }
+    }
   }
 
   if (pathname.endsWith('/providers')) {
@@ -2309,7 +2392,8 @@ function deduplicateAddressResults(items) {
         headers: {
           'Content-Type': 'audio/mpeg',
           'Cache-Control': 'public, max-age=3600',
-          'Access-Control-Allow-Origin': '*'
+          'Access-Control-Allow-Origin': allowOrigin,
+          'Vary': 'Origin'
         }
       });
     }
@@ -2335,7 +2419,8 @@ function deduplicateAddressResults(items) {
         headers: {
           'Content-Type': 'audio/mpeg',
           'Cache-Control': 'public, max-age=3600',
-          'Access-Control-Allow-Origin': '*'
+          'Access-Control-Allow-Origin': allowOrigin,
+          'Vary': 'Origin'
         }
       });
     } catch {
