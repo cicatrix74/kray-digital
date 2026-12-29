@@ -584,6 +584,9 @@
     setText('i18nFuelTypeLbl', dict.fuelTypeLbl);
     setText('i18nFuelPriceLbl', dict.fuelPriceLbl);
     setText('i18nConsLbl', dict.consLbl);
+    setText('i18nCityFuelTypeLbl', dict.fuelTypeLbl);
+    setText('i18nCityFuelPriceLbl', dict.fuelPriceLbl);
+    setText('i18nCityConsLbl', dict.consLbl);
     setText('i18nRateKmLbl', dict.rateKmLbl);
     setText('i18nDispatchLbl', dict.dispatchLbl);
     setText('i18nCargoWLbl', dict.cargoWLbl);
@@ -677,12 +680,18 @@
     if (el('trackNote')) el('trackNote').placeholder = dict.notePh;
     setText('sufPrice', dict.sufPrice);
     setText('sufLiters', dict.liters);
+    setText('sufCityPrice', dict.sufPrice);
+    setText('sufCityCons', dict.liters);
     setText('sufRateKm', dict.sufRateKm);
     setText('sampleNp', dict.sampleNp);
     setText('sampleUp', dict.sampleUp);
     const fuelSel = el('fuelTypeSelect');
     if (fuelSel && dict.fuelOpts) {
       Array.from(fuelSel.options).forEach((o) => { if (dict.fuelOpts[o.value]) o.textContent = dict.fuelOpts[o.value]; });
+    }
+    const cityFuelSel = el('cityFuelTypeSelect');
+    if (cityFuelSel && dict.fuelOpts) {
+      Array.from(cityFuelSel.options).forEach((o) => { if (dict.fuelOpts[o.value]) o.textContent = dict.fuelOpts[o.value]; });
     }
     const loadSel = el('intlLoadType');
     if (loadSel && dict.loadOpts) {
@@ -755,26 +764,35 @@
   }
 
   function syncFuelUnits() {
-    const fType = el('fuelTypeSelect')?.value || 'dt';
-    setText('sufPrice', fType === 'cng' ? dict.sufPriceCng : (fType === 'ev' ? dict.sufPriceEv : dict.sufPrice));
-    setText('sufLiters', getFuelUnit(fType));
+    const fType = el('fuelTypeSelect')?.value || el('cityFuelTypeSelect')?.value || 'dt';
+    const priceSuf = fType === 'cng' ? dict.sufPriceCng : (fType === 'ev' ? dict.sufPriceEv : dict.sufPrice);
+    const unitSuf = getFuelUnit(fType);
+    setText('sufPrice', priceSuf);
+    setText('sufLiters', unitSuf);
+    setText('sufCityPrice', priceSuf);
+    setText('sufCityCons', unitSuf);
   }
 
   function syncFuelOptionsForVehicle(v) {
-    const fuelSel = el('fuelTypeSelect');
-    if (!fuelSel) return;
     const allowed = Array.isArray(v.fuels) && v.fuels.length ? v.fuels : ['dt'];
-    fuelSel.innerHTML = allowed.map((k) => `<option value="${k}">${esc(dict.fuelOpts[k] || k)}</option>`).join('');
-    fuelSel.value = allowed.includes(v.fuel) ? v.fuel : allowed[0];
-    fuelSel.disabled = allowed.length === 1;
-    fuelSel.title = allowed.length === 1 ? dict.dieselOnly : '';
+    const html = allowed.map((k) => `<option value="${k}">${esc(dict.fuelOpts[k] || k)}</option>`).join('');
+    const targetVal = allowed.includes(v.fuel) ? v.fuel : allowed[0];
+    ['fuelTypeSelect', 'cityFuelTypeSelect'].forEach((id) => {
+      const sel = el(id);
+      if (!sel) return;
+      sel.innerHTML = html;
+      sel.value = targetVal;
+      sel.disabled = allowed.length === 1;
+      sel.title = allowed.length === 1 ? dict.dieselOnly : '';
+    });
     syncFuelUnits();
   }
 
   function syncFuelPriceInput() {
-    const fType = el('fuelTypeSelect')?.value || 'dt';
-    const price = state.rates.fuel[fType] ?? state.rates.fuel.dt;
-    if (el('fuelPriceInput')) el('fuelPriceInput').value = Number(price).toFixed(2);
+    const fType = el('fuelTypeSelect')?.value || el('cityFuelTypeSelect')?.value || 'dt';
+    const price = Number(state.rates.fuel[fType] ?? state.rates.fuel.dt).toFixed(2);
+    if (el('fuelPriceInput')) el('fuelPriceInput').value = price;
+    if (el('cityFuelPriceInput')) el('cityFuelPriceInput').value = price;
     syncFuelUnits();
   }
 
@@ -786,6 +804,7 @@
     syncFuelOptionsForVehicle(v);
     syncFuelPriceInput();
     if (el('consumptionInput')) el('consumptionInput').value = String(v.cons);
+    if (el('cityConsumptionInput')) el('cityConsumptionInput').value = String(v.cons);
     if (el('rateKmInput')) el('rateKmInput').value = String(v.rateKm);
     if (el('dispatchInput')) el('dispatchInput').value = String(v.dispatch);
     if (el('cargoWeightInput')) el('cargoWeightInput').value = String(v.cap);
@@ -1319,8 +1338,12 @@
     const rawOutKm = Math.max(0, parseFloat(el('cityOutKm')?.value) || 0);
     const outRT = Boolean(el('cityOutRoundTrip')?.checked);
     const outKm = outRT ? rawOutKm * 2 : rawOutKm;
-    const fuelPrice = state.rates.fuel[v.fuel] ?? state.rates.fuel.dt;
-    const outRateKm = Number((v.rateKm + (v.cons / 100) * fuelPrice).toFixed(2));
+    const fType = el('cityFuelTypeSelect')?.value || el('fuelTypeSelect')?.value || v.fuel;
+    const priceVal = parseFloat(el('cityFuelPriceInput')?.value);
+    const fuelPrice = Number.isFinite(priceVal) && priceVal >= 0 ? priceVal : (state.rates.fuel[fType] ?? state.rates.fuel.dt);
+    const consVal = parseFloat(el('cityConsumptionInput')?.value);
+    const cons = Number.isFinite(consVal) && consVal >= 0 ? consVal : (fType === 'ev' && v.evCons ? v.evCons : v.cons);
+    const outRateKm = Number((v.rateKm + (cons / 100) * fuelPrice).toFixed(2));
     const outCost = outKm * outRateKm;
     const extras = Math.max(0, parseFloat(el('cityExtras')?.value) || 0);
     const marginPct = Math.max(0, parseFloat(el('cityMargin')?.value) || 0);
@@ -1330,7 +1353,7 @@
     const subTotal = autoCost + loadersCost + outCost + extras;
     const marginCost = subTotal * (marginPct / 100);
     const total = subTotal + marginCost;
-    return { rawH, billH, loaders, outKm, outRateKm, outCost, extras, autoCost, loadersCost, marginCost, total, fuelCost: (outKm / 100) * v.cons * fuelPrice };
+    return { rawH, billH, loaders, outKm, outRateKm, outCost, extras, autoCost, loadersCost, marginCost, total, fuelCost: (outKm / 100) * cons * fuelPrice };
   }
 
   function computeCity() {
@@ -1753,19 +1776,46 @@
       setFieldValidity('cityTo', fInv ? 'invalid' : (fVal ? 'valid' : ''));
     });
     el('btnCalcRoute')?.addEventListener('click', lookupRoute);
-    el('fuelTypeSelect')?.addEventListener('change', () => {
+    const handleFuelTypeChange = (srcId, dstId) => {
+      const ft = el(srcId)?.value || 'dt';
+      if (el(dstId) && el(dstId).value !== ft) el(dstId).value = ft;
       state.fuelPriceManual = false;
       const v = getVeh();
-      const ft = el('fuelTypeSelect')?.value;
-      if (el('consumptionInput')) {
-        el('consumptionInput').value = String(ft === 'ev' && v.evCons ? v.evCons : v.cons);
-      }
+      const defCons = String(ft === 'ev' && v.evCons ? v.evCons : v.cons);
+      if (el('consumptionInput')) el('consumptionInput').value = defCons;
+      if (el('cityConsumptionInput')) el('cityConsumptionInput').value = defCons;
       syncFuelPriceInput();
       computeDomestic();
+      computeCity();
+    };
+    el('fuelTypeSelect')?.addEventListener('change', () => handleFuelTypeChange('fuelTypeSelect', 'cityFuelTypeSelect'));
+    el('cityFuelTypeSelect')?.addEventListener('change', () => handleFuelTypeChange('cityFuelTypeSelect', 'fuelTypeSelect'));
+    el('fuelPriceInput')?.addEventListener('input', () => {
+      state.fuelPriceManual = true;
+      if (el('cityFuelPriceInput')) el('cityFuelPriceInput').value = el('fuelPriceInput').value;
+      computeDomestic();
+      computeCity();
     });
-    el('fuelPriceInput')?.addEventListener('input', () => { state.fuelPriceManual = true; computeDomestic(); });
+    el('cityFuelPriceInput')?.addEventListener('input', () => {
+      state.fuelPriceManual = true;
+      if (el('fuelPriceInput')) el('fuelPriceInput').value = el('cityFuelPriceInput').value;
+      computeDomestic();
+      computeCity();
+    });
+    el('cityConsumptionInput')?.addEventListener('input', () => {
+      if (el('consumptionInput')) el('consumptionInput').value = el('cityConsumptionInput').value;
+      computeDomestic();
+      computeCity();
+    });
     ['distInput', 'consumptionInput', 'rateKmInput', 'dispatchInput', 'cargoWeightInput', 'extrasInput', 'marginInput'].forEach((id) => {
-      el(id)?.addEventListener('input', () => { if (id === 'distInput') state.lastEtaMin = null; computeDomestic(); });
+      el(id)?.addEventListener('input', () => {
+        if (id === 'distInput') state.lastEtaMin = null;
+        if (id === 'consumptionInput' && el('cityConsumptionInput')) {
+          el('cityConsumptionInput').value = el('consumptionInput').value;
+          computeCity();
+        }
+        computeDomestic();
+      });
     });
     el('roundTripChk')?.addEventListener('change', computeDomestic);
     el('includeFuelInRate')?.addEventListener('change', computeDomestic);

@@ -4238,10 +4238,24 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
 #ukraineAlertsMap.is-ruler-active .leaflet-interactive {
   cursor: crosshair !important;
 }
+#ukraineAlertsMap.is-ruler-active .leaflet-interactive,
+#ukraineAlertsMap.is-ruler-active .leaflet-interactive:focus,
+#ukraineAlertsMap.is-ruler-active .leaflet-interactive:focus-visible,
+#ukraineAlertsMap.is-ruler-active path:focus,
+#ukraineAlertsMap.is-ruler-active path:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
 #ukraineAlertsMap.is-ruler-active .leaflet-marker-pane,
 #ukraineAlertsMap.is-ruler-active .leaflet-marker-pane *,
-#ukraineAlertsMap.is-ruler-active .leaflet-popup-pane {
+#ukraineAlertsMap.is-ruler-active .leaflet-popup-pane,
+#ukraineAlertsMap.is-ruler-active .leaflet-tooltip.alert-tooltip {
   pointer-events: none !important;
+}
+#ukraineAlertsMap.is-ruler-active .leaflet-tooltip.alert-tooltip {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
 }
 .ruler-result-bar {
   position: absolute;

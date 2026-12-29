@@ -15,6 +15,41 @@
       badge: 'WEB TOOLS • КАЛЬКУЛЯТОР МЕТАЛУ',
       pillProfiles: '10 профілів', pillMetals: '8 металів', pillStds: 'ГОСТ / ДСТУ / EN',
       btnEmbed: 'Вбудувати калькулятор на сайт', embedTitle: 'Налаштування та вбудовування на сайт',
+      customCalcText: 'Замовте калькулятор із власним дизайном і формулами',
+      customCalcBtn: 'Замовити калькулятор',
+      ord: {
+        badge: 'Замовлення калькулятора',
+        title: 'Замовити калькулятор',
+        subtitle: 'Залиште контакти та короткий опис задачі — ми підготуємо дизайн і пропозицію для вашого сайту.',
+        nameLabel: "Ваше ім'я *", namePh: 'Олександр',
+        contactLabel: 'Телефон або Telegram / Email *', contactPh: '+380..., @username або email',
+        contactHint: 'Телефон обов’язково з + (напр. +380...), @username чи email',
+        msgLabel: 'Який калькулятор потрібен? *',
+        msgPh: 'Наприклад: індивідуальний дизайн, власні формули, кольори бренду, PDF-бланк або інтеграція в CRM...',
+        submit: 'Замовити',
+        verifyTitle: 'Підтвердження контакту',
+        verifyEmailDesc: 'Ми надіслали 4-значний код на',
+        verifyTgDesc: 'Натисніть кнопку нижче, запустіть Telegram-бота та отримайте 4-значний код (або підтвердьте в 1 клік):',
+        verifyPhoneDesc: 'Натисніть кнопку нижче, відкрийте Telegram-бота та натисніть «Поділитися номером» для безкоштовного підтвердження:',
+        openBot: 'Відкрити Telegram-бота', openWebBot: 'Відкрити у Telegram Web',
+        copyCmd: 'Скопіювати команду для бота', copiedCmd: 'Команду скопійовано — вставте в чат з ботом',
+        waitingBot: 'Очікуємо підтвердження з Telegram...',
+        botNotSet: 'Telegram-бот ще не підключений на сервері (потрібен TELEGRAM_BOT_TOKEN).',
+        codeLabel: 'Введіть 4-значний код *', confirmBtn: 'Підтвердити та відправити', backBtn: 'Назад',
+        errName: "Вкажіть Ваше ім'я (мінімум 2 літери)",
+        errContact: 'Вкажіть телефон з + (напр. +380...), @telegram або email',
+        errEmailDomain: 'Домен цієї пошти не існує — перевірте адресу',
+        errMsg: 'Коротко опишіть задачу (мінімум 5 символів)',
+        errCode: 'Невірний або прострочений 4-значний код',
+        errEmailSend: 'Не вдалося надіслати код на пошту. Перевірте адресу або спробуйте Telegram.',
+        checkingEmail: 'Перевіряємо поштовий домен...',
+        okPhone: 'Єдиний формат телефону', okTg: 'Формат Telegram коректний — надішлемо код у бот',
+        okEmail: 'Поштовий домен підтверджено', okVerified: 'Контакт вже підтверджено раніше',
+        successTitle: 'Заявку прийнято!',
+        successDesc: 'Дякуємо! Ми отримали ваше замовлення та зв’яжемося з вами у робочий час.',
+        closeBtn: 'Закрити',
+        serviceTag: 'Індивідуальний калькулятор металу:'
+      },
       embedDesc: 'Налаштуйте тему, кольори та видимі блоки під дизайн вашого сайту.',
       embedLangLbl: 'Мова', btnCopyEmbed: 'Копіювати код', btnCloseEmbed: 'Закрити',
       embedCopied: 'Код вбудовування скопійовано', embedNote: 'Калькулятор металопрокату',
@@ -98,6 +133,41 @@
       badge: 'WEB TOOLS • КАЛЬКУЛЯТОР МЕТАЛЛА',
       pillProfiles: '10 профилей', pillMetals: '8 металлов', pillStds: 'ГОСТ / ДСТУ / EN',
       btnEmbed: 'Встроить калькулятор на сайт', embedTitle: 'Настройка и встраивание на сайт',
+      customCalcText: 'Закажите калькулятор со своим дизайном и формулами',
+      customCalcBtn: 'Заказать калькулятор',
+      ord: {
+        badge: 'Заказ калькулятора',
+        title: 'Заказать калькулятор',
+        subtitle: 'Оставьте контакты и краткое описание задачи — мы подготовим дизайн и предложение для вашего сайта.',
+        nameLabel: 'Ваше имя *', namePh: 'Александр',
+        contactLabel: 'Телефон или Telegram / Email *', contactPh: '+380..., @username или email',
+        contactHint: 'Телефон обязательно с + (напр. +380...), @username либо email',
+        msgLabel: 'Какой калькулятор нужен? *',
+        msgPh: 'Например: индивидуальный дизайн, свои формулы, цвета бренда, PDF-бланк или интеграция в CRM...',
+        submit: 'Заказать',
+        verifyTitle: 'Подтверждение контакта',
+        verifyEmailDesc: 'Мы отправили 4-значный код на',
+        verifyTgDesc: 'Нажмите кнопку ниже, запустите Telegram-бота и получите 4-значный код (или подтвердите в 1 клик):',
+        verifyPhoneDesc: 'Нажмите кнопку ниже, откройте Telegram-бота и нажмите «Поделиться номером» для бесплатного подтверждения:',
+        openBot: 'Открыть Telegram-бота', openWebBot: 'Открыть в Telegram Web',
+        copyCmd: 'Скопировать команду для бота', copiedCmd: 'Команда скопирована — вставьте в чат с ботом',
+        waitingBot: 'Ожидаем подтверждение из Telegram...',
+        botNotSet: 'Telegram-бот ещё не подключён на сервере (нужен TELEGRAM_BOT_TOKEN).',
+        codeLabel: 'Введите 4-значный код *', confirmBtn: 'Подтвердить и отправить', backBtn: 'Назад',
+        errName: 'Укажите Ваше имя (минимум 2 буквы)',
+        errContact: 'Укажите телефон с + (напр. +380...), @telegram или email',
+        errEmailDomain: 'Домен этой почты не существует — проверьте адрес',
+        errMsg: 'Кратко опишите задачу (минимум 5 символов)',
+        errCode: 'Неверный или просроченный 4-значный код',
+        errEmailSend: 'Не удалось отправить код на почту. Проверьте адрес или выберите Telegram.',
+        checkingEmail: 'Проверяем почтовый домен...',
+        okPhone: 'Единый формат телефона', okTg: 'Формат Telegram корректен — отправим код в бот',
+        okEmail: 'Почтовый домен подтверждён', okVerified: 'Контакт уже подтверждён ранее',
+        successTitle: 'Заявка принята!',
+        successDesc: 'Спасибо! Мы получили ваш заказ и свяжемся с вами в рабочее время.',
+        closeBtn: 'Закрыть',
+        serviceTag: 'Индивидуальный калькулятор металла:'
+      },
       embedDesc: 'Подберите тему, цвета и нужные блоки под дизайн вашего сайта.',
       embedLangLbl: 'Язык', btnCopyEmbed: 'Копировать код', btnCloseEmbed: 'Закрыть',
       embedCopied: 'Код встраивания скопирован', embedNote: 'Калькулятор металлопроката',
@@ -160,6 +230,43 @@
       c3T: '📋 Удобная спецификация',
       c3P: 'Формируйте список позиций для закупки: автоматически считается общее количество, метраж, масса (кг и тонны) и стоимость. Данные выгружаются в CSV или PDF.',
       disclaimer: '* Все расчёты являются теоретическими. Фактический вес проката может отличаться на ±3–8% в зависимости от допусков производителя и марки стали.',
+      seoExtra: {
+        a1T: 'Какие виды металлопроката и стандарты поддерживает калькулятор',
+        a1P1: 'Калькулятор металла охватывает 10 основных видов проката, которые чаще всего применяются в строительстве, машиностроении, изготовлении металлоконструкций, заборов, навесов и каркасов. Для каждой позиции учитываются актуальные стандарты — ГОСТ, ДСТУ, DIN и EN.',
+        a1P2: 'Поддерживаются: уголок равнополочный и неравнополочный (ГОСТ 8509-93, 8510-86, EN 10056), стальной лист гладкий, рифлёный и ПВЛ (ГОСТ 19903-2015, 8568-77, ТУ 36.26.11-5-89), труба круглая электросварная и бесшовная (ГОСТ 10704-91, 8732-78), водогазопроводная труба ВГП по Ду (ГОСТ 3262-75), профильная труба квадратная и прямоугольная (ГОСТ 8639-82, 8645-68, EN 10219), круг (ГОСТ 2590-2006), квадрат (ГОСТ 2591-2006), шестигранник (ГОСТ 2879-2006), швеллер (ГОСТ 8240-97, UPE, UPN), двутавровая балка (ГОСТ 8239-89, IPE, IPN, HEA, HEB, HEM) и арматура (ДСТУ 3760:2019, ГОСТ 34028-2016).',
+        a2T: 'Как точно посчитать вес, площадь под покраску и бюджет',
+        a2P1: 'Для листового, трубного и сортового проката программа умножает точную площадь поперечного сечения на длину детали и плотность выбранного сплава (например, для углеродистой стали Ст3 или S235/S355 — 7850 кг/м³). Для оцинкованного металла автоматически добавляется поправка +3% на массу защитного цинкового слоя.',
+        a2P2: 'Помимо веса в килограммах и тоннах, калькулятор сразу рассчитывает площадь наружной поверхности в м². Это удобно для сметы на антикоррозийную обработку, грунтовку, порошковую покраску или огнезащиту металлоконструкций. Укажите цену за кг или тонну — и сервис мгновенно покажет ориентировочную стоимость заказа и итоговую спецификацию.',
+        tblT: 'Основные формулы расчёта теоретического веса металлопроката',
+        thProfile: 'Вид проката', thFormula: 'Формула массы 1 п.м / м²', thStd: 'Основной стандарт',
+        rows: [
+          ['Лист гладкий', 'W × t × ρ', 'ГОСТ 19903-2015, EN 10029'],
+          ['Уголок', '(A + B − t) × t × ρ', 'ГОСТ 8509-93, EN 10056'],
+          ['Труба круглая', 'π × (D − s) × s × ρ', 'ГОСТ 10704-91, 8732-78'],
+          ['Труба профильная', '2 × (A + B − 2s) × s × ρ', 'ГОСТ 8639-82, EN 10219'],
+          ['Круг (пруток)', '(π × D² / 4) × ρ', 'ГОСТ 2590-2006, EN 10060'],
+          ['Квадрат', 'A² × ρ', 'ГОСТ 2591-2006, EN 10059'],
+          ['Шестигранник', '(√3 / 2) × S² × ρ', 'ГОСТ 2879-2006, EN 10061'],
+          ['Швеллер, двутавр, арматура', 'Табличная масса × kρ', 'ГОСТ 8240-97, 8239-89, ДСТУ 3760:2019']
+        ],
+        tblNote: 'Где A, B — стороны (мм), D — наружный диаметр (мм), W — ширина (мм), t и s — толщина (мм), S — размер под ключ (мм), ρ — плотность сплава (кг/м³ с переводом единиц).',
+        ucT: 'Кому подойдёт онлайн калькулятор металла',
+        ucItems: [
+          ['Строителям и прорабам', 'быстрая оценка веса арматуры, швеллеров и двутавров для перекрытий, фундамента, ферм и доставки манипулятором.'],
+          ['Металлобазам и отделам продаж', 'формирование понятной спецификации клиенту с экспортом в CSV или печатью фирменного PDF-расчёта.'],
+          ['Цехам металлоконструкций и сварщикам', 'расчёт тоннажа каркасов, ограждений, ангаров и расхода краски по площади поверхности.'],
+          ['Владельцам сайтов', 'бесплатное встраивание калькулятора через виджет или разработка индивидуального калькулятора под дизайн и прайс компании.']
+        ],
+        faqT: 'Частые вопросы (FAQ)',
+        faqs: [
+          ['Как рассчитать вес металлопроката онлайн?', 'Выберите материал (сталь, нержавейка, оцинковка, алюминий и др.), тип профиля, введите размеры в мм и длину в метрах. Калькулятор сразу посчитает массу 1 метра, 1 штуки, общий вес партии, площадь поверхности и ориентировочную стоимость.'],
+          ['Можно ли посчитать длину металла по известному весу?', 'Да. Введите массу в поле «Вес (кг)» — калькулятор автоматически определит общий метраж в метрах для выбранного профиля и марки металла.'],
+          ['Какие стандарты поддерживаются для швеллера, двутавра и арматуры?', 'Используются табличные теоретические массы по ГОСТ 8240-97, UPE, UPN (швеллер), ГОСТ 8239-89, IPE, IPN, HEA, HEB, HEM (двутавр), ГОСТ 3262-75 (трубы ВГП) и ДСТУ 3760:2019 / ГОСТ 34028-2016 (арматура).'],
+          ['Почему фактический вес металла на металлобазе отличается от расчётного?', 'Онлайн калькулятор считает теоретическую массу по номинальным размерам и стандартной плотности сплава. На практике фактический вес может отличаться на ±3–8% из-за плюсовых или минусовых допусков проката по ГОСТ/ДСТУ/EN, толщины цинкового покрытия, окалины и состава конкретной партии.'],
+          ['Как рассчитывается площадь поверхности под покраску и примерная стоимость?', 'Площадь поверхности считается по наружному периметру профиля (или площади двух сторон для листа) и умножается на общую длину. Это помогает точно оценить расход грунтовки, эмали или порошковой краски. Если указать цену за кг или тонну, сервис сразу посчитает бюджет партии.'],
+          ['Можно ли бесплатно встроить этот калькулятор на свой сайт?', 'Да. Нажмите кнопку «Встроить калькулятор на сайт» в карточке расчёта, выберите тему, акцентный цвет, стартовый профиль и язык и скопируйте короткий код вставки. Также можно заказать индивидуальный дизайн под бренд или свои формулы.']
+        ]
+      },
       unitKg: 'кг', unitM: 'м', unitT: 'т', unitMm: 'мм', unitM2: 'м²', unitKgM: 'кг/м',
       toastAdded: 'Добавлено в спецификацию',
       toastCopied: 'CSV скопирован в буфер',
@@ -181,6 +288,41 @@
       badge: 'WEB TOOLS • METAL WEIGHT CALCULATOR',
       pillProfiles: '10 profiles', pillMetals: '8 metals', pillStds: 'GOST / DSTU / EN',
       btnEmbed: 'Embed calculator on site', embedTitle: 'Customize & Embed Calculator',
+      customCalcText: 'Order a calculator with custom design and formulas',
+      customCalcBtn: 'Order Calculator',
+      ord: {
+        badge: 'Order Calculator',
+        title: 'Order a Calculator',
+        subtitle: 'Leave your contact details and project brief — we will prepare a custom design and proposal for your site.',
+        nameLabel: 'Your Name *', namePh: 'Alex',
+        contactLabel: 'Phone or Telegram / Email *', contactPh: '+380..., @username or email',
+        contactHint: 'Phone must start with + (e.g. +380...), @username or email',
+        msgLabel: 'What calculator do you need? *',
+        msgPh: 'E.g. custom design, own formulas, brand colors, PDF export or CRM integration...',
+        submit: 'Order',
+        verifyTitle: 'Verify your contact',
+        verifyEmailDesc: 'We sent a 4-digit code to',
+        verifyTgDesc: 'Click below to start our Telegram bot and get your 4-digit code (auto-verifies in 1 click):',
+        verifyPhoneDesc: 'Click below to open our Telegram bot and tap "Share phone number" for instant free verification:',
+        openBot: 'Open Telegram Bot', openWebBot: 'Open in Telegram Web',
+        copyCmd: 'Copy bot command', copiedCmd: 'Command copied — paste in bot chat',
+        waitingBot: 'Waiting for Telegram confirmation...',
+        botNotSet: 'Telegram bot is not configured on the server yet (TELEGRAM_BOT_TOKEN missing).',
+        codeLabel: 'Enter 4-digit code *', confirmBtn: 'Verify & Submit', backBtn: 'Back',
+        errName: 'Please enter your name (min 2 letters)',
+        errContact: 'Enter phone with + (e.g. +380...), @telegram or email',
+        errEmailDomain: 'This email domain does not exist — check the address',
+        errMsg: 'Please describe your task (min 5 characters)',
+        errCode: 'Invalid or expired 4-digit code',
+        errEmailSend: 'Could not send email code. Check address or use Telegram.',
+        checkingEmail: 'Checking email domain...',
+        okPhone: 'Unified phone format', okTg: 'Valid Telegram format — code via bot',
+        okEmail: 'Email domain verified', okVerified: 'Contact already verified',
+        successTitle: 'Request Received!',
+        successDesc: 'Thank you! We received your order and will respond during business hours.',
+        closeBtn: 'Close',
+        serviceTag: 'Custom Metal Calculator:'
+      },
       embedDesc: 'Match theme, colors, and visible blocks to your site.',
       embedLangLbl: 'Language', btnCopyEmbed: 'Copy code', btnCloseEmbed: 'Close',
       embedCopied: 'Embed code copied', embedNote: 'Metal Weight Calculator',
@@ -243,6 +385,43 @@
       c3T: '📋 Exportable Specification',
       c3P: 'Build a procurement list with automatic totals for pieces, meters, weight (kg & tons), and cost. Export via CSV or print to PDF.',
       disclaimer: '* All figures are theoretical estimates. Actual weight can vary ±3–8% depending on mill tolerances and alloy grade.',
+      seoExtra: {
+        a1T: 'Supported Metal Profiles and Industry Standards',
+        a1P1: 'This metal weight calculator covers 10 core structural, sheet, bar, and tubular profiles commonly used in construction, fabrication, fences, canopies, and mechanical engineering. Every profile references established DSTU, GOST, DIN, and EN standards.',
+        a1P2: 'Included profiles: equal and unequal angle bars (GOST 8509-93, 8510-86, EN 10056), flat, checkered, and expanded metal sheets (GOST 19903-2015, 8568-77), round welded and seamless pipes (GOST 10704-91, 8732-78), DN/VGP pipes (GOST 3262-75), square and rectangular hollow sections (GOST 8639-82, 8645-68, EN 10219), round bar (GOST 2590-2006), square bar (GOST 2591-2006), hex bar (GOST 2879-2006), channels (GOST 8240-97, UPE, UPN), I-beams (GOST 8239-89, IPE, IPN, HEA, HEB, HEM), and rebar (DSTU 3760:2019, GOST 34028-2016).',
+        a2T: 'How to Estimate Weight, Painting Area, and Cost Accurately',
+        a2P1: 'For sheet, tubular, and bar shapes, the calculator multiplies the exact cross-sectional area by part length and alloy density (for carbon steel such as S235/S355 — 7850 kg/m³). Galvanized steel automatically applies a +3% factor to account for the protective zinc coating.',
+        a2P2: 'Alongside total mass in kilograms and metric tons, the tool computes exterior surface area in m². This helps estimate primer, enamel, powder coating, or fireproofing coverage accurately. Enter a unit price per kg or per ton to instantly see the estimated batch budget and exportable specification.',
+        tblT: 'Core Theoretical Metal Weight Formulas',
+        thProfile: 'Profile Type', thFormula: 'Mass Formula per m / m²', thStd: 'Primary Standard',
+        rows: [
+          ['Flat sheet', 'W × t × ρ', 'GOST 19903-2015, EN 10029'],
+          ['Angle bar', '(A + B − t) × t × ρ', 'GOST 8509-93, EN 10056'],
+          ['Round pipe', 'π × (D − s) × s × ρ', 'GOST 10704-91, 8732-78'],
+          ['Square / rect. tube', '2 × (A + B − 2s) × s × ρ', 'GOST 8639-82, EN 10219'],
+          ['Round bar', '(π × D² / 4) × ρ', 'GOST 2590-2006, EN 10060'],
+          ['Square bar', 'A² × ρ', 'GOST 2591-2006, EN 10059'],
+          ['Hex bar', '(√3 / 2) × S² × ρ', 'GOST 2879-2006, EN 10061'],
+          ['Channel, I-beam, rebar', 'Standard table × kρ', 'GOST 8240-97, 8239-89, DSTU 3760:2019']
+        ],
+        tblNote: 'Where A, B are side widths (mm), D is outer diameter (mm), W is sheet width (mm), t and s are wall/plate thickness (mm), S is across-flats hex size (mm), and ρ is alloy density (kg/m³, unit-converted).',
+        ucT: 'Who Uses This Metal Weight Calculator',
+        ucItems: [
+          ['Builders and contractors', 'fast weight estimates for rebar, channels, and I-beams in slabs, foundations, trusses, and truckload planning.'],
+          ['Steel distributors and sales teams', 'clean customer specifications with CSV export or branded printable PDF sheets.'],
+          ['Fabrication shops and welders', 'frame tonnage planning for gates, racks, sheds, and accurate paint coverage estimation.'],
+          ['Website owners', 'free embeddable calculator widget or custom-designed calculator matched to your brand and price list.']
+        ],
+        faqT: 'Frequently Asked Questions (FAQ)',
+        faqs: [
+          ['How do I calculate metal weight online?', 'Select a material (steel, stainless, galvanized, aluminum, etc.), pick a profile, enter dimensions in mm and length in meters. The tool immediately calculates mass per meter, mass per piece, total batch weight, surface area, and estimated cost.'],
+          ['Can I calculate metal length from a known weight?', 'Yes. Enter the mass into the Weight (kg) field and the calculator automatically determines the matching total length in meters for the chosen profile and alloy.'],
+          ['Which standards are supported for channels, I-beams, and rebar?', 'Table-based theoretical masses use GOST 8240-97, UPE, UPN (channels), GOST 8239-89, IPE, IPN, HEA, HEB, HEM (I-beams), GOST 3262-75 (DN pipes), and DSTU 3760:2019 / GOST 34028-2016 (rebar).'],
+          ['Why can actual mill weight differ from theoretical weight?', 'Online calculations use nominal dimensions and standard density. Real deliveries may vary by ±3–8% due to rolling tolerances under GOST/DSTU/EN, zinc coating thickness, mill scale, and minor alloy composition differences.'],
+          ['How are painting surface area and estimated cost calculated?', 'Surface area is derived from the exterior perimeter (or both faces of a sheet) multiplied by total length, helping plan primer or paint quantities. Enter price per kg or ton to get an instant cost estimate.'],
+          ['Can I embed this calculator on my website for free?', 'Yes. Click “Embed calculator on site” inside the result card, choose your theme, accent color, starting profile, and language, then copy the short embed snippet. You can also request a custom branded design or custom formulas.']
+        ]
+      },
       unitKg: 'kg', unitM: 'm', unitT: 't', unitMm: 'mm', unitM2: 'm²', unitKgM: 'kg/m',
       toastAdded: 'Added to specification',
       toastCopied: 'CSV copied to clipboard',
@@ -459,6 +638,8 @@
     document.documentElement.lang = LANG === 'uk' ? 'uk' : LANG;
     setText('i18nBadge', T.badge);
     setText('i18nBtnEmbed', T.btnEmbed);
+    setText('i18nCustomCalcText', T.customCalcText);
+    setText('i18nCustomCalcBtn', T.customCalcBtn);
     setText('i18nEmbedTitle', T.embedTitle);
     setText('i18nEmbedDesc', T.embedDesc);
     setText('i18nEmbedLangLbl', T.embedLangLbl);
@@ -576,6 +757,49 @@
     setText('i18nSeoC2T', T.c2T); setText('i18nSeoC2P', T.c2P);
     setText('i18nSeoC3T', T.c3T); setText('i18nSeoC3P', T.c3P);
     setText('i18nDisclaimer', T.disclaimer);
+    if (T.seoExtra) {
+      const S = T.seoExtra;
+      setText('i18nSeoA1T', S.a1T); setText('i18nSeoA1P1', S.a1P1); setText('i18nSeoA1P2', S.a1P2);
+      setText('i18nSeoA2T', S.a2T); setText('i18nSeoA2P1', S.a2P1); setText('i18nSeoA2P2', S.a2P2);
+      setText('i18nSeoTblT', S.tblT); setText('seoThProfile', S.thProfile); setText('seoThFormula', S.thFormula); setText('seoThStd', S.thStd);
+      setText('i18nSeoTblNote', S.tblNote);
+      setText('i18nSeoUcT', S.ucT);
+      setText('i18nSeoFaqT', S.faqT);
+      const tbody = el('seoFormulaBody');
+      if (tbody && Array.isArray(S.rows)) {
+        tbody.innerHTML = '';
+        S.rows.forEach(([prof, form, std]) => {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td'); td1.textContent = prof;
+          const td2 = document.createElement('td'); td2.textContent = form;
+          if (!prof.includes('Швеллер') && !prof.includes('Channel')) td2.className = 'mono';
+          const td3 = document.createElement('td'); td3.textContent = std;
+          tr.append(td1, td2, td3);
+          tbody.appendChild(tr);
+        });
+      }
+      const ul = el('seoUcList');
+      if (ul && Array.isArray(S.ucItems)) {
+        ul.innerHTML = '';
+        S.ucItems.forEach(([lead, body]) => {
+          const li = document.createElement('li');
+          const strong = document.createElement('strong'); strong.textContent = lead;
+          li.append(strong, document.createTextNode(` — ${body}`));
+          ul.appendChild(li);
+        });
+      }
+      const faq = el('seoFaqList');
+      if (faq && Array.isArray(S.faqs)) {
+        faq.innerHTML = '';
+        S.faqs.forEach(([q, a]) => {
+          const d = document.createElement('details'); d.className = 'seo-faq-item';
+          const s = document.createElement('summary'); s.textContent = q;
+          const p = document.createElement('p'); p.textContent = a;
+          d.append(s, p);
+          faq.appendChild(d);
+        });
+      }
+    }
     const pu = el('priceUnitSelect');
     if (pu) {
       pu.options[0].textContent = `${T.currency}/${T.unitKg}`;
@@ -1273,11 +1497,49 @@
     }
 
     const PRESETS = {
-      kray: { theme: 'dark', accent: '22d3ee', bg: '', bgTrans: false, panel: '', text: '', border: '', radius: 16, font: 'auto' },
-      metal: { theme: 'light', accent: 'f59e0b', bg: 'f8fafc', bgTrans: false, panel: 'ffffff', text: '0f172a', border: 'cbd5e1', radius: 8, font: 'roboto' },
-      graphite: { theme: 'dark', accent: '3b82f6', bg: '111827', bgTrans: false, panel: '1f2937', text: 'f3f4f6', border: '374151', radius: 10, font: 'system' },
-      industrial: { theme: 'dark', accent: 'f97316', bg: '18181b', bgTrans: false, panel: '27272a', text: 'fafafa', border: '3f3f46', radius: 4, font: 'montserrat' },
-      eco: { theme: 'light', accent: '10b981', bg: 'f0fdf4', bgTrans: false, panel: 'ffffff', text: '064e3b', border: 'a7f3d0', radius: 12, font: 'opensans' }
+      kray: {
+        accent: '22d3ee', radius: 16, font: 'auto',
+        dark: { bg: '', panel: '', text: '', border: '' },
+        light: { bg: 'f1f5f9', panel: 'ffffff', text: '0f172a', border: 'cbd5e1' }
+      },
+      metal: {
+        accent: 'f59e0b', radius: 8, font: 'roboto',
+        light: { bg: 'f8fafc', panel: 'ffffff', text: '0f172a', border: 'cbd5e1' },
+        dark: { bg: '0f1419', panel: '1a222d', text: 'f8fafc', border: '334155' }
+      },
+      graphite: {
+        accent: '3b82f6', radius: 10, font: 'system',
+        dark: { bg: '111827', panel: '1f2937', text: 'f3f4f6', border: '374151' },
+        light: { bg: 'f3f4f6', panel: 'ffffff', text: '111827', border: 'd1d5db' }
+      },
+      industrial: {
+        accent: 'f97316', radius: 4, font: 'montserrat',
+        dark: { bg: '18181b', panel: '27272a', text: 'fafafa', border: '3f3f46' },
+        light: { bg: 'f4f4f5', panel: 'ffffff', text: '18181b', border: 'd4d4d8' }
+      },
+      eco: {
+        accent: '10b981', radius: 12, font: 'opensans',
+        light: { bg: 'f0fdf4', panel: 'ffffff', text: '064e3b', border: 'a7f3d0' },
+        dark: { bg: '062016', panel: '0b2e21', text: 'ecfdf5', border: '134e3a' }
+      }
+    };
+    const applyPresetKeepingTheme = (key, themeMode) => {
+      const p = PRESETS[key];
+      if (!p) return;
+      const t = themeMode === 'light' ? 'light' : 'dark';
+      const pal = p[t] || { bg: '', panel: '', text: '', border: '' };
+      Object.assign(embedCfg, {
+        preset: key,
+        theme: t,
+        accent: p.accent,
+        radius: p.radius,
+        font: p.font,
+        bgTrans: false,
+        bg: pal.bg,
+        panel: pal.panel,
+        text: pal.text,
+        border: pal.border
+      });
     };
 
     const defaultCfg = () => ({
@@ -1544,7 +1806,7 @@
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-preset') || 'kray';
         if (PRESETS[key]) {
-          Object.assign(embedCfg, PRESETS[key], { preset: key });
+          applyPresetKeepingTheme(key, embedCfg.theme);
           syncEmbedSnippet(true);
         }
       });
@@ -1556,7 +1818,21 @@
       b.addEventListener('click', () => { embedCfg.codeMode = b.getAttribute('data-cmode') === 'iframe' ? 'iframe' : 'short'; syncEmbedSnippet(false); });
     });
     document.querySelectorAll('#cfgThemePills .embed-lang-btn').forEach((b) => {
-      b.addEventListener('click', () => { embedCfg.theme = b.getAttribute('data-etheme') || 'dark'; embedCfg.preset = ''; syncEmbedSnippet(true); });
+      b.addEventListener('click', () => {
+        const nextTheme = b.getAttribute('data-etheme') || 'dark';
+        if (embedCfg.theme !== nextTheme) {
+          if (embedCfg.preset && PRESETS[embedCfg.preset]) {
+            applyPresetKeepingTheme(embedCfg.preset, nextTheme);
+          } else {
+            embedCfg.theme = nextTheme;
+            embedCfg.bg = '';
+            embedCfg.panel = '';
+            embedCfg.text = '';
+            embedCfg.border = '';
+          }
+        }
+        syncEmbedSnippet(true);
+      });
     });
     document.querySelectorAll('.cfg-swatch').forEach((s) => {
       s.addEventListener('click', () => { embedCfg.accent = (s.getAttribute('data-accent') || '22d3ee').toLowerCase(); embedCfg.preset = ''; syncEmbedSnippet(true); });
@@ -1634,6 +1910,428 @@
       const open = mBtn.getAttribute('aria-expanded') === 'true';
       mBtn.setAttribute('aria-expanded', String(!open));
       nav?.classList.toggle('is-open', !open);
+    });
+
+    initOrderModal();
+  }
+
+  function initOrderModal() {
+    const modal = el('orderCalcModal');
+    const openBtn = el('btnOrderCustomCalc');
+    if (!modal || !openBtn) return;
+
+    const O = T.ord;
+    const VERIFIED_KEY = 'kray_verified_contacts_v1';
+    const form = el('orderCalcForm');
+    const verifyForm = el('orderVerifyForm');
+    const successView = el('orderSuccessView');
+    const nameIn = el('ordName');
+    const contactIn = el('ordContact');
+    const msgIn = el('ordMsg');
+    const hintEl = el('ordContactHint');
+    const errEl = el('ordError');
+    const submitBtn = el('ordSubmitBtn');
+    const verifyDesc = el('ordVerifyDesc');
+    const botBlock = el('ordBotBlock');
+    const botLink = el('ordBotLink');
+    const webBotLink = el('ordWebBotLink');
+    const copyCmdBtn = el('ordCopyCmdBtn');
+    const waitingTxt = el('ordWaitingTxt');
+    const botWarn = el('ordBotWarn');
+    const codeField = el('ordCodeField');
+    const codeIn = el('ordCode');
+    const verifyErr = el('ordVerifyError');
+    const confirmBtn = el('ordConfirmBtn');
+
+    setText('ordBadge', O.badge);
+    setText('ordTitle', O.title);
+    setText('ordSubtitle', O.subtitle);
+    setText('ordNameLabel', O.nameLabel);
+    if (nameIn) nameIn.placeholder = O.namePh;
+    setText('ordContactLabel', O.contactLabel);
+    if (contactIn) contactIn.placeholder = O.contactPh;
+    if (hintEl) hintEl.textContent = O.contactHint;
+    setText('ordMsgLabel', O.msgLabel);
+    if (msgIn) msgIn.placeholder = O.msgPh;
+    setText('ordSubmitTxt', O.submit);
+    setText('ordVerifyTitle', O.verifyTitle);
+    setText('ordOpenBotTxt', O.openBot);
+    if (webBotLink) webBotLink.textContent = O.openWebBot;
+    if (copyCmdBtn) copyCmdBtn.textContent = O.copyCmd;
+    if (waitingTxt) waitingTxt.textContent = O.waitingBot;
+    setText('ordCodeLabel', O.codeLabel);
+    setText('ordConfirmTxt', O.confirmBtn);
+    setText('ordBackBtn', O.backBtn);
+    setText('ordSuccessTitle', O.successTitle);
+    setText('ordSuccessDesc', O.successDesc);
+    setText('ordDoneBtn', O.closeBtn);
+
+    let verifyStep = null;
+    let pollTimer = null;
+    let emailTimer = null;
+    let knownTimer = null;
+    let emailStatus = 'idle'; // idle | checking | valid | invalid
+    let serverVerified = false;
+    let isSending = false;
+
+    const getVerified = () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(VERIFIED_KEY) || '[]');
+        return Array.isArray(raw) ? raw.map((x) => String(x).toLowerCase()) : [];
+      } catch { return []; }
+    };
+    const markVerified = (val) => {
+      const n = String(val || '').trim().toLowerCase();
+      if (!n) return;
+      try {
+        const prev = getVerified();
+        if (!prev.includes(n)) localStorage.setItem(VERIFIED_KEY, JSON.stringify([n, ...prev].slice(0, 30)));
+      } catch {}
+    };
+    const detectType = (raw) => {
+      const v = String(raw || '').trim();
+      if (!v) return null;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && !v.startsWith('@')) return 'email';
+      if (/^@[A-Za-z0-9_]{4,32}$/.test(v)) return 'telegram';
+      if (v.startsWith('+')) {
+        const digits = v.replace(/\D/g, '');
+        if (digits.length >= 9 && digits.length <= 15 && !/^(\d)\1+$/.test(digits)) return 'phone';
+      }
+      return null;
+    };
+    const normContact = (raw, type) => {
+      const v = String(raw || '').trim();
+      if (type === 'phone') return '+' + v.replace(/\D/g, '');
+      return v;
+    };
+    const isNameValid = (raw) => {
+      const v = String(raw || '').trim();
+      return v.length >= 2 && /[A-Za-zА-Яа-яІіЇїЄєҐґ]/.test(v);
+    };
+    const showErr = (node, msg) => {
+      if (!node) return;
+      if (msg) { node.textContent = msg; node.hidden = false; }
+      else { node.textContent = ''; node.hidden = true; }
+    };
+    const stopPoll = () => {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    };
+    const updateHint = () => {
+      const v = (contactIn?.value || '').trim();
+      const t = detectType(v);
+      contactIn?.classList.remove('is-valid', 'is-invalid');
+      hintEl?.classList.remove('is-ok', 'is-checking');
+      if (!v) {
+        if (hintEl) hintEl.textContent = O.contactHint;
+        return;
+      }
+      if (!t) {
+        contactIn?.classList.add('is-invalid');
+        if (hintEl) hintEl.textContent = O.errContact;
+        return;
+      }
+      if (t === 'email' && emailStatus === 'checking') {
+        hintEl?.classList.add('is-checking');
+        if (hintEl) hintEl.textContent = O.checkingEmail;
+        return;
+      }
+      if (t === 'email' && emailStatus === 'invalid') {
+        contactIn?.classList.add('is-invalid');
+        if (hintEl) hintEl.textContent = O.errEmailDomain;
+        return;
+      }
+      contactIn?.classList.add('is-valid');
+      hintEl?.classList.add('is-ok');
+      const canon = normContact(v, t).toLowerCase();
+      const known = serverVerified || getVerified().includes(canon);
+      if (hintEl) hintEl.textContent = known ? `✓ ${O.okVerified}` : `✓ ${t === 'phone' ? O.okPhone : (t === 'telegram' ? O.okTg : O.okEmail)}`;
+    };
+    const showStep = (step) => {
+      if (form) form.hidden = step !== 'form';
+      if (verifyForm) verifyForm.hidden = step !== 'verify';
+      if (successView) successView.hidden = step !== 'success';
+    };
+    const resetModal = () => {
+      stopPoll();
+      clearTimeout(emailTimer);
+      clearTimeout(knownTimer);
+      verifyStep = null;
+      emailStatus = 'idle';
+      serverVerified = false;
+      isSending = false;
+      if (nameIn) { nameIn.value = ''; nameIn.classList.remove('is-valid', 'is-invalid'); }
+      if (contactIn) { contactIn.value = ''; contactIn.classList.remove('is-valid', 'is-invalid'); }
+      if (msgIn) { msgIn.value = ''; msgIn.classList.remove('is-valid', 'is-invalid'); }
+      if (codeIn) codeIn.value = '';
+      if (submitBtn) submitBtn.disabled = false;
+      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.hidden = true; }
+      if (codeField) codeField.hidden = true;
+      if (botBlock) botBlock.hidden = true;
+      if (botWarn) botWarn.hidden = true;
+      if (waitingTxt) waitingTxt.hidden = true;
+      showErr(errEl, '');
+      showErr(verifyErr, '');
+      updateHint();
+      showStep('form');
+    };
+    const closeModal = () => {
+      stopPoll();
+      modal.hidden = true;
+    };
+    const confirmCode = async (sid, code) => {
+      if (isSending) return;
+      isSending = true;
+      if (confirmBtn) confirmBtn.disabled = true;
+      showErr(verifyErr, '');
+      try {
+        const resp = await fetch('/api/verify/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: sid, code })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data?.success) {
+          showErr(verifyErr, O.errCode);
+          return;
+        }
+        const t = detectType(contactIn?.value || '');
+        const nc = normContact(contactIn?.value || '', t);
+        markVerified(data.verifiedContact || nc);
+        markVerified(nc);
+        stopPoll();
+        showStep('success');
+      } catch {
+        showErr(verifyErr, O.errCode);
+      } finally {
+        isSending = false;
+        if (confirmBtn) confirmBtn.disabled = (codeIn?.value || '').trim().length !== 4;
+      }
+    };
+
+    openBtn.addEventListener('click', () => {
+      resetModal();
+      modal.hidden = false;
+      setTimeout(() => nameIn?.focus(), 40);
+    });
+    el('btnCloseOrder')?.addEventListener('click', closeModal);
+    el('ordDoneBtn')?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+    nameIn?.addEventListener('input', () => {
+      nameIn.classList.toggle('is-valid', isNameValid(nameIn.value));
+      nameIn.classList.toggle('is-invalid', Boolean(nameIn.value.trim()) && !isNameValid(nameIn.value));
+      showErr(errEl, '');
+    });
+    msgIn?.addEventListener('input', () => {
+      msgIn.classList.remove('is-invalid');
+      showErr(errEl, '');
+    });
+    contactIn?.addEventListener('input', () => {
+      showErr(errEl, '');
+      clearTimeout(emailTimer);
+      clearTimeout(knownTimer);
+      const v = contactIn.value.trim();
+      const t = detectType(v);
+      serverVerified = false;
+      if (t === 'email') {
+        emailStatus = 'checking';
+        emailTimer = setTimeout(async () => {
+          try {
+            const res = await fetch('/api/verify/check-email', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: v })
+            });
+            const data = await res.json();
+            emailStatus = data?.success ? 'valid' : 'invalid';
+          } catch { emailStatus = 'idle'; }
+          updateHint();
+        }, 400);
+      } else {
+        emailStatus = 'idle';
+      }
+      if (t) {
+        const canon = normContact(v, t).toLowerCase();
+        if (getVerified().includes(canon)) {
+          serverVerified = true;
+        } else {
+          knownTimer = setTimeout(async () => {
+            try {
+              const res = await fetch('/api/verify/check-known', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contact: canon })
+              });
+              const data = await res.json();
+              if (data?.verified) {
+                markVerified(canon);
+                serverVerified = true;
+                updateHint();
+              }
+            } catch {}
+          }, 350);
+        }
+      }
+      updateHint();
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isSending) return;
+      const nm = (nameIn?.value || '').trim();
+      const rawContact = (contactIn?.value || '').trim();
+      const t = detectType(rawContact);
+      const msg = (msgIn?.value || '').trim();
+
+      if (!isNameValid(nm)) {
+        nameIn?.classList.add('is-invalid');
+        showErr(errEl, O.errName);
+        nameIn?.focus();
+        return;
+      }
+      if (!t || (t === 'email' && emailStatus === 'invalid')) {
+        contactIn?.classList.add('is-invalid');
+        showErr(errEl, t === 'email' && emailStatus === 'invalid' ? O.errEmailDomain : O.errContact);
+        contactIn?.focus();
+        return;
+      }
+      if (msg.length < 5) {
+        msgIn?.classList.add('is-invalid');
+        showErr(errEl, O.errMsg);
+        msgIn?.focus();
+        return;
+      }
+
+      const targetContact = normContact(rawContact, t);
+      const canon = targetContact.toLowerCase();
+      const fullService = `${O.serviceTag} ${msg}`.slice(0, 300);
+      showErr(errEl, '');
+      isSending = true;
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        if (serverVerified || getVerified().includes(canon)) {
+          const resp = await fetch('/api/leads/quick', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: nm,
+              phone: targetContact,
+              service: fullService,
+              verified: true,
+              sourcePage: location.pathname
+            })
+          });
+          if (!resp.ok) { showErr(errEl, O.errContact); return; }
+          showStep('success');
+          return;
+        }
+        const resp = await fetch('/api/verify/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: nm,
+            contact: targetContact,
+            contactType: t,
+            service: fullService
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data?.success) {
+          if (data?.error === 'invalid_email_domain') showErr(errEl, O.errEmailDomain);
+          else if (data?.error === 'email_send_failed') showErr(errEl, O.errEmailSend);
+          else showErr(errEl, O.errContact);
+          return;
+        }
+        verifyStep = {
+          sessionId: data.sessionId,
+          mode: data.mode,
+          botUrl: data.botUrl || '',
+          botConfigured: Boolean(data.botConfigured)
+        };
+        showErr(verifyErr, '');
+        if (codeIn) codeIn.value = '';
+        if (verifyStep.mode === 'email') {
+          if (verifyDesc) verifyDesc.innerHTML = `${O.verifyEmailDesc} <strong style="color:#fff"></strong>`;
+          const strong = verifyDesc?.querySelector('strong');
+          if (strong) strong.textContent = targetContact;
+          if (botBlock) botBlock.hidden = true;
+          if (botWarn) botWarn.hidden = true;
+          if (codeField) codeField.hidden = false;
+          if (confirmBtn) { confirmBtn.hidden = false; confirmBtn.disabled = true; }
+        } else {
+          if (verifyDesc) verifyDesc.textContent = verifyStep.mode === 'phone' ? O.verifyPhoneDesc : O.verifyTgDesc;
+          if (verifyStep.botConfigured && verifyStep.botUrl) {
+            if (botBlock) botBlock.hidden = false;
+            if (botWarn) botWarn.hidden = true;
+            if (botLink) botLink.href = verifyStep.botUrl;
+            if (webBotLink) {
+              const tgAddr = verifyStep.botUrl.replace(/^https:\/\/t\.me\/([^?]+)\?start=(.+)$/, 'tg://resolve?domain=$1&start=$2');
+              webBotLink.href = `https://web.telegram.org/k/#?tgaddr=${encodeURIComponent(tgAddr)}`;
+            }
+            if (waitingTxt) waitingTxt.hidden = true;
+            if (codeField) codeField.hidden = true;
+            if (confirmBtn) { confirmBtn.hidden = true; confirmBtn.disabled = true; }
+            stopPoll();
+            pollTimer = setInterval(async () => {
+              if (!verifyStep || modal.hidden) { stopPoll(); return; }
+              try {
+                const res = await fetch(`/api/verify/status?sessionId=${encodeURIComponent(verifyStep.sessionId)}`);
+                const st = await res.json();
+                if (st?.verified) {
+                  stopPoll();
+                  void confirmCode(verifyStep.sessionId, '');
+                }
+              } catch {}
+            }, 2000);
+          } else {
+            if (botBlock) botBlock.hidden = true;
+            if (botWarn) { botWarn.textContent = O.botNotSet; botWarn.hidden = false; }
+            if (codeField) codeField.hidden = true;
+            if (confirmBtn) confirmBtn.hidden = true;
+          }
+        }
+        showStep('verify');
+      } catch {
+        showErr(errEl, O.errContact);
+      } finally {
+        isSending = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    const revealBotCodeInput = () => {
+      if (waitingTxt) waitingTxt.hidden = false;
+      if (codeField) codeField.hidden = false;
+      if (confirmBtn) { confirmBtn.hidden = false; confirmBtn.disabled = (codeIn?.value || '').trim().length !== 4; }
+    };
+    botLink?.addEventListener('click', revealBotCodeInput);
+    webBotLink?.addEventListener('click', revealBotCodeInput);
+    copyCmdBtn?.addEventListener('click', () => {
+      if (!verifyStep) return;
+      navigator.clipboard?.writeText(`/start verify_${verifyStep.sessionId}`).catch(() => {});
+      revealBotCodeInput();
+      copyCmdBtn.textContent = O.copiedCmd;
+      setTimeout(() => { copyCmdBtn.textContent = O.copyCmd; }, 3000);
+    });
+    codeIn?.addEventListener('input', () => {
+      codeIn.value = codeIn.value.replace(/\D/g, '').slice(0, 4);
+      showErr(verifyErr, '');
+      if (confirmBtn) confirmBtn.disabled = codeIn.value.length !== 4;
+    });
+    el('ordBackBtn')?.addEventListener('click', () => {
+      stopPoll();
+      verifyStep = null;
+      showErr(verifyErr, '');
+      showStep('form');
+    });
+    verifyForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!verifyStep) return;
+      const code = (codeIn?.value || '').trim();
+      if (!/^\d{4}$/.test(code)) { showErr(verifyErr, O.errCode); return; }
+      void confirmCode(verifyStep.sessionId, code);
     });
   }
 

@@ -54,6 +54,30 @@
               "@type": "Answer",
               "text": "Використовуються табличні теоретичні маси за ГОСТ 8240-97, UPE, UPN (швелер), ГОСТ 8239-89, IPE, IPN, HEA, HEB, HEM (двотавр), ГОСТ 3262-75 (труби ВГП) та ДСТУ 3760:2019 / ГОСТ 34028-2016 (арматура)."
             }
+          },
+          {
+            "@type": "Question",
+            "name": "Чому фактична вага металу на металобазі відрізняється від розрахункової?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Онлайн калькулятор рахує теоретичну масу за номінальними розмірами та стандартною густиною сплаву. На практиці фактична вага може відрізнятися на ±3–8% через плюсові або мінусові допуски прокату за ГОСТ/ДСТУ/EN, товщину цинкового покриття, окалину та відмінності хімічного складу конкретної партії."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Як розраховується площа поверхні під фарбування та орієнтовна вартість?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Площа поверхні обчислюється за зовнішнім периметром профілю (або площею двох сторін для листа) та множиться на загальну довжину. Це допомагає точно визначити витрату ґрунтовки, емалі чи порошкової фарби. Якщо вказати ціну за кг або тонну, сервіс миттєво порахує бюджет партії."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Чи можна безкоштовно вбудувати цей калькулятор на свій сайт?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Так. Натисніть кнопку «Вбудувати калькулятор на сайт» у картці розрахунку, оберіть тему, акцентний колір, стартовий профіль та мову і скопіюйте короткий код вставки. Також можна замовити індивідуальний дизайн під бренд або власні формули."
+            }
           }
         ]
       }
@@ -65,7 +89,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=optional"></noscript>
-  <link rel="stylesheet" href="./style.css?v=2.9">
+  <link rel="stylesheet" href="./style.css?v=3.2">
   <script>
     (function(){
       var q=new URLSearchParams(location.search);
@@ -97,12 +121,14 @@
           r.style.setProperty('--bg','transparent');
         }else if(hex.test(bg)){
           r.style.setProperty('--bg','#'+bg);
+          r.style.setProperty('--field-bg','#'+bg);
         }
         var pnl=q.get('panel')||'';
         if(hex.test(pnl)){
           r.classList.add('has-custom-panel');
           r.style.setProperty('--panel-bg','#'+pnl);
           r.style.setProperty('--surface','#'+pnl);
+          if(!hex.test(bg))r.style.setProperty('--field-bg','color-mix(in srgb, #'+pnl+' 92%, #000)');
         }
         var tx=q.get('text')||'';
         if(hex.test(tx)){
@@ -288,6 +314,18 @@
         </section>
       </section>
 
+      <!-- Custom Calculator Design CTA -->
+      <section class="panel-card custom-calc-cta" id="customCalcCta" aria-label="Custom calculator design">
+        <div class="custom-calc-cta-text">
+          <span class="custom-calc-cta-icon" aria-hidden="true">✦</span>
+          <span id="i18nCustomCalcText">Замовте калькулятор із власним дизайном і формулами</span>
+        </div>
+        <button type="button" class="cta-btn-shine custom-calc-cta-btn" id="btnOrderCustomCalc">
+          <span id="i18nCustomCalcBtn">Замовити калькулятор</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </section>
+
       <!-- History / Specification Table -->
       <section class="panel-card history-card" id="historyCard" hidden>
         <div class="section-head">
@@ -350,6 +388,86 @@
               <p id="i18nSeoC3P">Формуйте перелік позицій для закупівлі: автоматично підраховується загальна кількість, метраж, маса (кг і тонни) та вартість. Дані експортуються в CSV або PDF.</p>
             </div>
           </div>
+
+          <div class="seo-articles">
+            <article class="seo-article">
+              <h3 id="i18nSeoA1T">Які види металопрокату та стандарти підтримує калькулятор</h3>
+              <p id="i18nSeoA1P1">Калькулятор металу охоплює 10 основних видів прокату, які найчастіше застосовуються у будівництві, машинобудуванні, виготовленні металоконструкцій, парканів, навісів і каркасів. Для кожної позиції враховуються актуальні українські, європейські та міждержавні нормативи — ДСТУ, ГОСТ, DIN та EN.</p>
+              <p id="i18nSeoA1P2">Підтримуються: кутник рівнополичний і нерівнополичний (ГОСТ 8509-93, 8510-86, EN 10056), сталевий лист гладкий, рифлений та ПВЛ (ГОСТ 19903-2015, 8568-77, ТУ 36.26.11-5-89), труба кругла електрозварна й безшовна (ГОСТ 10704-91, 8732-78), водогазопровідна труба ВГП по Ду (ГОСТ 3262-75), профільна труба квадратна та прямокутна (ГОСТ 8639-82, 8645-68, EN 10219), круг (ГОСТ 2590-2006), квадрат (ГОСТ 2591-2006), шестигранник (ГОСТ 2879-2006), швелер (ГОСТ 8240-97, UPE, UPN), двотаврова балка (ГОСТ 8239-89, IPE, IPN, HEA, HEB, HEM) та арматура (ДСТУ 3760:2019, ГОСТ 34028-2016).</p>
+            </article>
+            <article class="seo-article">
+              <h3 id="i18nSeoA2T">Як точно порахувати вагу, площу під фарбування та бюджет</h3>
+              <p id="i18nSeoA2P1">Для листового, трубного та сортового прокату програма множить точну площу поперечного перерізу на довжину деталі та густину обраного сплаву (наприклад, для вуглецевої сталі Ст3 або S235/S355 — 7850 кг/м³). Для оцинкованого металу автоматично додається поправка +3% на вагу захисного цинкового шару.</p>
+              <p id="i18nSeoA2P2">Окрім маси в кілограмах і тоннах, калькулятор одночасно розраховує площу зовнішньої поверхні у м². Це особливо зручно для кошторису на антикорозійну обробку, ґрунтування, порошкове фарбування або вогнезахист металоконструкцій. Додайте ціну за кг чи тонну — і сервіс одразу покаже орієнтовну вартість замовлення та підсумкову специфікацію.</p>
+            </article>
+          </div>
+
+          <div class="seo-table-block">
+            <h3 id="i18nSeoTblT">Основні формули розрахунку теоретичної ваги металопрокату</h3>
+            <div class="seo-table-wrap">
+              <table class="seo-table" id="seoFormulaTable">
+                <thead>
+                  <tr>
+                    <th id="seoThProfile">Вид прокату</th>
+                    <th id="seoThFormula">Формула маси 1 п.м / м²</th>
+                    <th id="seoThStd">Основний стандарт</th>
+                  </tr>
+                </thead>
+                <tbody id="seoFormulaBody">
+                  <tr><td>Лист гладкий</td><td class="mono">W × t × ρ</td><td>ГОСТ 19903-2015, EN 10029</td></tr>
+                  <tr><td>Кутник</td><td class="mono">(A + B − t) × t × ρ</td><td>ГОСТ 8509-93, EN 10056</td></tr>
+                  <tr><td>Труба кругла</td><td class="mono">π × (D − s) × s × ρ</td><td>ГОСТ 10704-91, 8732-78</td></tr>
+                  <tr><td>Труба профільна</td><td class="mono">2 × (A + B − 2s) × s × ρ</td><td>ГОСТ 8639-82, EN 10219</td></tr>
+                  <tr><td>Круг (пруток)</td><td class="mono">(π × D² / 4) × ρ</td><td>ГОСТ 2590-2006, EN 10060</td></tr>
+                  <tr><td>Квадрат</td><td class="mono">A² × ρ</td><td>ГОСТ 2591-2006, EN 10059</td></tr>
+                  <tr><td>Шестигранник</td><td class="mono">(√3 / 2) × S² × ρ</td><td>ГОСТ 2879-2006, EN 10061</td></tr>
+                  <tr><td>Швелер, двотавр, арматура</td><td>Таблична маса × k<sub>ρ</sub></td><td>ГОСТ 8240-97, 8239-89, ДСТУ 3760:2019</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="seo-note" id="i18nSeoTblNote">Де A, B — сторони (мм), D — зовнішній діаметр (мм), W — ширина (мм), t і s — товщина (мм), S — розмір під ключ (мм), ρ — густина сплаву (кг/м³ із переведенням одиниць).</p>
+          </div>
+
+          <div class="seo-usecases">
+            <h3 id="i18nSeoUcT">Кому підійде онлайн калькулятор металу</h3>
+            <ul class="seo-list" id="seoUcList">
+              <li><strong>Будівельникам та виконробам</strong> — швидка оцінка ваги арматури, швелерів і двотаврів для перекриттів, фундаменту, ферм та доставки маніпулятором.</li>
+              <li><strong>Металобазам та відділам продажів</strong> — формування зрозумілої специфікації клієнту з експортом у CSV або друком фірмового PDF-розрахунку.</li>
+              <li><strong>Цехам металоконструкцій та зварникам</strong> — розрахунок тоннажу каркасів, огорож, ангарів та витрати фарби за площею поверхні.</li>
+              <li><strong>Власникам сайтів</strong> — безкоштовне вбудовування калькулятора через віджет або розробка індивідуального калькулятора під дизайн і прайс компанії.</li>
+            </ul>
+          </div>
+
+          <div class="seo-faq">
+            <h3 id="i18nSeoFaqT">Часті запитання (FAQ)</h3>
+            <div class="seo-faq-list" id="seoFaqList">
+              <details class="seo-faq-item">
+                <summary>Як розрахувати вагу металопрокату онлайн?</summary>
+                <p>Оберіть матеріал (сталь, нержавійка, оцинковка, алюміній тощо), тип профілю, введіть розміри в мм і довжину в метрах. Калькулятор миттєво порахує масу 1 метра, 1 штуки, загальну вагу партії, площу поверхні та орієнтовну вартість.</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Чи можна порахувати довжину металу за відомою вагою?</summary>
+                <p>Так. Введіть масу в поле «Вага (кг)» — калькулятор автоматично визначить загальний метраж у метрах для вибраного профілю та марки металу.</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Які стандарти підтримуються для швелера, двотавра та арматури?</summary>
+                <p>Використовуються табличні теоретичні маси за ГОСТ 8240-97, UPE, UPN (швелер), ГОСТ 8239-89, IPE, IPN, HEA, HEB, HEM (двотавр), ГОСТ 3262-75 (труби ВГП) та ДСТУ 3760:2019 / ГОСТ 34028-2016 (арматура).</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Чому фактична вага металу на металобазі відрізняється від розрахункової?</summary>
+                <p>Онлайн калькулятор рахує теоретичну масу за номінальними розмірами та стандартною густиною сплаву. На практиці фактична вага може відрізнятися на ±3–8% через плюсові або мінусові допуски прокату за ГОСТ/ДСТУ/EN, товщину цинкового покриття, окалину та відмінності хімічного складу конкретної партії.</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Як розраховується площа поверхні під фарбування та орієнтовна вартість?</summary>
+                <p>Площа поверхні обчислюється за зовнішнім периметром профілю (або площею двох сторін для листа) та множиться на загальну довжину. Це допомагає точно визначити витрату ґрунтовки, емалі чи порошкової фарби. Якщо вказати ціну за кг або тонну, сервіс миттєво порахує бюджет партії.</p>
+              </details>
+              <details class="seo-faq-item">
+                <summary>Чи можна безкоштовно вбудувати цей калькулятор на свій сайт?</summary>
+                <p>Так. Натисніть кнопку «Вбудувати калькулятор на сайт» у картці розрахунку, оберіть тему, акцентний колір, стартовий профіль та мову і скопіюйте короткий код вставки. Також можна замовити індивідуальний дизайн під бренд або власні формули.</p>
+              </details>
+            </div>
+          </div>
+
           <p class="seo-disclaimer" id="i18nDisclaimer">* Усі розрахунки є теоретичними. Фактична вага прокату може відрізнятися на ±3–8% залежно від допусків виробника та марки сталі.</p>
         </div>
       </section>
@@ -668,16 +786,104 @@
     </div>
   </div>
 
+  <div id="orderCalcModal" class="mc-modal-backdrop order-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="ordTitle">
+    <div class="order-modal-card">
+      <button type="button" class="order-modal-close" id="btnCloseOrder" aria-label="Close">×</button>
+
+      <!-- Step 1: Order form -->
+      <form id="orderCalcForm" novalidate autocomplete="off" class="order-modal-form">
+        <div class="order-modal-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span id="ordBadge">Замовлення калькулятора</span>
+        </div>
+        <div>
+          <h3 class="order-modal-title" id="ordTitle">Замовити калькулятор</h3>
+          <p class="order-modal-sub" id="ordSubtitle">Залиште контакти та короткий опис задачі — ми підготуємо дизайн та пропозицію для вашого сайту.</p>
+        </div>
+
+        <div class="order-field">
+          <label for="ordName" id="ordNameLabel">Ваше ім'я *</label>
+          <input type="text" id="ordName" autocomplete="off" placeholder="Олександр" required>
+        </div>
+
+        <div class="order-field">
+          <label for="ordContact" id="ordContactLabel">Телефон або Telegram / Email *</label>
+          <input type="text" id="ordContact" autocomplete="off" placeholder="+380..., @username або email" required>
+          <div class="order-hint" id="ordContactHint">Телефон обов’язково з + (напр. +380...), @username чи email</div>
+        </div>
+
+        <div class="order-field">
+          <label for="ordMsg" id="ordMsgLabel">Який калькулятор потрібен? *</label>
+          <textarea id="ordMsg" rows="3" placeholder="Наприклад: індивідуальний дизайн, власні формули, кольори бренду, PDF-бланк або інтеграція в CRM..." required></textarea>
+        </div>
+
+        <div class="order-error" id="ordError" hidden></div>
+
+        <button type="submit" class="order-submit-btn" id="ordSubmitBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span id="ordSubmitTxt">Замовити</span>
+        </button>
+      </form>
+
+      <!-- Step 2: Verification -->
+      <form id="orderVerifyForm" novalidate class="order-modal-form" hidden>
+        <div class="order-modal-badge is-cyan">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span id="ordVerifyTitle">Підтвердження контакту</span>
+        </div>
+        <p class="order-modal-sub" id="ordVerifyDesc"></p>
+
+        <div id="ordBotBlock" class="order-bot-block" hidden>
+          <a id="ordBotLink" href="#" target="_blank" rel="noopener noreferrer" class="order-bot-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span id="ordOpenBotTxt">Відкрити Telegram-бота</span>
+          </a>
+          <div class="order-bot-links">
+            <a id="ordWebBotLink" href="#" target="_blank" rel="noopener noreferrer">Відкрити у Telegram Web</a>
+            <button type="button" id="ordCopyCmdBtn" class="order-link-btn">Скопіювати команду для бота</button>
+          </div>
+          <div class="order-waiting" id="ordWaitingTxt" hidden>Очікуємо підтвердження з Telegram...</div>
+        </div>
+        <div class="order-bot-warn" id="ordBotWarn" hidden></div>
+
+        <div class="order-field" id="ordCodeField" hidden>
+          <label for="ordCode" id="ordCodeLabel">Введіть 4-значний код *</label>
+          <input type="text" id="ordCode" inputmode="numeric" maxlength="4" placeholder="----" class="order-code-input">
+        </div>
+
+        <div class="order-error" id="ordVerifyError" hidden></div>
+
+        <div class="order-verify-actions">
+          <button type="button" class="order-back-btn" id="ordBackBtn">Назад</button>
+          <button type="submit" class="order-submit-btn" id="ordConfirmBtn" hidden disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span id="ordConfirmTxt">Підтвердити та відправити</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Step 3: Success -->
+      <div id="orderSuccessView" class="order-success" hidden>
+        <div class="order-success-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h3 class="order-modal-title" id="ordSuccessTitle">Заявку прийнято!</h3>
+        <p class="order-modal-sub" id="ordSuccessDesc">Дякуємо! Ми отримали ваше замовлення та зв’яжемося з вами у робочий час.</p>
+        <button type="button" class="order-done-btn" id="ordDoneBtn">Закрити</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer"></footer>
   <div id="mcToast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     if (!document.documentElement.classList.contains('is-embed')) {
-      ['/shared/tools-menu.js?v=2.8', '/shared/site-footer.js?v=1.6'].forEach(function (src) {
+      ['/shared/tools-menu.js?v=2.9', '/shared/site-footer.js?v=1.6'].forEach(function (src) {
         var s = document.createElement('script'); s.defer = true; s.src = src; document.body.appendChild(s);
       });
     }
   </script>
-  <script defer src="./app.js?v=2.15"></script>
+  <script defer src="./app.js?v=2.21"></script>
 </body>
 </html>

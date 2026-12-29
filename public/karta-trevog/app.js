@@ -1121,8 +1121,16 @@
       btn.setAttribute('aria-pressed', rulerActive ? 'true' : 'false');
     }
     if (mapEl) mapEl.classList.toggle('is-ruler-active', rulerActive);
-    if (rulerActive && map && typeof map.closePopup === 'function') {
-      map.closePopup();
+    if (rulerActive && map) {
+      if (typeof map.closePopup === 'function') map.closePopup();
+      if (typeof map.eachLayer === 'function') {
+        map.eachLayer((lyr) => {
+          const tt = typeof lyr.getTooltip === 'function' ? lyr.getTooltip() : null;
+          if (tt && !tt.options?.permanent && typeof lyr.closeTooltip === 'function') {
+            lyr.closeTooltip();
+          }
+        });
+      }
     }
     if (map && map.doubleClickZoom) {
       if (rulerActive) map.doubleClickZoom.disable();

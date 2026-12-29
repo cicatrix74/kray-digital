@@ -1257,11 +1257,16 @@ app.get('/api/schedule', async (req, res) => {
 
   const todayData = parseDaySchedule(group, false, yasno, dtekMirror);
   const todayStr = toKyivDateStr(new Date());
-  const matrixSig = `${todayData.status}|${JSON.stringify(todayMatrix)}`;
-  if (todayData.status !== 'WaitingForSchedule') {
-    if (dailyScheduleTracker.date !== todayStr) {
+  const sortedGroups = [...activeGroups].sort((a, b) => Number(a) - Number(b));
+  const hasRealMatrixData = sortedGroups.some((sub) => {
+    const hrs = todayMatrix[sub];
+    return Array.isArray(hrs) && hrs.some((st) => st && st !== 'neutral' && st !== 'unknown');
+  });
+  const matrixSig = `v2|${JSON.stringify(sortedGroups.map((sub) => [sub, todayMatrix[sub] || []]))}`;
+  if (hasRealMatrixData) {
+    if (dailyScheduleTracker.date !== todayStr || !String(dailyScheduleTracker.sig || '').startsWith('v2|')) {
       const sheetSaved = await fetchFromGoogleSheets({ type: 'outage', date: todayStr });
-      if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && (sheetSaved.count > 0 || sheetSaved.sig)) {
+      if (sheetSaved && sheetSaved.success && sheetSaved.date === todayStr && String(sheetSaved.sig || '').startsWith('v2|')) {
         dailyScheduleTracker = { date: todayStr, sig: String(sheetSaved.sig || matrixSig), count: Number(sheetSaved.count) || 0, lastChangeAt: String(sheetSaved.lastChangeAt || '') };
       } else {
         dailyScheduleTracker = { date: todayStr, sig: matrixSig, count: 0, lastChangeAt: '' };
@@ -2889,6 +2894,7 @@ function parseThreatItemsFromText(opts: {
 
   const postKind = detectThreatKindFromLower(fullLower);
   if (!postKind) return [];
+  const fallbackKind = postKind === 'jet_drone' ? 'drone' : (postKind === 'jet_kab' ? 'kab' : postKind);
 
   const segments = cleanText
     .split(/\n+|(?=[•▪️⚡🚀🛸💣💥🛡️])/u)
@@ -2900,7 +2906,7 @@ function parseThreatItemsFromText(opts: {
   lines.forEach((seg, segIdx) => {
     const lower = seg.toLowerCase();
     if (lower.includes('відбій') && !lower.includes('загроза') && !lower.includes('бпла') && !lower.includes('ракет') && !lower.includes('каб') && !lower.includes('вибух') && !lower.includes('ппо')) return;
-    const kind = detectThreatKindFromLower(lower) || postKind;
+    const kind = detectThreatKindFromLower(lower) || fallbackKind;
 
     const matched: { label: string; oblast: string; raion?: string; coords: [number, number]; idx: number }[] = [];
     const maskedLower = lower
@@ -3791,12 +3797,34 @@ app.get('/api/geo-region', async (req, res) => {
 });
 
 app.get('/api/region-threats', async (req, res) => {
-  const region = String(req.query.region || 'Дніпропетровська область').trim();
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+  res.setHeader('Cache-Control', 'private, no-store');
+  const rawRegion = String(req.query.region || 'Дніпропетровська область').trim();
+  const region = rawRegion === 'АР Крим' ? 'Автономна Республіка Крим' : (rawRegion === 'Севастополь' ? 'м. Севастополь' : rawRegion);
+  const includeSummaries = req.query.posts === '1';
   const channels = REGION_CHAT_FEEDS[region] || DEFAULT_CHAT_FEEDS;
   const now = Date.now();
+  const sendRegionResp = (entry: any) => {
+    const summaries = Array.isArray(entry.summaries) ? entry.summaries : [];
+    const postKeys = summaries.map((s: any) => `${s.kind}|${s.label}|${s.publishedAt || ''}`);
+    const latestPostTs = summaries[0] ? String(summaries[0].publishedAt || '') : '';
+    const payload: any = {
+      success: true,
+      region,
+      mode: 'structured',
+      threats: entry.threats || [],
+      postCount: summaries.length,
+      latestPostTs,
+      postKeys,
+    };
+    if (includeSummaries) {
+      payload.summaries = summaries;
+    }
+    return res.json(payload);
+  };
   const cached = regionFeedCache[region];
-  if (cached && now - cached.ts < 60000) {
-    return res.json({ success: true, region, channels: cached.channels, posts: cached.posts, threats: cached.threats });
+  if (cached && now - cached.ts < 60000 && Array.isArray((cached as any).summaries)) {
+    return sendRegionResp(cached);
   }
 
   const enrichedChannels: { handle: string; label: string; title: string; avatar: string }[] = channels.map((ch) => ({
@@ -3866,8 +3894,73 @@ app.get('/api/region-threats', async (req, res) => {
     });
     if (items.length) parsedThreats.push(...items);
   });
-  regionFeedCache[region] = { ts: now, channels: enrichedChannels, posts, threats: parsedThreats };
-  res.json({ success: true, region, channels: enrichedChannels, posts, threats: parsedThreats });
+  const isDefaultFeed = !Object.prototype.hasOwnProperty.call(REGION_CHAT_FEEDS, region);
+  const regionShort = region.replace(' область', '').replace('Автономна Республіка ', '').replace(/^м\.\s*/, '').trim().toLowerCase();
+  const matchesSelectedRegion = (it: AirThreatItem) => {
+    if (it.oblast === region) return true;
+    if (isDefaultFeed) return false;
+    return Boolean(regionShort && String(it.label || '').toLowerCase().includes(regionShort));
+  };
+  const sumCutoffMs = now - 3 * 60 * 60 * 1000;
+  const sumSeenKeys = new Set<string>();
+  const sumClearBuckets = new Set<number>();
+  const summaries: any[] = [];
+  const extractCount = (txt: string) => {
+    const m = String(txt || '').match(/(?:^|[\s,;(])(\d{1,2})\s*(?:[хx×]|шт|од|бпла|шахед|ракет|каб)/i);
+    const n = m ? parseInt(m[1], 10) : 0;
+    return n >= 2 && n <= 30 ? n : 1;
+  };
+  posts.forEach((p, idx) => {
+    const pubMs = Date.parse(p.publishedAt) || now;
+    if (pubMs < sumCutoffMs) return;
+    const items = parseThreatItemsFromText({
+      cleanText: p.text,
+      publishedAt: p.publishedAt,
+      url: '',
+      id: `sum_${idx}_${pubMs}`,
+      sourceHandle: '',
+      alertsData,
+      seenKeys: sumSeenKeys,
+      cutoffMs: sumCutoffMs,
+      now,
+      skipAlertFilter: true,
+    }).filter(matchesSelectedRegion);
+    if (items.length) {
+      items.forEach((it) => {
+        summaries.push({
+          id: it.id,
+          kind: it.kind,
+          label: String(it.label || region.replace(' область', '')).slice(0, 80),
+          oblast: it.oblast || region,
+          raion: it.raion || '',
+          orbit: Boolean(it.orbit),
+          count: extractCount(it.text || p.text),
+          publishedAt: p.publishedAt,
+        });
+      });
+    } else if (
+      (!isDefaultFeed || String(p.text || '').toLowerCase().includes(regionShort)) &&
+      /(?:відбій|чисто|небо\s+чисте|нуль\s+загроз|загроз\s+нема|без\s+загроз|спокійно)/i.test(p.text)
+    ) {
+      const bKey = Math.floor(pubMs / 300000);
+      if (!sumClearBuckets.has(bKey)) {
+        sumClearBuckets.add(bKey);
+        summaries.push({
+          id: `clr_${idx}_${pubMs}`,
+          kind: 'all_clear',
+          label: region.replace(' область', ''),
+          oblast: region,
+          raion: '',
+          orbit: false,
+          count: 1,
+          publishedAt: p.publishedAt,
+        });
+      }
+    }
+  });
+  summaries.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  (regionFeedCache as any)[region] = { ts: now, channels: enrichedChannels, posts, threats: parsedThreats, summaries: summaries.slice(0, 40) };
+  sendRegionResp(regionFeedCache[region]);
 });
 
 let cachedFrontline: { ts: number; datetime: string; features: any[] } | null = null;
@@ -4177,6 +4270,10 @@ const TOOL_ROUTE_DIRS: [string, string][] = [
   ['url-shortener', 'public/url-shortener'],
   ['metal-calculator', 'public/metal-calculator'],
   ['delivery-calculator', 'public/delivery-calculator'],
+  ['cabinet', 'public/cabinet'],
+  ['logo-generator', 'public/logo-generator'],
+  ['site-audit', 'public/site-audit'],
+  ['text-cleaner', 'public/text-cleaner'],
 ];
 
 for (const [slug, relDir] of TOOL_ROUTE_DIRS) {
@@ -6887,6 +6984,77 @@ app.get('/api/cabinet/leads', (req, res) => {
   if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
   // Local dev doesn't store historical leads in D1; returns empty list cleanly
   return res.json({ success: true, isAdmin: auth.user.role === 'admin', leads: [] });
+});
+
+const localEmbedInstalls: Array<{
+  id: number; tool: string; host: string; page_path: string; embed_mode: string;
+  lang: string; theme: string; accent: string; hits: number; first_seen: string; last_seen: string;
+}> = [];
+let localEmbedNextId = 1;
+
+app.post('/api/embed-ping', express.text({ type: '*/*', limit: '4kb' }), (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'no-store');
+  let body: Record<string, any> = {};
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  } catch {}
+  const rawTool = String(body.tool || 'metal-calculator').toLowerCase().trim();
+  const tool = /^[a-z0-9-]{1,40}$/.test(rawTool) ? rawTool : 'metal-calculator';
+  const rawHost = String(body.host || req.headers.origin || req.headers.referer || '').trim().toLowerCase();
+  let host = rawHost;
+  if (host.includes('://')) {
+    try { host = new URL(host).hostname.toLowerCase(); } catch { host = ''; }
+  }
+  host = host.replace(/:\d+$/, '').replace(/^www\./, '').replace(/\.$/, '');
+  if (!host) return res.json({ ok: true, skipped: true });
+  const pagePath = String(body.path || '/').split('?')[0].split('#')[0].slice(0, 180) || '/';
+  const embedMode = body.embedMode === 'm.js' ? 'm.js' : 'iframe';
+  const lang = (body.lang === 'ru' || body.lang === 'en') ? body.lang : 'uk';
+  const theme = body.theme === 'light' ? 'light' : 'dark';
+  const accentRaw = String(body.accent || '').replace('#', '').toLowerCase();
+  const accent = /^[0-9a-f]{6}$/.test(accentRaw) ? accentRaw : '22d3ee';
+  const nowIso = new Date().toISOString();
+  const existing = localEmbedInstalls.find((r) => r.tool === tool && r.host === host && r.page_path === pagePath);
+  const isNewHost = !localEmbedInstalls.some((r) => r.tool === tool && r.host === host);
+  if (existing) {
+    existing.hits += 1;
+    existing.last_seen = nowIso;
+    existing.embed_mode = embedMode;
+    existing.lang = lang;
+    existing.theme = theme;
+    existing.accent = accent;
+  } else {
+    localEmbedInstalls.push({
+      id: localEmbedNextId++, tool, host, page_path: pagePath, embed_mode: embedMode,
+      lang, theme, accent, hits: 1, first_seen: nowIso, last_seen: nowIso,
+    });
+  }
+  return res.json({ ok: true, isNewHost });
+});
+
+app.get('/api/cabinet/embeds', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  if (auth.user.role !== 'admin') return res.status(403).json({ success: false, error: 'forbidden' });
+  const installs = [...localEmbedInstalls].sort((a, b) => b.last_seen.localeCompare(a.last_seen));
+  const cutoff = Date.now() - 14 * 24 * 3600 * 1000;
+  const hosts = new Set(installs.map((r) => r.host));
+  const active14d = installs.filter((r) => Date.parse(r.last_seen) >= cutoff).length;
+  const totalHits = installs.reduce((s, r) => s + r.hits, 0);
+  return res.json({ success: true, isAdmin: true, installs, summary: { totalHosts: hosts.size, totalPages: installs.length, active14d, totalHits } });
+});
+
+app.delete('/api/cabinet/embeds/:id', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const auth = getCabinetAuth(req);
+  if (!auth) return res.status(401).json({ success: false, error: 'unauthorized' });
+  if (auth.user.role !== 'admin') return res.status(403).json({ success: false, error: 'forbidden' });
+  const eid = Number(req.params.id);
+  const idx = localEmbedInstalls.findIndex((r) => r.id === eid);
+  if (idx >= 0) localEmbedInstalls.splice(idx, 1);
+  return res.json({ success: true });
 });
 
 app.delete('/api/cabinet/account', (req, res) => {
