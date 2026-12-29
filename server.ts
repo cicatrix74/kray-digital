@@ -2379,6 +2379,7 @@ function aggregateAlertDurationDays(dayRecords: AlertDurationDay[]) {
       const dTot = { red: 0, yellow: 0, green: 0 };
       const dRegs: Record<string, { red: number; yellow: number; green: number }> = {};
       for (const [reg, val] of Object.entries(d.regions || {})) {
+        if (reg === 'Севастополь' || reg === 'м. Севастополь') continue;
         const r = Math.max(0, Math.round(Number(val?.red) || 0));
         const y = Math.max(0, Math.round(Number(val?.yellow) || 0));
         const g = Math.max(0, Math.round(Number(val?.green) || 0));

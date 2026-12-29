@@ -1418,7 +1418,9 @@
       return;
     }
 
-    const regNames = Object.keys(data.regions || {}).sort((a, b) => a.localeCompare(b, 'uk'));
+    const regNames = Object.keys(data.regions || {})
+      .filter((n) => n !== 'Севастополь' && n !== 'м. Севастополь')
+      .sort((a, b) => a.localeCompare(b, 'uk'));
     if (selEl) {
       const prev = durActiveRegion;
       if (prev !== 'all' && !data.regions[prev]) durActiveRegion = 'all';
@@ -1525,6 +1527,7 @@
 
     // Right panel: regions sorted by alert time (red + yellow) descending
     const regEntries = Object.entries(data.regions || {})
+      .filter(([name]) => name !== 'Севастополь' && name !== 'м. Севастополь')
       .map(([name, v]) => ({
         name,
         red: Number(v?.red) || 0,
