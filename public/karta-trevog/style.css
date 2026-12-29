@@ -4713,7 +4713,24 @@ body.kray-night-map #ukraineAlertsMap .leaflet-overlay-pane {
   gap: 7px;
   max-height: 230px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 8px;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) rgba(15, 23, 42, 0.45);
+}
+.dur-regions-list::-webkit-scrollbar {
+  width: 6px;
+}
+.dur-regions-list::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.45);
+  border-radius: 999px;
+}
+.dur-regions-list::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
+}
+.dur-regions-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.6);
 }
 .dur-reg-row {
   display: flex;
