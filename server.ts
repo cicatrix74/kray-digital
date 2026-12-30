@@ -2897,7 +2897,11 @@ function parseThreatItemsFromText(opts: {
   if (!postKind) return [];
   const fallbackKind = postKind === 'jet_drone' ? 'drone' : (postKind === 'jet_kab' ? 'kab' : postKind);
 
-  const segments = cleanText
+  const splitReadyText = cleanText.replace(
+    /(?<=[^\s\n])\s+(?=(?:[1-9]\d?\s*-?\s*(?:ая|яя|я|ша|га|тя|та|є|е)?\s+груп(?:п[аиуые]|а|и|у)|(?:перш[аиу]|перв[аяоеу]|друг[аиу]|втор[аяоеу]|трет(?:я|ья|ій|яя|ью)|четверт[аиуя]|п['’]?ят[аиуя])\s+груп(?:п[аиуые]|а|и|у))(?:\s|$))/gi,
+    '\n'
+  );
+  const segments = splitReadyText
     .split(/\n+|(?=[•▪️⚡🚀🛸💣💥🛡️])/u)
     .map((s) => s.trim())
     .filter((s) => s.length >= 6);
@@ -3055,7 +3059,7 @@ function parseThreatItemsFromText(opts: {
       from = sourceLoc.coords;
       to = targetLoc.coords;
       labelText = `${sourceLoc.label} → ${targetLoc.label}`;
-    } else if (/кружля|кружит|накруж|навколо|маневру|біля\s|поблизу|над\s|в районі/i.test(lower)) {
+    } else if (/кружля|кружит|накруж|навколо|маневру|біля\s|поблизу|над\s|в районі|в районе/i.test(lower)) {
       let pt = targetLoc.coords;
       if (/північн/i.test(lower)) pt = [Number((pt[0] + 0.45).toFixed(3)), pt[1]];
       else if (/південн/i.test(lower)) pt = [Number((pt[0] - 0.45).toFixed(3)), pt[1]];

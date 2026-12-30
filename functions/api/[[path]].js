@@ -442,7 +442,7 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['кринич'], label: 'Кринички', oblast: 'Дніпропетровська область', raion: 'Кам\'янський', coords: [48.374, 34.467] },
   { patterns: ['славгород'], label: 'Славгород', oblast: 'Дніпропетровська область', raion: 'Синельниківський', coords: [48.299, 35.515] },
   { patterns: ['юріївк', 'юриївк'], label: 'Юріївка', oblast: 'Дніпропетровська область', raion: 'Павлоградський', coords: [48.738, 35.973] },
-  { patterns: ['дніпропетровщ'], label: 'Дніпропетровщина', oblast: 'Дніпропетровська область', coords: [48.46, 35.05] },
+  { patterns: ['дніпропетровщ', 'днепропетровщ', 'днепропетровск'], label: 'Дніпропетровщина', oblast: 'Дніпропетровська область', coords: [48.46, 35.05] },
   // Інші регіони: окремі районні центри, міста та селища (специфічні ПЕРЕД загальними назвами областей!)
   // Київська область та м. Київ
   { patterns: ['білої церк', 'біла церк', 'білій церк', 'білу церк'], label: 'Біла Церква', oblast: 'Київська область', raion: 'Білоцерківський', coords: [49.796, 30.115] },
@@ -486,7 +486,7 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['шишак'], label: 'Шишаки', oblast: 'Полтавська область', raion: 'Миргородський', coords: [49.882, 34.001] },
   { patterns: ['оржиц'], label: 'Оржиця', oblast: 'Полтавська область', raion: 'Лубенський', coords: [49.796, 32.695] },
   { patterns: ['козельщин'], label: 'Козельщина', oblast: 'Полтавська область', raion: 'Кременчуцький', coords: [49.218, 33.841] },
-  { patterns: ['полтавщ'], label: 'Полтавщина', oblast: 'Полтавська область', coords: [49.588, 34.551] },
+  { patterns: ['полтавщ', 'полтавск'], label: 'Полтавщина', oblast: 'Полтавська область', coords: [49.588, 34.551] },
   { patterns: ['полтава', 'полтаві', 'полтаву', 'полтави', 'полтавою'], label: 'Полтава', oblast: 'Полтавська область', raion: 'Полтавський', coords: [49.588, 34.551] },
   // Харківська область
   { patterns: ['чугуїв', 'чугуев'], label: 'Чугуїв', oblast: 'Харківська область', raion: 'Чугуївський', coords: [49.835, 36.685] },
@@ -610,7 +610,7 @@ const THREAT_LOCATIONS_CF = [
   { patterns: ['херсонщ'], label: 'Херсонщина', oblast: 'Херсонська область', coords: [46.635, 32.617] },
   { patterns: ['херсон'], label: 'Херсон', oblast: 'Херсонська область', raion: 'Херсонський', coords: [46.635, 32.617] },
   // Кіровоградська область
-  { patterns: ['олександрі'], label: 'Олександрія', oblast: 'Кіровоградська область', raion: 'Олександрійський', coords: [48.669, 33.116] },
+  { patterns: ['олександрі', 'александри'], label: 'Олександрія', oblast: 'Кіровоградська область', raion: 'Олександрійський', coords: [48.669, 33.116] },
   { patterns: ['знам\'ян', 'знамян'], label: 'Знам\'янка', oblast: 'Кіровоградська область', raion: 'Кропивницький', coords: [48.713, 32.673] },
   { patterns: ['світловод'], label: 'Світловодськ', oblast: 'Кіровоградська область', raion: 'Олександрійський', coords: [49.051, 33.208] },
   { patterns: ['новоукраїн'], label: 'Новоукраїнка', oblast: 'Кіровоградська область', raion: 'Новоукраїнський', coords: [48.324, 31.529] },
@@ -2878,7 +2878,11 @@ function deduplicateAddressResults(items) {
     if (!postKind) return [];
     const fallbackKind = postKind === 'jet_drone' ? 'drone' : (postKind === 'jet_kab' ? 'kab' : postKind);
 
-    const segments = cleanText
+    const splitReadyText = cleanText.replace(
+      /(?<=[^\s\n])\s+(?=(?:[1-9]\d?\s*-?\s*(?:ая|яя|я|ша|га|тя|та|є|е)?\s+груп(?:п[аиуые]|а|и|у)|(?:перш[аиу]|перв[аяоеу]|друг[аиу]|втор[аяоеу]|трет(?:я|ья|ій|яя|ью)|четверт[аиуя]|п['’]?ят[аиуя])\s+груп(?:п[аиуые]|а|и|у))(?:\s|$))/gi,
+      '\n'
+    );
+    const segments = splitReadyText
       .split(/\n+|(?=[•▪️⚡🚀🛸💣💥🛡️])/)
       .map((s) => s.trim())
       .filter((s) => s.length >= 6);
@@ -2939,6 +2943,26 @@ function deduplicateAddressResults(items) {
         .replace(/львівщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/львівськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/запорізьк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/запорожск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/днепропетровск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/полтавск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/харьковск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/киевск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/сумск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/черниговск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/черкасск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/кировоградск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/николаевск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/одесск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/херсонск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/винницк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/житомирск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/хмельницк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/ровненск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/тернопольск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/львовск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/волынск[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
+        .replace(/черновицк[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/сумщ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/сумськ[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
         .replace(/донеччин[а-яіїєґ]*/g, (m) => ' '.repeat(m.length))
@@ -3101,7 +3125,7 @@ function deduplicateAddressResults(items) {
           from = sourceLoc.coords;
           to = targetLoc.coords;
           labelText = `${sourceLoc.label} → ${targetLoc.label}`;
-        } else if (/кружля|кружит|накруж|навколо|маневру|біля\s|поблизу|над\s|в районі/i.test(lower)) {
+        } else if (/кружля|кружит|накруж|навколо|маневру|біля\s|поблизу|над\s|в районі|в районе/i.test(lower)) {
           let pt = targetLoc.coords;
           if (/північн/i.test(lower)) pt = [Number((pt[0] + 0.45).toFixed(3)), pt[1]];
           else if (/південн/i.test(lower)) pt = [Number((pt[0] - 0.45).toFixed(3)), pt[1]];
