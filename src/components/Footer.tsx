@@ -169,8 +169,20 @@ export default function Footer(_props: FooterProps) {
             {t.footer.copyright}
           </span>
 
-          {/* Right: Telegram Channel + SSL Badge */}
+          {/* Right: Articles + Telegram Channel + SSL Badge */}
           <div className="flex items-center gap-3 flex-wrap justify-center">
+            <a
+              href={language === 'uk' ? '/articles/' : `/${language}/articles/`}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/5 border border-white/15 text-brand-on-surface hover:text-cyan-300 hover:border-cyan-500/40 text-xs font-semibold transition-colors"
+            >
+              <span>
+                {language === 'ru'
+                  ? 'Статьи'
+                  : language === 'en'
+                    ? 'Articles'
+                    : 'Статті'}
+              </span>
+            </a>
             <a
               href="https://t.me/s/kray_digital"
               target="_blank"

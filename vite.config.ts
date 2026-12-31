@@ -4,6 +4,15 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const toPathPattern = (dir: string) =>
+    new RegExp(
+      `^${path
+        .resolve(__dirname, dir)
+        .split(/[\\/]/)
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('[\\\\/]')}(?:[\\\\/]|$)`,
+      'i'
+    );
   return {
     plugins: [react(), tailwindcss()],
     build: {
@@ -39,7 +48,12 @@ export default defineConfig(() => {
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      watch:
+        process.env.DISABLE_HMR === 'true'
+          ? null
+          : {
+              ignored: ['**/.cache/**', toPathPattern('.cache'), toPathPattern('data')],
+            },
     },
   };
 });

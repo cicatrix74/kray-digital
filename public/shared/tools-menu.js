@@ -1033,6 +1033,13 @@
     homeLink.innerHTML = `<span>🏠</span><span>${L.home}</span>`;
     footerRow.appendChild(homeLink);
 
+    const articlesLabel = lang === 'en' ? 'Articles' : (lang === 'ru' ? 'Статьи' : 'Статті');
+    const articlesMenuLink = document.createElement('a');
+    articlesMenuLink.href = `${langPrefix}/articles/`;
+    articlesMenuLink.className = 'kray-tool-item' + (basePath.startsWith('/articles/') ? ' is-active' : '');
+    articlesMenuLink.innerHTML = `<span>📝</span><span>${articlesLabel}</span>`;
+    footerRow.appendChild(articlesMenuLink);
+
     const accLabel = lang === 'en' ? 'Personal account' : (lang === 'ru' ? 'Личный кабинет' : 'Особистий кабінет');
     const accMenuLink = document.createElement('a');
     accMenuLink.href = `${langPrefix}/cabinet/`;

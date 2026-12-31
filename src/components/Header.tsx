@@ -142,6 +142,8 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
   }[language] || 'Замовити дзвінок';
 
   const navItems = NAV_ITEMS[language] || NAV_ITEMS.uk;
+  const articlesHref = language === 'uk' ? '/articles/' : `/${language}/articles/`;
+  const articlesLabel = language === 'ru' ? 'Статьи' : language === 'en' ? 'Articles' : 'Статті';
 
   const langLinks: { code: 'uk' | 'ru' | 'en'; label: string; href: string }[] = [
     { code: 'uk', label: 'UA', href: '/' },
@@ -234,7 +236,7 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
         </div>
 
         {/* Desktop Navigation Menu (hidden on mobile, visible on lg screens) */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-7" id="header-desktop-nav">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6" id="header-desktop-nav">
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -252,6 +254,12 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
               </button>
             );
           })}
+          <a
+            href={articlesHref}
+            className="text-xs lg:text-sm font-medium text-brand-on-surface-variant hover:text-brand-primary-container transition-colors relative py-1 whitespace-nowrap after:content-[''] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-brand-primary-container hover:after:w-full after:transition-all after:duration-200"
+          >
+            {articlesLabel}
+          </a>
         </nav>
 
         {/* Right Actions Container: Phone + CTA + Hamburger Button */}
@@ -312,6 +320,14 @@ export default function Header({ onOpenCalculator, onOpenCallback, onScrollToSec
                 </button>
               );
             })}
+            <a
+              href={articlesHref}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="w-full text-left text-sm font-semibold text-brand-on-surface hover:text-brand-primary-container py-3 px-3 rounded-xl hover:bg-white/5 transition-all flex items-center justify-between group"
+            >
+              <span>{articlesLabel}</span>
+              <ArrowRight className="w-4 h-4 text-brand-primary-container opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+            </a>
 
             {/* Mobile CTA inside Drawer */}
             <div className="pt-4 mt-2 border-t border-brand-outline-variant/15 flex flex-col gap-3">

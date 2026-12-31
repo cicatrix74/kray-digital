@@ -4285,6 +4285,37 @@ for (const [slug, relDir] of TOOL_ROUTE_DIRS) {
   registerMultilingualTool(slug, path.resolve(process.cwd(), relDir));
 }
 
+// Multilingual Articles / Blog section (/articles/, /ru/articles/, /en/articles/)
+const ARTICLES_DIRS = {
+  uk: path.resolve(process.cwd(), 'public/articles'),
+  ru: path.resolve(process.cwd(), 'public/ru/articles'),
+  en: path.resolve(process.cwd(), 'public/en/articles'),
+};
+for (const lang of ['uk', 'ru', 'en'] as const) {
+  const baseUrl = lang === 'uk' ? '/articles' : `/${lang}/articles`;
+  const dir = ARTICLES_DIRS[lang];
+  app.use(baseUrl, express.static(dir));
+  app.get([baseUrl, `${baseUrl}/`], (req, res) => {
+    if (!req.originalUrl.split('?')[0].endsWith('/')) {
+      return res.redirect(301, `${baseUrl}/`);
+    }
+    const distFile = path.resolve(process.cwd(), 'dist', lang === 'uk' ? '' : lang, 'articles', 'index.html');
+    if (process.env.NODE_ENV === 'production' && fs.existsSync(distFile)) return res.sendFile(distFile);
+    return res.sendFile(path.join(dir, 'index.html'));
+  });
+  app.get(`${baseUrl}/:slug`, (req, res) => {
+    const cleanSlug = String(req.params.slug || '').replace(/[^a-z0-9-]/gi, '');
+    if (!req.originalUrl.split('?')[0].endsWith('/')) {
+      return res.redirect(301, `${baseUrl}/${cleanSlug}/`);
+    }
+    const candidate = path.join(dir, cleanSlug, 'index.html');
+    if (fs.existsSync(candidate)) return res.sendFile(candidate);
+    const fallback = path.join(ARTICLES_DIRS.uk, cleanSlug, 'index.html');
+    if (fs.existsSync(fallback)) return res.sendFile(fallback);
+    return res.status(404).sendFile(path.join(dir, 'index.html'));
+  });
+}
+
 // UK-only tool: Accounting & Business Document Generator (/doc-generator/)
 const DOC_GENERATOR_DIR = path.resolve(process.cwd(), 'public/doc-generator');
 app.get('/doc-generator', (req, res) => {
