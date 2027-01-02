@@ -1413,12 +1413,47 @@ function updateLiveStatusCard() {
       dtekNotice.style.display = 'block';
     }
 
-    if (!hasPublishedSchedule) {
-      statusCard.className = 'current-status-card status-off emergency-active';
+    const testStatusOverride = new URLSearchParams(window.location.search).get('testStatus');
+    if (testStatusOverride !== 'on' && testStatusOverride !== 'maybe' && testStatusOverride !== 'off') {
+      statusCard.className = 'current-status-card status-maybe emergency-active';
+      if (countdownBlock) countdownBlock.className = 'countdown-block zone-maybe';
       statusIcon.textContent = '⚠️';
       statusTitle.textContent = window.i18n ? window.i18n.t('statusEmergencyTitle') : 'Аварійні та екстрені відключення';
-      if (countdownCol) {
-        countdownCol.style.display = 'none';
+
+      if (countdownCol) countdownCol.style.display = 'block';
+      if (countdownLabel) {
+        countdownLabel.textContent = window.i18n ? window.i18n.t('countdownPowerStatus') : 'Статус електропостачання:';
+      }
+      if (countdownTimer) {
+        countdownTimer.textContent = lang === 'en'
+          ? 'SCHEDULES SUSPENDED'
+          : (lang === 'ru' ? 'ГРАФИКИ НЕ ДЕЙСТВУЮТ' : 'ГРАФІКИ НЕ ДІЮТЬ');
+        countdownTimer.style.fontSize = '19px';
+        countdownTimer.style.color = '#fbbf24';
+        countdownTimer.style.whiteSpace = 'nowrap';
+      }
+      if (countdownSub) {
+        countdownSub.classList.remove('is-blinking', 'is-inline');
+        countdownSub.innerHTML = '';
+        const mainSpan = document.createElement('span');
+        mainSpan.className = 'cs-main';
+        mainSpan.textContent = lang === 'en'
+          ? 'Due to emergency outages, actual power availability may differ'
+          : (lang === 'ru'
+            ? 'Из-за экстренных отключений фактическое наличие света может отличаться'
+            : 'Через екстрені відключення фактична наявність світла може відрізнятися');
+        countdownSub.appendChild(mainSpan);
+
+        const vStatusEmerg = (scheduleData.today && scheduleData.today.verificationStatus) || (systemStatus && systemStatus.verificationStatus) || '';
+        const updEmerg = (scheduleData.today && scheduleData.today.lastUpdate) || (systemStatus && systemStatus.lastSync) || '';
+        if (vStatusEmerg === 'mismatch' && updEmerg && updEmerg !== '—') {
+          const badgeSpan = document.createElement('span');
+          badgeSpan.className = 'cs-badge is-warn';
+          badgeSpan.textContent = lang === 'en'
+            ? `⚠️ DTEK & YASNO differ (${updEmerg})`
+            : (lang === 'ru' ? `⚠️ Расхождение ДТЭК и YASNO (${updEmerg})` : `⚠️ Розбіжність ДТЕК і YASNO (${updEmerg})`);
+          countdownSub.appendChild(badgeSpan);
+        }
       }
       return;
     }
